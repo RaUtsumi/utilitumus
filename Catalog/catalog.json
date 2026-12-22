@@ -25,13 +25,13 @@
     },
     {
       "id": "clipboard",
-      "version": "1.4.5",
+      "version": "1.4.6",
       "minHub": "0.6.0",
-      "url": "https://github.com/IvanSSpace/utilitumus/releases/download/clipboard-v1.4.5/Clipboard.zip",
-      "sha256": "236c7a20f7534d165af10fec0e6e4765b6bbfdb131b5263f270489185c8d1d37",
+      "url": "https://github.com/IvanSSpace/utilitumus/releases/download/clipboard-v1.4.6/Clipboard.zip",
+      "sha256": "0649697e85a97358448579b9d6a23d6c8947775be9c915bb583e5d18368b2c8c",
       "sizeMB": 3,
       "notes": [
-        "Исправления по репорту 46fc4cf2-8060-4a36-89ed-01f3939286ab · Clipboard"
+        "Исправления по репорту 823c508f-484c-4ab8-930c-06f13eb9c828 · Clipboard"
       ]
     },
     {
