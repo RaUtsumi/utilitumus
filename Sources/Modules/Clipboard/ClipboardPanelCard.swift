@@ -296,8 +296,9 @@ struct ClipCard: View {
 
     @ViewBuilder private var titleLine: some View {
         if editingTitle {
-            ClipInlineField(placeholder: "Название", font: .system(size: 15, weight: .semibold),
-                            text: Binding(get: { model.titleEdit?.text ?? "" }, set: { model.titleEdit?.text = $0 }))
+            ClipInlineField(placeholder: "Название", font: .systemFont(ofSize: 15, weight: .semibold),
+                            text: Binding(get: { model.titleEdit?.text ?? "" }, set: { model.titleEdit?.text = $0 }),
+                            onCommit: { model.commitTitleEdit() }, onCancel: { model.cancelTitleEdit() })
                 .padding(.horizontal, 4)
                 .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.black.opacity(0.28)))
                 .padding(.horizontal, -4)
@@ -566,23 +567,124 @@ struct ClipCard: View {
     }
 }
 
-/// Поле правки на месте: название карточки и имя категории. Клавиатуру забирает на время правки, текст при получении фокуса выделен.
-struct ClipInlineField: View {
-    let placeholder: String
-    let font: Font
-    @Binding var text: String
-    @FocusState private var focused: Bool
+/// Поле AppKit для правки на месте: свой класс отличает его от скрытого поля поиска, поэтому фокус и клики не путаются.
+final class ClipInlineTextField: NSTextField {
+    private var didRequestInitialFocus = false
 
-    var body: some View {
-        TextField(placeholder, text: $text)
-            .textFieldStyle(.plain)
-            .font(font)
-            .focused($focused)
-            .onAppear {
-                focused = true
-                DispatchQueue.main.async {
-                    for window in NSApp.windows { (window.firstResponder as? NSTextView)?.selectAll(nil) }
-                }
+    override var intrinsicContentSize: NSSize {
+        var size = super.intrinsicContentSize
+        size.width = NSView.noIntrinsicMetric
+        return size
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let window else {
+            didRequestInitialFocus = false
+            return
+        }
+        requestInitialFocus(in: window)
+    }
+
+    static func isEditing(_ responder: NSResponder?) -> Bool {
+        if responder is ClipInlineTextField { return true }
+        if let editor = responder as? NSTextView, (editor.delegate as AnyObject?) is ClipInlineTextField { return true }
+        return false
+    }
+
+    var isFocusedInWindow: Bool {
+        guard let window else { return false }
+        if window.firstResponder === self { return true }
+        if let editor = window.firstResponder as? NSTextView, (editor.delegate as AnyObject?) === self { return true }
+        return false
+    }
+
+    func focusIfNeeded(selectAll: Bool = false) {
+        guard let window else { return }
+        if !isFocusedInWindow {
+            window.makeFirstResponder(self)
+        }
+        if selectAll, let editor = window.firstResponder as? NSTextView, (editor.delegate as AnyObject?) === self {
+            editor.selectAll(nil)
+        }
+    }
+
+    private func requestInitialFocus(in window: NSWindow) {
+        guard !didRequestInitialFocus else { return }
+        didRequestInitialFocus = true
+        focusIfNeeded(selectAll: true)
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window != nil, !self.isFocusedInWindow else { return }
+            self.focusIfNeeded(selectAll: true)
+        }
+    }
+}
+
+/// Поле правки на месте: название карточки и имя категории. Клавиатуру забирает сразу при появлении, текст при получении фокуса выделен.
+struct ClipInlineField: NSViewRepresentable {
+    let placeholder: String
+    let font: NSFont
+    @Binding var text: String
+    var onCommit: (() -> Void)?
+    var onCancel: (() -> Void)?
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> ClipInlineTextField {
+        let field = ClipInlineTextField()
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.font = font
+        field.textColor = .white
+        field.placeholderString = placeholder
+        field.usesSingleLineMode = true
+        field.lineBreakMode = .byTruncatingTail
+        field.cell?.isScrollable = true
+        field.cell?.wraps = false
+        field.stringValue = text
+        field.delegate = context.coordinator
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.setContentHuggingPriority(.required, for: .vertical)
+        return field
+    }
+
+    func updateNSView(_ field: ClipInlineTextField, context: Context) {
+        context.coordinator.parent = self
+        if field.placeholderString != placeholder { field.placeholderString = placeholder }
+        if field.font != font { field.font = font }
+        let composing = (field.currentEditor() as? NSTextView)?.hasMarkedText() == true
+        if !composing, field.stringValue != text {
+            field.stringValue = text
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var parent: ClipInlineField
+        init(_ parent: ClipInlineField) { self.parent = parent }
+
+        func controlTextDidChange(_ obj: Notification) {
+            guard let field = obj.object as? NSTextField else { return }
+            if parent.text != field.stringValue {
+                parent.text = field.stringValue
             }
+        }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            if textView.hasMarkedText() { return false }
+            switch commandSelector {
+            case #selector(NSResponder.insertNewline(_:)),
+                 #selector(NSResponder.insertTab(_:)),
+                 #selector(NSResponder.insertBacktab(_:)):
+                parent.onCommit?()
+                return true
+            case #selector(NSResponder.cancelOperation(_:)):
+                parent.onCancel?()
+                return true
+            default:
+                return false
+            }
+        }
     }
 }

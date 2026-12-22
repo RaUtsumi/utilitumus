@@ -2420,6 +2420,75 @@ func titlePoint(card: Int) -> NSPoint {
         await pause(0.08)
     }
     let first = stand.model.visible[0]
+    func panelKey(_ text: String, code: UInt16 = 0) async {
+        let down = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                    windowNumber: stand.panel!.windowNumber, context: nil, characters: text,
+                                    charactersIgnoringModifiers: text, isARepeat: false, keyCode: code)!
+        if let forwarded = stand.host.handle(down) {
+            stand.panel!.sendEvent(forwarded)
+        }
+        let up = NSEvent.keyEvent(with: .keyUp, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                  windowNumber: stand.panel!.windowNumber, context: nil, characters: text,
+                                  charactersIgnoringModifiers: text, isARepeat: false, keyCode: code)!
+        stand.panel!.sendEvent(up)
+    }
+
+    // Реальные события окна: клик по заголовку, немедленный ввод с первой буквы, повторный клик внутри поля, Enter, Esc, клик вне поля и поиск после.
+    let second = stand.model.visible[1]
+    await panelClick(titlePoint(card: 1))
+    check(stand.model.selected == 1 && stand.model.titleEdit == nil, "настоящий клик в окне панели выбрал вторую карточку")
+    await panelClick(titlePoint(card: 1))
+    check(stand.model.titleEdit?.id == second.id, "повторный клик по заголовку открыл правку названия")
+    // Немедленный ввод без паузы: ни одна буква не уходит в поиск и не теряется.
+    for ch in ["П", "р", "и", "в", "е", "т"] { await panelKey(ch) }
+    check(stand.model.titleEdit?.text == "Привет", "с первой буквы ввод попал в название без потерь («\(stand.model.titleEdit?.text ?? "")»)")
+    check(!stand.model.searchOpen && stand.model.query.isEmpty, "ввод названия не открыл поиск и не попал в запрос («\(stand.model.query)»)")
+    check(ClipInlineTextField.isEditing(stand.panel?.firstResponder), "фокус держит поле названия, а не поиск")
+
+    // Повторный клик внутри поля (в тексте и справа от текста) оставляет правку открытой и позволяет продолжить ввод.
+    let insideStart = NSPoint(x: cardOrigin(1).x + ClipboardPreview.textInset + 2, y: ClipPanelMetrics.panelHeight - cardOrigin(1).y - 14)
+    let insideRight = NSPoint(x: cardOrigin(1).x + ClipboardPreview.textInset + 110, y: ClipPanelMetrics.panelHeight - cardOrigin(1).y - 14)
+    await panelClick(insideStart)
+    check(stand.model.titleEdit?.id == second.id, "клик внутри поля (в начале) оставил режим правки")
+    check(ClipInlineTextField.isEditing(stand.panel?.firstResponder), "после клика внутри поля фокус остался в нём")
+    await panelClick(insideRight)
+    check(stand.model.titleEdit?.id == second.id, "клик внутри поля (справа от текста) оставил режим правки")
+    await panelKey("!")
+    check(stand.model.titleEdit?.text == "Привет!", "после клика внутри поля ввод продолжается в названии («\(stand.model.titleEdit?.text ?? "")»)")
+    check(!stand.model.searchOpen && stand.model.query.isEmpty, "после клика внутри поля поиск не открылся")
+
+    // Enter сохраняет и возвращает обычный поиск.
+    await panelKey("\r", code: enter)
+    check(stand.model.titleEdit == nil && stand.model.allItems.first { $0.id == second.id }?.title == "Привет!", "Enter сохранил название в реальном окне")
+    await panelKey("т")
+    check(stand.model.searchOpen && stand.model.query == "т", "после Enter обычный поиск снова работает («\(stand.model.query)»)")
+    await panelKey("\u{1b}", code: esc)
+    check(!stand.model.searchOpen && stand.model.query.isEmpty && stand.host.isVisible, "Esc закрыл поиск, панель осталась")
+    await pause(0.25)
+
+    // Esc отменяет правку названия, не меняя сохранённое имя и не закрывая панель.
+    await panelClick(titlePoint(card: 1))
+    await panelClick(titlePoint(card: 1))
+    check(stand.model.titleEdit?.id == second.id, "повторная правка названия открылась")
+    await panelKey("X")
+    check(stand.model.titleEdit?.text == "X" && !stand.model.searchOpen, "новая буква заменила выделенное название и не открыла поиск")
+    await panelKey("\u{1b}", code: esc)
+    check(stand.model.titleEdit == nil && stand.model.allItems.first { $0.id == second.id }?.title == "Привет!" && stand.host.isVisible,
+          "Esc отменил правку без сохранения и оставил панель открытой")
+    await pause(0.1)
+
+    // Клик вне поля сохраняет правку и возвращает обычный поиск.
+    await panelClick(titlePoint(card: 1))
+    check(stand.model.titleEdit?.id == second.id, "третья правка названия открылась")
+    for ch in ["Н", "о", "в", "о", "е"] { await panelKey(ch) }
+    await panelClick(NSPoint(x: 1400, y: 20))
+    check(stand.model.titleEdit == nil && stand.model.allItems.first { $0.id == second.id }?.title == "Новое",
+          "клик вне поля сохранил новое название («\(stand.model.allItems.first { $0.id == second.id }?.title ?? "")»)")
+    await panelKey("к")
+    check(stand.model.searchOpen && stand.model.query == "к", "после клика вне поля обычный поиск снова работает («\(stand.model.query)»)")
+    await panelKey("\u{1b}", code: esc)
+    await pause(0.25)
+
     stand.model.beginTitleEdit(first)
     await pause(0.25)
     check(stand.panel?.firstResponder is NSTextView, "на стенде панели поле взяло клавиатуру")

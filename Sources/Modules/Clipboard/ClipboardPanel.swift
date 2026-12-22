@@ -669,6 +669,15 @@ final class ClipboardPanelModel: ObservableObject {
         cancelSpaceName()
     }
 
+    /// Запасной путь набора при правке на месте, если поле ещё не успело забрать фокус.
+    func typeIntoInlineEdit(_ text: String) {
+        if titleEdit != nil {
+            titleEdit?.text += text
+        } else if spaceNameEdit != nil {
+            spaceNameEdit?.text += text
+        }
+    }
+
     func beginRename(_ space: ClipSpace) {
         commitInlineEdit()
         spaceNameEdit = ClipSpaceNameEdit(id: space.id, text: space.name, isNew: false)
@@ -907,6 +916,9 @@ struct ClipboardPanelView: View {
         .focusEffectDisabled()
         .onAppear { focusSearch() }
         .onChange(of: model.focusRequest) { focusSearch() }
+        .onChange(of: model.isEditingInline) { _, editing in
+            if editing { searchFocused = false }
+        }
     }
 
     /// Поле поиска живёт всегда, только скрыто, и держит клавиатуру: буква сразу попадает в него со всей раскладкой и IME.
@@ -915,8 +927,12 @@ struct ClipboardPanelView: View {
         guard model.editor == nil, !model.isEditingInline else { return }
         searchFocused = true
         DispatchQueue.main.async {
+            guard model.editor == nil, !model.isEditingInline else { return }
             // Не только ключевое окно: панель может стать ключевой позже этого вызова.
-            for window in NSApp.windows { (window.firstResponder as? NSTextView)?.moveToEndOfDocument(nil) }
+            for window in NSApp.windows {
+                guard let editor = window.firstResponder as? NSTextView, !ClipInlineTextField.isEditing(editor) else { continue }
+                editor.moveToEndOfDocument(nil)
+            }
         }
     }
 
@@ -969,8 +985,9 @@ struct ClipboardPanelView: View {
         let width = min(max((text as NSString).size(withAttributes: [.font: font]).width + 8, 60), 190)
         return HStack(spacing: 8) {
             Circle().fill(ClipPalette.color(space.colorID)).frame(width: 10, height: 10)
-            ClipInlineField(placeholder: Self.untitledPlaceholder, font: .system(size: 13.5, weight: .medium),
-                            text: Binding(get: { model.spaceNameEdit?.text ?? "" }, set: { model.spaceNameEdit?.text = $0 }))
+            ClipInlineField(placeholder: Self.untitledPlaceholder, font: font,
+                            text: Binding(get: { model.spaceNameEdit?.text ?? "" }, set: { model.spaceNameEdit?.text = $0 }),
+                            onCommit: { model.commitSpaceName() }, onCancel: { model.cancelSpaceName() })
                 .frame(width: width)
         }
         .foregroundStyle(ink)
@@ -1897,16 +1914,49 @@ final class ClipboardPanelHost {
         removeOutsideClickMonitors()
     }
 
+    private func inlineTextField(in view: NSView?) -> ClipInlineTextField? {
+        guard let view else { return nil }
+        if let field = view as? ClipInlineTextField { return field }
+        for subview in view.subviews {
+            if let found = inlineTextField(in: subview) { return found }
+        }
+        return nil
+    }
+
+    private func isInlineFirstResponder(in panel: NSWindow) -> Bool {
+        ClipInlineTextField.isEditing(panel.firstResponder)
+    }
+
+    @discardableResult
+    private func ensureInlineFieldFocus(in panel: NSWindow) -> Bool {
+        if isInlineFirstResponder(in: panel) { return true }
+        panel.contentView?.layoutSubtreeIfNeeded()
+        if let field = inlineTextField(in: panel.contentView) {
+            field.focusIfNeeded(selectAll: true)
+        }
+        return isInlineFirstResponder(in: panel)
+    }
+
     private func saveInlineEdit(clickedBy event: NSEvent) {
         guard let model, model.isEditingInline, let panel, event.window === panel else { return }
-        // Клик в самом поле: двигает курсор, правка идёт дальше. Пока поле в фокусе, его текст показывает редактор окна, он и есть первый ответчик.
-        if let hit = panel.contentView?.hitTest(event.locationInWindow), let editor = panel.firstResponder as? NSView,
-           hit === editor || (hit is NSTextField && editor.isDescendant(of: hit)) { return }
+        // Клик в самом поле или его подложке: двигает курсор, правка идёт дальше.
+        if let field = inlineTextField(in: panel.contentView) {
+            let local = field.convert(event.locationInWindow, from: nil)
+            if field.bounds.insetBy(dx: -4, dy: -2).contains(local) {
+                field.focusIfNeeded(selectAll: false)
+                return
+            }
+            if let hit = panel.contentView?.hitTest(event.locationInWindow),
+               hit === field || hit.isDescendant(of: field) {
+                field.focusIfNeeded(selectAll: false)
+                return
+            }
+        }
         model.commitInlineEdit()
     }
 
     /// Возвращает nil, если клавишу забрала панель; иначе событие уходит в поле, где стоит курсор.
-    private func handle(_ event: NSEvent) -> NSEvent? {
+    func handle(_ event: NSEvent) -> NSEvent? {
         guard let model, let panel, panel.isVisible, event.window === panel else { return event }
         // Пока идёт набор через IME, стрелки и Enter принадлежат ему.
         if let field = panel.firstResponder as? NSTextView, field.hasMarkedText() { return event }
@@ -1916,8 +1966,20 @@ final class ClipboardPanelHost {
                                shift: flags.contains(.shift),
                                text: flags.contains(.command) ? event.charactersIgnoringModifiers : event.characters)
         if model.handleKey(key) { return nil }
+        if model.isEditingInline {
+            // Клавиша при правке на месте никогда не должна провалиться в скрытое поле поиска.
+            if ensureInlineFieldFocus(in: panel) { return event }
+            if key.isPlainText, let text = key.text {
+                model.typeIntoInlineEdit(text)
+            }
+            return nil
+        }
         // Поле поиска потеряло фокус (клик мог его забрать): буква всё равно должна начать поиск, а не пропасть.
-        if !model.isEditingInline, !(panel.firstResponder is NSTextView), key.isPlainText, let text = key.text {
+        let searchEditorActive: Bool = {
+            guard let editor = panel.firstResponder as? NSTextView, let delegate = editor.delegate as? NSView else { return false }
+            return !(delegate is ClipInlineTextField) && delegate.window === panel
+        }()
+        if !searchEditorActive, key.isPlainText, let text = key.text {
             model.typeIntoSearch(text)
             return nil
         }
