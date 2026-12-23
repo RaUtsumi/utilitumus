@@ -149,7 +149,7 @@
     {
       "id": "windows",
       "version": "1.0.0",
-      "minHub": "0.6.0",
+      "minHub": "0.9.12",
       "url": "https://github.com/IvanSSpace/utilitumus/releases/download/windows-v1.0.0/Windows.zip",
       "sha256": "1f3e22d6231028d4fd7ad62a0ba11663fc97c07d9ee3e4947237ca1a96d3b87e",
       "sizeMB": 2,
@@ -160,7 +160,7 @@
     {
       "id": "menubar",
       "version": "1.0.0",
-      "minHub": "0.6.0",
+      "minHub": "0.9.12",
       "url": "https://github.com/IvanSSpace/utilitumus/releases/download/menubar-v1.0.0/Menubar.zip",
       "sha256": "99ca73ed606b84cd4854ed8941be474a2585d054e41b6b1ef58e563bc1318274",
       "sizeMB": 2,
@@ -171,7 +171,7 @@
     {
       "id": "power",
       "version": "1.0.0",
-      "minHub": "0.6.0",
+      "minHub": "0.9.12",
       "url": "https://github.com/IvanSSpace/utilitumus/releases/download/power-v1.0.0/Power.zip",
       "sha256": "1b64893335862d437bf109337a8e7d8737fbc2fe0929cb98c15d93c3d13ef3ce",
       "sizeMB": 2,
