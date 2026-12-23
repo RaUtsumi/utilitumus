@@ -347,7 +347,7 @@ func pure() {
           && !SatelliteRegistry.isOutdated(.sound, installed: "1.10.0") && !SatelliteRegistry.isOutdated(.sound, installed: nil) && !SatelliteRegistry.isOutdated(.bots, installed: "1.0.0")
           && !SatelliteRegistry.isOutdated(.speak, installed: "1.0.0") && SatelliteRegistry.isOutdated(.speak, installed: "0"), "кто считается старым")
 
-    for module in [Module.windows, .menubar, .battery] {
+    for module in [Module.windows, .menubar, .power] {
         check(!SatelliteRegistry.isOutdated(module, installed: "1.0.0")
               && SatelliteRegistry.isOutdated(module, installed: "0"),
               "\(module.title) поддерживает значок с первого выпуска")

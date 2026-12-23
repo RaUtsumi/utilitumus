@@ -108,3 +108,9 @@ Sources/Modules/Voice/VoiceModels.swift|Process()
 Sources/Modules/Voice/VoiceModels.swift|removeItem
 Sources/Modules/Voice/UI/VoiceTypes.swift|removeItem
 Sources/Modules/Voice/UI/VoiceTypes.swift|urls(for:
+# «Батарея» запускает только свою копию для чтения MobileDevice. В стенде поиск отключён через Kit.standRefuses.
+Sources/Modules/Power/BatteryMobile.swift|Process()
+# В тестовой сборке «Строка меню» не создаёт разделитель, без него send не открывает настройки.
+Sources/Modules/Menubar/MenubarController.swift|NSWorkspace.shared.open
+# Переход в настройки доступности исключён при KIT_TEST_DEFAULTS.
+Sources/Apps/Windows/WindowsModule.swift|NSWorkspace.shared.open

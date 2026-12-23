@@ -127,6 +127,13 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
         set { item.isVisible = newValue }
     }
 
+    func setReading(_ reading: String) {
+        guard item.button?.title != reading else { return }
+        item.length = reading.isEmpty ? NSStatusItem.squareLength : NSStatusItem.variableLength
+        item.button?.imagePosition = reading.isEmpty ? .imageOnly : .imageLeading
+        item.button?.title = reading
+    }
+
     func setUsesMenu(_ on: Bool) {
         item.menu = on ? menu : nil
     }

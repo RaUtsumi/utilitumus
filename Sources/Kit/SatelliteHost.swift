@@ -87,6 +87,7 @@ final class SatelliteHost: ObservableObject, LinkHandler {
 
     /// Склейка: подписчикам не чаще 4 раз в секунду, последнее изменение не теряется.
     private lazy var statePing = LinkThrottle(interval: 0.25) { [weak self] in
+        if self?.module.module == .power { self?.refreshMenuReading() }
         self?.server?.pingState()
         self?.statusPing.fire()
     }
@@ -118,7 +119,7 @@ final class SatelliteHost: ObservableObject, LinkHandler {
             module: module.module,
             content: { [weak self] in
                 guard let self else { return .init(status: "", actions: []) }
-                return .init(status: self.statusLine(), actions: self.mode == .active && self.enabled ? self.module.quickActions : [])
+                return .init(status: (self.mode == .active && self.enabled ? self.module.menuDetails : nil) ?? self.statusLine(), actions: self.mode == .active && self.enabled ? self.module.quickActions : [])
             },
             perform: { [weak self] quick in _ = self?.module.handle(quick.action) },
             open: { [weak self] in
@@ -188,7 +189,12 @@ final class SatelliteHost: ObservableObject, LinkHandler {
     }
 
     /// Значок по сохранённой настройке: без неё его нет. Читается при запуске и при смене роли.
+    private func refreshMenuReading() {
+        statusItem?.setReading(mode == .active && enabled ? module.menuReading : "")
+    }
+
     private func applyMenuIcon() {
+        refreshMenuReading()
         let setting = MenuBarIcon.setting(module.module)
         let shows = MenuBarIcon.utilityShows(setting: setting, hubRunning: hubRunning, active: mode == .active)
         menuIconOn = MenuBarIcon.switchOn(setting)

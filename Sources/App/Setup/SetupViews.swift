@@ -7,8 +7,8 @@ private extension Module {
     /// «Заработала / заработал / заработали» по роду названия.
     var worksWord: String {
         switch self {
-        case .keyboard, .mouse, .load, .speak, .studio: return "заработала"
-        case .fans: return "заработали"
+        case .keyboard, .mouse, .power, .load, .speak, .menubar, .studio: return "заработала"
+        case .fans, .windows: return "заработали"
         case .awake: return "заработало"
         case .sound, .stash, .mixer, .browser, .voice, .clipboard, .bots: return "заработал"
         }

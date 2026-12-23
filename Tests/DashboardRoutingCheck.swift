@@ -443,6 +443,34 @@ final class WireBox: @unchecked Sendable {
         m.setDashboardVisible(false)
         check(wire.watches == [.none, .screen, .none], "нагрузка: аренда экрана только пока дашборд виден: \(wire.watches)")
     }
+
+    // Экраны без настоящих устройств, глобальных сочетаний и перемещения значков.
+    let windows = await snapshot("windows", WindowsView(model: PreviewWindows()))
+    let menubar = await snapshot("menubar", MenubarView(model: PreviewMenubar()))
+    let sample = BatterySample(level: 56, current: 2800, full: 5000, design: 5500, cycles: 78,
+                               temperature: 31, volts: 12, amps: -1)
+    let mac = BatteryDevice(id: "mac", name: "Этот Mac", sample: sample, source: "От батареи")
+    let battery = await snapshot("battery", BatteryView(state: BatteryState(devices: [mac], scanned: true), send: { _ in }))
+    let blank = await snapshot("empty-content", Color.clear)
+    for (module, bitmap) in [(Module.windows, windows), (.menubar, menubar), (.power, battery)] {
+        check(bitmap.pixelsWide == blank.pixelsWide && bitmap.pixelsHigh == blank.pixelsHigh
+              && differing(bitmap, blank) > 5000, "\(module.title) открывается в штатной ширине окна")
+        check(NSImage(systemSymbolName: module.icon, accessibilityDescription: nil) != nil, "\(module.title) имеет значок")
+    }
+}
+
+@MainActor final class PreviewWindows: WindowsModel {
+    let snapshot = WindowsState()
+    func send(_ action: WindowsAction) {}
+}
+
+@MainActor final class PreviewMenubar: MenubarModel {
+    var actionError: String? { nil }
+    let state = MenubarState(trusted: true, entries: [
+        MenubarEntry(id: "1", name: "Плеер", hidden: true),
+        MenubarEntry(id: "2", name: "Звук", hidden: false)
+    ])
+    func send(_ action: MenubarAction) {}
 }
 
 await run()

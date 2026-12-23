@@ -26,6 +26,8 @@ import SwiftUI
     /// Строка статуса. Только то, что не меняется на каждое событие: о смене статуса уходит уведомление,
     /// видное всем на этом Mac. Диктовка и копирование через него читаться не должны.
     func statusLine(passiveReason: String?) -> String
+    var menuReading: String { get }
+    var menuDetails: String? { get }
     var attention: Bool { get }
     var quickActions: [LinkQuickAction] { get }
     var setupSteps: [LinkSetupStep] { get }
@@ -58,6 +60,8 @@ extension SatelliteModule {
     func enterPassive() { stop() }
     func stopForUpdate() { stop() }
     func stopForUninstall() { stop() }
+    var menuReading: String { "" }
+    var menuDetails: String? { nil }
     var attention: Bool { false }
     var quickActions: [LinkQuickAction] { [] }
     var setupSteps: [LinkSetupStep] { [] }

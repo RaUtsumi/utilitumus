@@ -16,6 +16,7 @@ enum RemoteModules {
         if let fixture = testModels[module] { return fixture }
         #endif
         switch module {
+        case .menubar: return RemoteMenubarModel.shared
         case .awake: return RemoteAwakeModel.shared
         // sound
         case .sound: return RemoteSoundModel.shared
@@ -30,6 +31,8 @@ enum RemoteModules {
         // browser
         // Модели нет: экран читает общий домен настроек сам (`RemoteBrowserPage`), карточка идёт из статуса утилиты.
         case .browser: return nil
+        // power
+        case .power: return RemotePowerModel.shared
         // load
         case .load: return RemoteLoadModel.shared
         // voice
@@ -42,6 +45,8 @@ enum RemoteModules {
         case .bots: return RemoteBotsModel.shared
         // speak
         case .speak: return RemoteSpeakModel.shared
+        // windows
+        case .windows: return RemoteWindowsModel.shared
         // studio
         case .studio: return RemoteStudioModel.shared
         }

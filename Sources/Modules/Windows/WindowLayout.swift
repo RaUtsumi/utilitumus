@@ -1,0 +1,132 @@
+import Foundation
+
+/// Координаты Accessibility. Ноль находится в левом верхнем углу основного экрана.
+enum WindowLayout {
+    static func flip(_ rect: CGRect, top: CGFloat) -> CGRect {
+        CGRect(x: rect.minX, y: top - rect.maxY, width: rect.width, height: rect.height)
+    }
+
+    static func screen(_ rect: CGRect, in screens: [CGRect]) -> Int {
+        screens.indices.max { a, b in
+            let ra = rect.intersection(screens[a]), rb = rect.intersection(screens[b])
+            return ra.width * ra.height < rb.width * rb.height
+        } ?? 0
+    }
+
+    static func zone(_ point: CGPoint, screen: CGRect, edge: Int) -> String? {
+        guard screen.contains(point) else { return nil }
+        let x = point.x - screen.minX, y = point.y - screen.minY
+        let w = screen.width, h = screen.height, d = CGFloat(edge)
+        let corner = max(60, d * 2)
+        guard min(x, w - x, y, h - y) <= d else { return nil }
+        if y < corner || y > h - corner {
+            if x < corner { return y < h / 2 ? "nw" : "sw" }
+            if x > w - corner { return y < h / 2 ? "ne" : "se" }
+        }
+        if x <= d || x >= w - d {
+            if y < min(h / 4, 2 * corner) { return "nearTop" }
+            if y > h - min(h / 4, 2 * corner) { return "nearBottom" }
+        }
+        if x <= d { return "left" }
+        if x >= w - d { return "right" }
+        if y <= d { return "up" }
+        return x < w / 3 ? "downLeft" : x > 2 * w / 3 ? "downRight" : "down"
+    }
+
+    static func fit(_ rect: CGRect, in area: CGRect) -> CGRect {
+        let w = min(area.width, max(1, rect.width)), h = min(area.height, max(1, rect.height))
+        return CGRect(x: max(area.minX, min(area.maxX - w, rect.minX)),
+                      y: max(area.minY, min(area.maxY - h, rect.minY)), width: w, height: h)
+    }
+
+    static func tile(_ unit: CGRect, in area: CGRect, gap: Int) -> CGRect {
+        let space = CGFloat(gap)
+        let x = (unit.minX * (area.width + space)).rounded()
+        let y = (unit.minY * (area.height + space)).rounded()
+        return fit(CGRect(x: area.minX + x, y: area.minY + y,
+                          width: max(1, (unit.maxX * (area.width + space)).rounded() - x - space),
+                          height: max(1, (unit.maxY * (area.height + space)).rounded() - y - space)), in: area)
+    }
+
+    static func area(_ screen: CGRect, _ settings: WindowsSettings) -> CGRect {
+        let inset = min(CGFloat(settings.margin), min(screen.width, screen.height) / 4)
+        return screen.insetBy(dx: inset, dy: inset)
+    }
+
+    static func sidebar(in area: CGRect, settings: WindowsSettings) -> (panel: CGRect, remaining: CGRect) {
+        let width = min(CGFloat(settings.todoWidth), area.width / 2)
+        let portion = area.divided(atDistance: width, from: settings.todoRight ? .maxXEdge : .minXEdge)
+        let gap = min(CGFloat(settings.gap), portion.remainder.width / 3)
+        return (portion.slice, portion.remainder.divided(atDistance: gap, from: settings.todoRight ? .maxXEdge : .minXEdge).remainder)
+    }
+
+    static func interpolate(from: CGRect, to: CGRect, progress: CGFloat) -> CGRect {
+        let factor = 1 - pow(1 - progress, 3)
+        return CGRect(x: from.minX + (to.minX - from.minX) * factor, y: from.minY + (to.minY - from.minY) * factor,
+                      width: from.width + (to.width - from.width) * factor, height: from.height + (to.height - from.height) * factor).integral
+    }
+
+    static func target(_ id: String, rect: CGRect, screen: CGRect, settings s: WindowsSettings, cycle: Int = 0) -> CGRect? {
+        let a = area(screen, s)
+        if var unit = WindowCommand.byID[id]?.unit {
+            if cycle > 0 && ["left", "right", "up", "down", "nw", "ne", "sw", "se"].contains(id) {
+                let ratio = cycle == 1 ? 2.0 / 3 : 1.0 / 3
+                if unit.width == 0.5 { unit.origin.x = unit.minX > 0 ? 1 - ratio : 0; unit.size.width = ratio }
+                else { unit.origin.y = unit.minY > 0 ? 1 - ratio : 0; unit.size.height = ratio }
+            }
+            return tile(unit, in: a, gap: s.gap)
+        }
+        var r = rect
+        let step = CGFloat(s.step)
+        switch id {
+        case "height": r.origin.y = a.minY; r.size.height = a.height
+        case "width": r.origin.x = a.minX; r.size.width = a.width
+        case "center", "prominent", "almost", "custom":
+            if id == "almost" { r.size = CGSize(width: a.width * 0.9, height: a.height * 0.9) }
+            if id == "custom" { r.size = CGSize(width: a.width * CGFloat(s.width) / 100, height: a.height * CGFloat(s.height) / 100) }
+            r.origin = CGPoint(x: a.midX - r.width / 2, y: a.minY + (a.height - r.height) * (id == "prominent" ? 0.33 : 0.5))
+        case "moveLeft": r.origin.x = a.minX
+        case "moveRight": r.origin.x = a.maxX - r.width
+        case "moveUp": r.origin.y = a.minY
+        case "moveDown": r.origin.y = a.maxY - r.height
+        case _ where id.hasPrefix("bigger") || id.hasPrefix("smaller"):
+            let delta = id.hasPrefix("bigger") ? step : -step
+            let w = max(80, r.width + (id.hasSuffix("H") ? 0 : delta))
+            let h = max(60, r.height + (id.hasSuffix("W") ? 0 : delta))
+            r = CGRect(x: r.midX - w / 2, y: r.midY - h / 2, width: w, height: h)
+        case _ where id.hasPrefix("double") || id.hasPrefix("halve"):
+            let ratio: CGFloat = id.hasPrefix("double") ? 2 : 0.5
+            if id.hasSuffix("Left") || id.hasSuffix("Right") {
+                r.size.width *= ratio
+                if id.hasSuffix("Left") == (ratio > 1) { r.origin.x = rect.maxX - r.width }
+            } else {
+                r.size.height *= ratio
+                if id.hasSuffix("Up") == (ratio > 1) { r.origin.y = rect.maxY - r.height }
+            }
+        default: return nil
+        }
+        return fit(r.integral, in: a)
+    }
+
+    static func transfer(_ rect: CGRect, from: CGRect, to: CGRect) -> CGRect {
+        fit(CGRect(x: to.minX + (rect.minX - from.minX) * to.width / from.width,
+                   y: to.minY + (rect.minY - from.minY) * to.height / from.height,
+                   width: rect.width * to.width / from.width, height: rect.height * to.height).integral, in: to)
+    }
+
+    static func group(_ id: String, index: Int, count: Int, screen: CGRect, settings: WindowsSettings) -> CGRect {
+        let a = area(screen, settings)
+        if id.hasPrefix("cascade") || id == "stack" {
+            let step = id == "stack" ? 0 : min(28, min(a.width, a.height) / CGFloat(count * 3))
+            let offset = step * CGFloat(index)
+            let inset = step * CGFloat(count - 1)
+            return CGRect(x: a.minX + offset, y: a.minY + offset, width: a.width - inset, height: a.height - inset)
+        }
+        let cols = id == "rows" ? 1 : id == "columns" ? count : Int(ceil(sqrt(Double(count))))
+        let rows = (count + cols - 1) / cols
+        let n = min(cols, count - index / cols * cols)
+        let unit = CGRect(x: Double(index % cols) / Double(n), y: Double(index / cols) / Double(rows),
+                          width: 1 / Double(n), height: 1 / Double(rows))
+        return tile(unit, in: a, gap: settings.gap)
+    }
+}

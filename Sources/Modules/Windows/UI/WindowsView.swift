@@ -1,0 +1,239 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+@MainActor protocol WindowsModel: ObservableObject {
+    var snapshot: WindowsState { get }
+    func send(_ action: WindowsAction)
+}
+
+@MainActor private final class WindowsRecorder: ObservableObject, HotKeyTarget {
+    let recorder = HotKeyRecorder()
+    var send: ((WindowsAction) -> Void)?
+    var assign: ((WindowShortcut?) -> Void)?
+    func setHotKey(keyCode: UInt32, modifiers: UInt32) { assign?(WindowShortcut(key: keyCode, flags: modifiers)) }
+    func resetHotKey() { assign?(nil) }
+    private var mouse: Any?
+    func suspendHotKey() {
+        send?(.suspend(true))
+        mouse = NSEvent.addLocalMonitorForEvents(matching: .otherMouseDown) { [weak self] event in
+            guard (2...31).contains(event.buttonNumber) else { return event }
+            MainActor.assumeIsolated {
+                self?.assign?(WindowShortcut(key: WindowShortcut.mouseBase + UInt32(event.buttonNumber),
+                                             flags: VoiceHotKey.carbonModifiers(event.modifierFlags)))
+                self?.recorder.stop()
+            }
+            return nil
+        }
+    }
+    func resumeHotKey() {
+        if let mouse { NSEvent.removeMonitor(mouse); self.mouse = nil }
+        send?(.suspend(false))
+    }
+}
+
+struct WindowsView<Model: WindowsModel>: View {
+    @ObservedObject var model: Model
+    @StateObject private var target = WindowsRecorder()
+    @State private var section = "Команды"
+    @State private var group = "Основные"
+    @State private var recording: String?
+    @State private var query = ""
+    @State private var fileStatus: String?
+    private var settings: WindowsSettings { model.snapshot.settings }
+
+    private func bind<T>(_ path: WritableKeyPath<WindowsSettings, T>) -> Binding<T> {
+        Binding(get: { settings[keyPath: path] }, set: { value in
+            var copy = settings
+            copy[keyPath: path] = value
+            model.send(.configure(copy))
+        })
+    }
+
+    var body: some View {
+        DSPage(module: .windows, subtitle: Module.windows.info.tagline) {
+            if !model.snapshot.trusted {
+                DSSection("Разрешение") {
+                    DSRow(icon: "lock.shield", title: "Универсальный доступ", subtitle: "Нужен для перемещения окон") {
+                        DSButton("Разрешить", style: .primary) { model.send(.access) }
+                    }
+                }
+            }
+            if let message = model.snapshot.message { Text(message).foregroundStyle(.orange) }
+            DSSegmented(["Команды", "Привязка", "Настройки"], selection: $section) { $0 }
+            if section == "Команды" { commands }
+            if section == "Привязка" { snapping }
+            if section == "Настройки" { preferences }
+        }
+        .onReceive(target.recorder.$isRecording) { if !$0 { recording = nil } }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in target.recorder.stop() }
+        .onDisappear { target.recorder.stop(); target.assign = nil; target.send = nil }
+    }
+
+    private var commands: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Picker("Раздел", selection: $group) {
+                    ForEach(Set(WindowCommand.all.map(\.group)).sorted(), id: \.self) { Text($0) }
+                }.labelsHidden().frame(maxWidth: 200).disabled(!query.isEmpty)
+                TextField("Поиск по всем командам", text: $query)
+            }
+            Text("▶ применяет команду к последнему окну другой программы. Нажми сочетание и задай клавиши или дополнительную кнопку мыши. Delete удаляет, Esc отменяет.")
+                .font(DS.rowSubtitle).foregroundStyle(.secondary)
+            DSSection("Сочетания") {
+                ForEach(WindowCommand.all.filter { query.isEmpty ? $0.group == group : $0.title.localizedCaseInsensitiveContains(query) }) { item in
+                    DSRow(title: item.title, subtitle: model.snapshot.conflicts.contains(item.id) ? "Сочетание занято" : nil) {
+                        if let rect = item.unit {
+                            ZStack(alignment: .topLeading) {
+                                RoundedRectangle(cornerRadius: 3).stroke(.secondary)
+                                Rectangle().fill(Color.accentColor).frame(width: rect.width * 30, height: rect.height * 19)
+                                    .offset(x: rect.minX * 30, y: rect.minY * 19)
+                            }.frame(width: 30, height: 19).clipShape(RoundedRectangle(cornerRadius: 3))
+                        }
+                        DSButton(recording == item.id ? "Нажми клавиши…" : settings.keys[item.id]?.label ?? "Назначить", small: true) {
+                            record(item.id)
+                        }
+                        Button { model.send(.execute(item.id)) } label: { Image(systemName: "play.fill") }
+                            .buttonStyle(.plain).help("Применить").disabled(!model.snapshot.trusted)
+                    }
+                }
+            }
+            DSButton("Вернуть стандартные сочетания") { bind(\.keys).wrappedValue = WindowShortcut.defaults }
+        }
+    }
+
+    private func record(_ id: String) {
+        target.recorder.stop()
+        target.send = model.send
+        target.assign = { [weak model] shortcut in
+            guard let model else { return }
+            var copy = model.snapshot.settings
+            if let shortcut { copy.keys = copy.keys.filter { $0.value != shortcut } }
+            copy.keys[id] = shortcut
+            model.send(.configure(copy))
+        }
+        recording = id
+        target.recorder.start(target)
+    }
+
+    private var snapping: some View {
+        VStack(spacing: 14) {
+            DSSection("Перетаскивание за заголовок") {
+                toggle("Привязывать к краям экрана", \.snap)
+                toggle("Только с зажатой ⌥", \.holdOption)
+                toggle("Возвращать размер при отрыве", \.restoreDrag)
+                step("Ширина зоны", \.edge, 2...80)
+            }
+            DSSection("Зоны привязки") {
+                ForEach(WindowsSettings.zones.indices, id: \.self) { index in
+                    let key = WindowsSettings.zones[index]
+                    let names = ["Левый верхний угол", "Сверху", "Правый верхний угол", "Слева", "Справа",
+                                 "Левый нижний угол", "Снизу слева", "Снизу по центру", "Снизу справа", "Правый нижний угол",
+                                 "Сбоку под верхним углом", "Сбоку над нижним углом", "Снизу слева к центру", "Снизу справа к центру"]
+                    DSRow(title: names[index]) {
+                        Picker("", selection: Binding(get: { settings.zones[key] ?? "" }, set: { value in
+                            var zones = settings.zones
+                            zones[key] = value.isEmpty ? nil : value
+                            bind(\.zones).wrappedValue = zones
+                        })) {
+                            Text("Выключено").tag("")
+                            ForEach(WindowCommand.all.filter { $0.unit != nil }) { item in
+                                Text(item.group + " · " + item.title).tag(item.id)
+                            }
+                        }.labelsHidden().frame(maxWidth: 230)
+                    }
+                }
+            }
+        }
+    }
+
+    private var preferences: some View {
+        VStack(spacing: 14) {
+            DSSection("Раскладка") {
+                step("Между окнами", \.gap, 0...64)
+                step("От края экрана", \.margin, 0...100)
+                step("Шаг изменения размера", \.step, 5...200)
+                step("Своя ширина", \.width, 10...100, "%")
+                step("Своя высота", \.height, 10...100, "%")
+                toggle("Плавно менять размер и положение", \.animate)
+                toggle("Повтор меняет долю окна", \.repeatSizes)
+                toggle("Сочетания для окна под курсором", \.pointer)
+                toggle("Переносить курсор вместе с окном", \.follow)
+            }
+            DSSection("Боковая панель") {
+                DSRow(title: "Программа", subtitle: "Оставляет место для её главного окна на этом мониторе") {
+                    Menu(settings.todoApp.flatMap { id in NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.localizedName ?? id } ?? "Выключено") {
+                        Button("Выключено") { bind(\.todoApp).wrappedValue = nil }
+                        ForEach(NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }, id: \.processIdentifier) { app in
+                            if let id = app.bundleIdentifier, !settings.ignored.contains(id) {
+                                Button(app.localizedName ?? id) { bind(\.todoApp).wrappedValue = id }
+                            }
+                        }
+                    }.frame(width: 165)
+                }
+                if settings.todoApp != nil {
+                    toggle("Расположить справа", \.todoRight)
+                    step("Ширина панели", \.todoWidth, 120...800)
+                }
+            }
+            DSSection("Перенос настроек") {
+                DSRow(title: "Файл JSON", subtitle: fileStatus ?? "Формат утилиты «Окна»") {
+                    DSButton("Импорт", small: true) { transfer(false) }
+                    DSButton("Экспорт", small: true) { transfer(true) }
+                }
+            }
+            DSSection("Исключения") {
+                ForEach(settings.ignored, id: \.self) { id in
+                    DSRow(title: id) {
+                        DSButton("Убрать", small: true) { bind(\.ignored).wrappedValue = settings.ignored.filter { $0 != id } }
+                    }
+                }
+                DSRow(title: "Не управлять окнами программы") {
+                    Menu("Добавить") {
+                        ForEach(NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }, id: \.processIdentifier) { app in
+                            if let id = app.bundleIdentifier, !settings.ignored.contains(id) {
+                                Button(app.localizedName ?? id) { bind(\.ignored).wrappedValue = settings.ignored + [id] }
+                            }
+                        }
+                    }.frame(width: 120)
+                }
+            }
+        }
+    }
+
+    private func transfer(_ export: Bool) {
+        do {
+            if export {
+                let panel = NSSavePanel()
+                panel.nameFieldStringValue = "Windows.json"
+                panel.allowedContentTypes = [.json]
+                guard panel.runModal() == .OK, let url = panel.url else { return }
+                try LinkWire.encoded(settings).write(to: url, options: .atomic)
+                fileStatus = "Настройки сохранены"
+            } else {
+                let panel = NSOpenPanel()
+                panel.allowedContentTypes = [.json]
+                guard panel.runModal() == .OK, let url = panel.url else { return }
+                let file = try FileHandle(forReadingFrom: url)
+                defer { try? file.close() }
+                guard let data = try file.read(upToCount: 65537), data.count <= 65536,
+                      let value = try? JSONDecoder().decode(WindowsSettings.self, from: data), value.valid else {
+                    fileStatus = "Проверь формат файла настроек"
+                    return
+                }
+                model.send(.configure(value))
+                fileStatus = "Настройки загружены"
+            }
+        } catch { fileStatus = error.localizedDescription }
+    }
+
+    private func toggle(_ title: String, _ path: WritableKeyPath<WindowsSettings, Bool>) -> some View {
+        DSRow(title: title) { DSToggle(title, isOn: bind(path)) }
+    }
+
+    private func step(_ title: String, _ path: WritableKeyPath<WindowsSettings, Int>, _ range: ClosedRange<Int>, _ unit: String = " пт") -> some View {
+        DSRow(title: title) {
+            Text("\(settings[keyPath: path])" + unit).monospacedDigit()
+            Stepper(title, value: bind(path), in: range).labelsHidden()
+        }
+    }
+}

@@ -47,7 +47,9 @@ enum StoreCatalog {
 
     static func needs(_ m: Module) -> [StoreNeed] {
         switch m {
+        case .windows: return [StoreNeed(permission: .accessibility, why: "Чтобы перемещать окна и менять их размер")]
         case .fans: return [StoreNeed(permission: .rootHelper, why: "Пароль администратора, один раз: помощник управляет вентиляторами")]
+        case .menubar: return [StoreNeed(permission: .accessibility, why: "Чтобы менять расположение значков из списка. Вручную можно без доступа")]
         case .stash: return [StoreNeed(permission: .accessibility, why: "Чтобы вернуть окна программ на места")]
         case .mouse: return [StoreNeed(permission: .accessibility, why: "Чтобы менять направление и плавность прокрутки")]
         case .keyboard: return [StoreNeed(permission: .inputMonitoring, why: "Для фишки «Язык по Fn»: чтобы заметить тап; ничего не записывается")]
@@ -56,7 +58,7 @@ enum StoreCatalog {
         case .voice: return [StoreNeed(permission: .microphone, why: "Чтобы слышать тебя; звук остаётся на этом Mac"),
                              StoreNeed(permission: .accessibility, why: "Чтобы текст вставлялся сам, иначе останется нажать ⌘V")]
         case .speak: return [StoreNeed(permission: .accessibility, why: "Чтобы взять выделенный текст из программы; без права работает меню «Службы»")]
-        case .sound, .load, .browser, .awake, .bots, .studio: return []
+        case .sound, .power, .load, .browser, .awake, .bots, .studio: return []
         }
     }
 
@@ -64,6 +66,7 @@ enum StoreCatalog {
     static func line(_ m: Module) -> String {
         switch m {
         case .sound: return "Возвращает выбранный звук"
+        case .power: return "Заряд и износ батареи"
         case .load: return "Что ест память и процессор"
         case .stash: return "Чистит Mac перед игрой"
         case .fans: return "Обороты вентиляторов Mac"
@@ -73,9 +76,11 @@ enum StoreCatalog {
         case .voice: return "Диктовка в любое поле"
         case .clipboard: return "История буфера обмена"
         case .keyboard: return "Фишки для клавиатуры и языка"
+        case .menubar: return "Порядок и скрытие значков"
         case .awake: return "Mac не засыпает за работой"
         case .bots: return "Боты одним списком"
         case .speak: return "Читает выделенное вслух"
+        case .windows: return "Раскладка окон по экрану"
         case .studio: return "Локальная панель в окне"
         }
     }
