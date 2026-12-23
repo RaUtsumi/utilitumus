@@ -209,11 +209,18 @@ final class SatelliteRegistry: NSObject, ObservableObject {
     }
 
     /// Утилита старше 1.1.0 не знает значка по просьбе центра и записи проверки из кнопки «Голоса»; центр обновляет её
-    /// только по кнопке в Сторе, так что рядом с новым центром она живёт долго. Боты и «Озвучка» вышли сразу со всем этим.
+    /// только по кнопке в Сторе, так что рядом с новым центром она живёт долго. Начиная с «Ботов» эти возможности есть с первого выпуска.
     /// Версия неизвестна (опроса ещё не было) — не старая: лишнего предупреждения не нужно.
     nonisolated static func isOutdated(_ module: Module, installed: String?) -> Bool {
         guard let installed else { return false }
-        return Kit.isNewer(module == .bots || module == .speak || module == .studio ? "1.0.0" : "1.1.0", than: installed)
+        let minimum: String
+        switch module {
+        case .sound, .load, .stash, .fans, .mixer, .mouse, .browser, .voice, .clipboard, .keyboard, .awake:
+            minimum = "1.1.0"
+        default:
+            minimum = "1.0.0"
+        }
+        return Kit.isNewer(minimum, than: installed)
     }
 
     func isOutdated(_ module: Module) -> Bool {

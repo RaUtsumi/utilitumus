@@ -347,6 +347,15 @@ func pure() {
           && !SatelliteRegistry.isOutdated(.sound, installed: "1.10.0") && !SatelliteRegistry.isOutdated(.sound, installed: nil) && !SatelliteRegistry.isOutdated(.bots, installed: "1.0.0")
           && !SatelliteRegistry.isOutdated(.speak, installed: "1.0.0") && SatelliteRegistry.isOutdated(.speak, installed: "0"), "кто считается старым")
 
+    for module in [Module.windows, .menubar, .battery] {
+        check(!SatelliteRegistry.isOutdated(module, installed: "1.0.0")
+              && SatelliteRegistry.isOutdated(module, installed: "0"),
+              "\(module.title) поддерживает значок с первого выпуска")
+        check(!module.isPersonal && ModuleScope.shows(module)
+              && ModuleCategory.all.flatMap(\.modules).filter { $0 == module }.count == 1,
+              "\(module.title) доступен в одной категории без установленного бандла")
+    }
+
     print("== десятый не закрепляется")
     for m in Module.allCases { _ = model.send(m, to: .list) }
     let nine = Array(Module.allCases.prefix(9))
