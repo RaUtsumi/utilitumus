@@ -8,7 +8,7 @@ enum Module: String, CaseIterable, Identifiable {
     case bots
     case speak
     case studio
-    case windows, menubar, power
+    case windows, menubar, power, brightness
 
     var id: String { rawValue }
 
@@ -25,6 +25,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .voice: return "Голос"
         case .clipboard: return "Буфер"
         case .keyboard: return "Клавиатура"
+        case .brightness: return "Яркость"
         case .menubar: return "Строка меню"
         case .awake: return "Не спать"
         case .bots: return "Боты"
@@ -47,6 +48,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .voice: return "waveform"
         case .clipboard: return "doc.on.clipboard.fill"
         case .keyboard: return "keyboard"
+        case .brightness: return "sun.max.fill"
         case .menubar: return "menubar.rectangle"
         case .awake: return "cup.and.saucer.fill"
         case .bots: return "paperplane.fill"
@@ -71,6 +73,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .voice: return .green
         case .clipboard: return .mint
         case .keyboard: return .cyan
+        case .brightness: return .yellow
         case .menubar: return .teal
         case .awake: return .brown
         case .bots: return .yellow
@@ -94,6 +97,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .voice: return "Голосовой ввод по горячей клавише: надиктовал — текст вставился туда, где курсор. Всё распознаётся на этом Mac"
         case .clipboard: return "История буфера обмена и цветные пространства для ссылок и текстов. Панель по горячей клавише, всё зашифровано на этом Mac"
         case .keyboard: return "Фишки для клавиатуры: мгновенная смена языка по Fn, раскладка для каждого приложения"
+        case .brightness: return "Затемняет экраны вместе или по отдельности и запоминает яркость каждого монитора"
         case .menubar: return "Меняет порядок значков справа в строке меню и скрывает выбранные за стрелкой"
         case .awake: return "Mac не засыпает, пока ты работаешь: на час, на несколько или пока не выключишь"
         case .bots: return "Боты на этом Mac одним списком: кто работает, сколько памяти, включить, выключить, перезапустить"

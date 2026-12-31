@@ -9,6 +9,7 @@
 fix_checks_of() {
   case "$1" in
     windows) echo run-windows-check ;;
+    brightness) echo run-brightness-check ;;
     menubar) echo run-menubar-check ;;
     awake) echo run-awake-app-check run-awake-remote-check run-awake-settings-check ;;
     bots) echo run-bots-remote-check ;;

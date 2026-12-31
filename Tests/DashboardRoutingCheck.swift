@@ -446,13 +446,14 @@ final class WireBox: @unchecked Sendable {
 
     // Экраны без настоящих устройств, глобальных сочетаний и перемещения значков.
     let windows = await snapshot("windows", WindowsView(model: PreviewWindows()))
+    let brightness = await snapshot("brightness", BrightnessView(model: PreviewBrightness()))
     let menubar = await snapshot("menubar", MenubarView(model: PreviewMenubar()))
     let sample = BatterySample(level: 56, current: 2800, full: 5000, design: 5500, cycles: 78,
                                temperature: 31, volts: 12, amps: -1)
     let mac = BatteryDevice(id: "mac", name: "Этот Mac", sample: sample, source: "От батареи")
     let battery = await snapshot("battery", BatteryView(state: BatteryState(devices: [mac], scanned: true), send: { _ in }))
     let blank = await snapshot("empty-content", Color.clear)
-    for (module, bitmap) in [(Module.windows, windows), (.menubar, menubar), (.power, battery)] {
+    for (module, bitmap) in [(Module.windows, windows), (.menubar, menubar), (.brightness, brightness), (.power, battery)] {
         check(bitmap.pixelsWide == blank.pixelsWide && bitmap.pixelsHigh == blank.pixelsHigh
               && differing(bitmap, blank) > 5000, "\(module.title) открывается в штатной ширине окна")
         check(NSImage(systemSymbolName: module.icon, accessibilityDescription: nil) != nil, "\(module.title) имеет значок")
@@ -462,6 +463,15 @@ final class WireBox: @unchecked Sendable {
 @MainActor final class PreviewWindows: WindowsModel {
     let snapshot = WindowsState()
     func send(_ action: WindowsAction) {}
+}
+
+@MainActor final class PreviewBrightness: BrightnessModel {
+    var actionError: String? { nil }
+    let state = BrightnessState(displays: [
+        .init(id: "1", name: "Mi Monitor", builtin: false, level: 60),
+        .init(id: "2", name: "Встроенный дисплей Retina", builtin: true, level: 80)
+    ])
+    func send(_ action: BrightnessAction) {}
 }
 
 @MainActor final class PreviewMenubar: MenubarModel {

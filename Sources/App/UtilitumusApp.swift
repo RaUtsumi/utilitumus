@@ -8,6 +8,7 @@ struct ModuleDetail: View {
     var body: some View {
         if modules.isExternal(module) {
             switch module {
+            case .brightness: RemoteBrightnessPage()
             case .menubar: RemoteMenubarPage()
             case .awake: RemoteAwakePage()
             case .sound: RemoteSoundPage()

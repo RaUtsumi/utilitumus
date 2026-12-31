@@ -60,6 +60,7 @@ TAG="$ID-v$VERSION"
 REPO="IvanSSpace/utilitumus"
 # Новая запись в каталоге. Первая версия центра, которая умеет вести утилиты; у имеющейся записи minHub не меняется.
 MIN_HUB="0.6.0"
+if [ "$ID" = brightness ]; then MIN_HUB="0.9.13"; fi
 # Тот же хэш, что в Sources/Kit/KitSigning.swift и install.sh: чужую подпись установщик всё равно отвергнет.
 TRUSTED_LEAF_HASH="31e93f4b9e4ada7f6de82066c2194b35d92f7db4"
 export GH_TOKEN="${GH_TOKEN:-$(gh auth token --user IvanSSpace 2>/dev/null || true)}"

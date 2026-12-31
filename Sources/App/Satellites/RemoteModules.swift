@@ -16,6 +16,7 @@ enum RemoteModules {
         if let fixture = testModels[module] { return fixture }
         #endif
         switch module {
+        case .brightness: return RemoteBrightnessModel.shared
         case .menubar: return RemoteMenubarModel.shared
         case .awake: return RemoteAwakeModel.shared
         // sound

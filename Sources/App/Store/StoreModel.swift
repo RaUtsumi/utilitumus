@@ -58,7 +58,7 @@ enum StoreCatalog {
         case .voice: return [StoreNeed(permission: .microphone, why: "Чтобы слышать тебя; звук остаётся на этом Mac"),
                              StoreNeed(permission: .accessibility, why: "Чтобы текст вставлялся сам, иначе останется нажать ⌘V")]
         case .speak: return [StoreNeed(permission: .accessibility, why: "Чтобы взять выделенный текст из программы; без права работает меню «Службы»")]
-        case .sound, .power, .load, .browser, .awake, .bots, .studio: return []
+        case .sound, .brightness, .power, .load, .browser, .awake, .bots, .studio: return []
         }
     }
 
@@ -76,6 +76,7 @@ enum StoreCatalog {
         case .voice: return "Диктовка в любое поле"
         case .clipboard: return "История буфера обмена"
         case .keyboard: return "Фишки для клавиатуры и языка"
+        case .brightness: return "Затемнение каждого монитора"
         case .menubar: return "Порядок и скрытие значков"
         case .awake: return "Mac не засыпает за работой"
         case .bots: return "Боты одним списком"
