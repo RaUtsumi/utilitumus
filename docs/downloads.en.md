@@ -1,10 +1,29 @@
-# Standalone utilities for Mac
+# Install a utility on your Mac
 
 [Project overview](../README.md) · [Русский](downloads.md) · [Report a bug](../CONTRIBUTING.md)
 
-Each utility can run on its own without the Utilitumus launcher. You need a Mac with Apple silicon and macOS 14.2 or later.
+Requires Apple silicon and macOS 14.2 or later. Both installation methods use the same [catalog](../Catalog/catalog.json).
 
-**Standalone downloads are pending.** Links will appear here once each standalone build has been released and verified. Older archives on GitHub Releases may require the launcher.
+## Store
+
+[Download Utilitumus.zip](https://github.com/RaUtsumi/utilitumus/releases/latest/download/Utilitumus.zip), [install the launcher](../README.md#install-utilitumus) and click **＋** next to the utility in **Стор**. Installed utilities keep running when you quit the launcher.
+
+## Terminal
+
+You can install one utility without installing the launcher. From the root of a local copy of this repository, run the first command to check the Stay Awake archive and preview the installation paths. Run the second only if you want to install it.
+
+```bash
+bash install.sh awake --dry-run
+bash install.sh awake
+```
+
+Replace `awake` with the catalog ID, for example `fans` or `stash`. Keep the ID in both commands. With no ID, [the installer](../install.sh) installs the launcher.
+
+The installer checks the archive and signature, puts `Awake.app` in `/Applications/Utilitumus/` and registers a per-user LaunchAgent. Open the installed app in Finder to ask the service to show its window. Each utility still needs its own permissions.
+
+## Direct launch from a ZIP
+
+The status below applies only to opening an extracted app without first installing a service. All 17 utilities are available through the Store and Terminal. None of the current utility ZIPs supports direct launch on its own. The 0.10.0 source includes this feature.
 
 | Utility | Application | Standalone download |
 | --- | --- | --- |
@@ -26,6 +45,9 @@ Each utility can run on its own without the Utilitumus launcher. You need a Mac 
 | Voice | `Voice.app` | Pending release |
 | Windows | `Windows.app` | Pending release |
 
+<details>
+<summary>After a standalone ZIP is released — installation and migration</summary>
+
 ## Move to the launcher
 
 The link at the bottom of a standalone window downloads Utilitumus when the launcher is absent. You can keep using just the standalone utility. For central updates, quit the standalone app with ⌘Q, open Utilitumus and install the same utility from the Store. The two versions share preferences. macOS may ask for permissions again. Check the managed app before removing the separate copy.
@@ -34,7 +56,7 @@ The link at the bottom of a standalone window downloads Utilitumus when the laun
 
 1. Once a link is available, download the ZIP from the table. Compare its SHA-256 digest with the `sha256` field for that utility in the [catalog](../Catalog/catalog.json). For Awake, run `shasum -a 256 ~/Downloads/Awake.zip`. Stop if the values differ.
 2. Extract the archive in Downloads. Verify the signature before opening the app. In the example below, replace `Awake.app` with the filename in the Application column and `awake` with the same filename in lowercase without `.app`.
-3. If verification succeeds, move the app to `/Applications` or `~/Applications` and open it. The launcher reserves `/Applications/Utilitumus` for apps it manages. If the launcher already runs this utility, avoid starting a second copy.
+3. If verification succeeds, move the app to `/Applications` or `~/Applications` and open it. The Store and Terminal installer reserve `/Applications/Utilitumus` for apps it manages. If the launcher already runs this utility, avoid starting a second copy.
 
 ```bash
 codesign --verify --deep --strict \
@@ -43,6 +65,8 @@ codesign --verify --deep --strict \
 ```
 
 If verification fails, do not open the app. Utilitumus uses a self-signed certificate, so macOS may ask for confirmation in **System Settings → Privacy & Security**.
+
+</details>
 
 ## Prepare the table for a release
 
