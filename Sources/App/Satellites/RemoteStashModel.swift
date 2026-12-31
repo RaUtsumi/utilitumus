@@ -99,7 +99,7 @@ final class RemoteStashModel: RemoteModuleModel<StashState, StashAction>, StashM
 
     private func stashCard() -> DashState {
         if !state.stashed.isEmpty {
-            return DashState(text: "спрятано \(state.stashed.count) · можно вернуть",
+            return DashState(text: localizedFormat("спрятано %@ · можно вернуть", "\(state.stashed.count)"),
                              actionTitle: "Вернуть", actionIcon: "arrow.uturn.backward")
         }
         if let busy { return DashState(text: busy) }
@@ -107,7 +107,7 @@ final class RemoteStashModel: RemoteModuleModel<StashState, StashAction>, StashM
         guard !selected.isEmpty else { return DashState(text: "нет программ для закрытия") }
         let freed = selected.reduce(0.0) { $0 + (usage[$1]?.memoryMB ?? 0) }
         let tail = freed > 0 ? " · ≈ \(memoryText(freed))" : ""
-        return DashState(text: "выбрано \(selected.count)\(tail)", actionTitle: "Спрятать", actionIcon: "archivebox")
+        return DashState(text: localizedFormat("выбрано %@%@", "\(selected.count)", "\(tail)"), actionTitle: "Спрятать", actionIcon: "archivebox")
     }
 
     override func performDashboardAction(ask: (DashConfirmation) -> Void) -> Bool {
@@ -116,8 +116,8 @@ final class RemoteStashModel: RemoteModuleModel<StashState, StashAction>, StashM
         } else {
             // Закрытие программ — только через подтверждение, как на экране Стеша.
             ask(DashConfirmation(
-                title: "Закрыть \(programs(selectedBundleIDs.count))?",
-                message: selectedNames.joined(separator: ", ") + "\n\nНесохранённое программы спросят сами.",
+                title: localizedFormat("Закрыть %@?", "\(programs(selectedBundleIDs.count))"),
+                message: selectedNames.joined(separator: ", ") + "\n\n" + localizedUI("Несохранённое программы спросят сами."),
                 button: "Закрыть и спрятать",
                 run: { [weak self] in Task { await self?.stashSelected() } }))
         }

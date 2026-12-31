@@ -78,7 +78,7 @@ final class RemoteClipboardModel: RemoteModuleModel<ClipboardState, ClipboardAct
     // Карточка и меню те же, что у встроенного: число записей, без кнопки и без пункта меню.
     override func dashboardState(base: DashState, status: LinkStatus?) -> DashState {
         if storeError != nil { return DashState(text: "нет ключа шифрования", attention: true) }
-        return DashState(text: "\(hotKeyLabel) · \(totalCount) записей")
+        return DashState(text: localizedFormat("%@ · %@ записей", "\(hotKeyLabel)", "\(totalCount)"))
     }
 
     override var menuUsesQuickActions: Bool { false }

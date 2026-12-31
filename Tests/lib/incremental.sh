@@ -44,7 +44,7 @@ except OSError:
 if not same:
     open(cache + "/map.json", "w").write(new)
 PY
-  INC_FLAGS=(-incremental -enable-batch-mode -j8 -output-file-map "$cache/map.json")
+  INC_FLAGS=(-incremental -enable-batch-mode "-j${UTILITUMUS_SWIFT_JOBS:-2}" -output-file-map "$cache/map.json")
 }
 
 # Утилита со швом для стенда: аргументы как у scripts/build-app.sh. Входы те же и подпись верна — копия готового бандла вместо

@@ -42,6 +42,33 @@ for action in [MenubarAction.toggle, .refresh, .requestAccess, .move(id: "123-0"
 for json in [#"{"toggle":{"x":1}}"#, #"{"move":{"direction":"hide","id":"a","x":20}}"#, #"{"move":{"direction":"up","id":"a"}}"#] {
     precondition(LinkWire.decodeAction(MenubarAction.self, from: Data(json.utf8), limit: 512) == nil)
 }
+struct LegacyMenubarState: Codable {
+    var trusted = true
+    var collapsed = false
+    var busy = false
+    var entries: [MenubarEntry] = []
+    var notice: String?
+}
+var current = try JSONDecoder().decode(MenubarState.self, from: LinkWire.encoded(LegacyMenubarState()))
+precondition(current.autoCollapse == nil && current.collapseInterval == nil)
+for delay in MenubarDelay.allCases {
+    let action = MenubarAction.setAutoCollapse(delay: delay)
+    precondition(LinkWire.decodeAction(MenubarAction.self, from: LinkWire.encoded(action), limit: 512) == action)
+    current.autoCollapse = delay
+    precondition(current.collapseInterval == (delay == .manual ? nil : TimeInterval(delay.rawValue)))
+    current.busy = true
+    precondition(current.collapseInterval == nil)
+    current.busy = false
+    current.collapsed = true
+    precondition(current.collapseInterval == nil)
+    current.collapsed = false
+    let legacy = try JSONDecoder().decode(LegacyMenubarState.self, from: LinkWire.encoded(current))
+    precondition(legacy.trusted && !legacy.collapsed)
+}
+for json in [#"{"setAutoCollapse":{"delay":-1}}"#, #"{"setAutoCollapse":{"delay":3}}"#,
+             #"{"setAutoCollapse":{"delay":5,"extra":true}}"#, #"{"setAutoCollapse":{}}"#] {
+    precondition(LinkWire.decodeAction(MenubarAction.self, from: Data(json.utf8), limit: 512) == nil)
+}
 MainActor.assumeIsolated {
     let controller = MenubarController()
     controller.start()

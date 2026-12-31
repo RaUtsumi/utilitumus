@@ -31,7 +31,7 @@ struct ReportsHistoryView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
-                        Text("Репорты")
+                        Text(localizedUI("Репорты"))
                             .font(.system(size: 18, weight: .semibold))
                         DSChip("Тестовая доставка · локальный имитатор", color: .orange, icon: "hammer.fill")
                     }
@@ -41,7 +41,7 @@ struct ReportsHistoryView: View {
                 }
                 Spacer()
                 if service.pendingOutboxCount > 0 {
-                    DSButton("Повторить отправку (\(service.pendingOutboxCount))", icon: "arrow.clockwise", style: .secondary, small: true) {
+                    DSButton(localizedFormat("Повторить отправку (%@)", "\(service.pendingOutboxCount)"), icon: "arrow.clockwise", style: .secondary, small: true) {
                         service.retryPendingOutbox()
                     }
                 }
@@ -55,15 +55,15 @@ struct ReportsHistoryView: View {
             Divider().overlay(.white.opacity(0.08))
 
             if !availableFilterTargets.isEmpty {
-                Toggle("Приёмка · только неподтверждённые репорты", isOn: $intakeOnly)
+                Toggle(localizedUI("Приёмка · только неподтверждённые репорты"), isOn: $intakeOnly)
                     .padding(.horizontal, 18)
                     .padding(.top, 10)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        filterChip(title: "Все (\(service.totalHistoryCount))", targetId: nil)
+                        filterChip(title: localizedFormat("Все (%@)", "\(service.totalHistoryCount)"), targetId: nil)
                         ForEach(availableFilterTargets) { target in
                             let count = service.visibleHistory.filter { $0.targetId == target.targetId }.count
-                            filterChip(title: "\(target.title) (\(count))", targetId: target.targetId)
+                            filterChip(title: "\(localizedUI(target.title)) (\(count))", targetId: target.targetId)
                         }
                     }
                     .padding(.horizontal, 18)
@@ -80,8 +80,9 @@ struct ReportsHistoryView: View {
                                 let target = ReportRegistry.target(id: draft.targetId)
                                 DSRow(
                                     icon: target?.icon ?? "doc.text",
-                                    title: draft.title.isEmpty ? (draft.description.isEmpty ? "Черновик · \(target?.title ?? draft.targetId)" : String(draft.description.prefix(60))) : draft.title,
-                                    subtitle: "\(target?.title ?? draft.targetId) · снимков: \(draft.screenshots.count), пометок: \(draft.annotations.count)"
+                                    title: draft.title.isEmpty ? (draft.description.isEmpty ? localizedFormat("Черновик · %@", "\(target?.title ?? draft.targetId)") : String(draft.description.prefix(60))) : draft.title,
+                                    subtitle: localizedFormat("%@ · снимков: %@, пометок: %@", "\(target?.title ?? draft.targetId)", "\(draft.screenshots.count)", "\(draft.annotations.count)"),
+                                    verbatim: .title
                                 ) {
                                     HStack(spacing: 8) {
                                         DSButton("Открыть", style: .primary, small: true) {
@@ -110,7 +111,8 @@ struct ReportsHistoryView: View {
                                 DSRow(
                                     icon: target?.icon ?? "exclamationmark.bubble",
                                     title: item.title,
-                                    subtitle: historySubtitle(item, target: target)
+                                    subtitle: historySubtitle(item, target: target),
+                                    verbatim: .title
                                 ) {
                                     HStack(spacing: 6) {
                                         if item.isMockDelivery {
@@ -134,9 +136,9 @@ struct ReportsHistoryView: View {
                                                     NSPasteboard.general.clearContents()
                                                     NSPasteboard.general.setString(details.absoluteString, forType: .string)
                                                 }
-                                                .help("Тестовая запись. В Hub Desk её нет")
+                                                .help(localizedUI("Тестовая запись. В Hub Desk её нет"))
                                             } else {
-                                                Link("Детали", destination: details)
+                                                Link(localizedUI("Детали"), destination: details)
                                             }
                                         }
                                         if item.localState == .delivered && item.allowedActions.contains("follow_up") {
@@ -146,7 +148,7 @@ struct ReportsHistoryView: View {
                                                     _ = service.openFollowUpDraft(from: item)
                                                 }
                                             }
-                                            .help("Создать новый репорт-доработку со ссылкой parentReportId")
+                                            .help(localizedUI("Создать новый репорт-доработку со ссылкой parentReportId"))
                                         }
                                     }
                                 }
@@ -187,7 +189,7 @@ struct ReportsHistoryView: View {
     private var syncSubtitle: String {
         if let error = service.lastError { return error }
         if let last = service.lastSyncAt {
-            return "Только локально, без сети · последняя сверка: \(last)"
+            return localizedFormat("Только локально, без сети · последняя сверка: %@", "\(last)")
         }
         return "Только локально, без сетевой отправки и изменений Hub Desk"
     }
@@ -195,8 +197,8 @@ struct ReportsHistoryView: View {
     private func historySubtitle(_ item: ReportHistoryEntry, target: ReportTarget?) -> String {
         var parts: [String] = [target?.title ?? item.targetId]
         if item.status == "intake" { parts.append("Автор не подтверждён · только на этом Mac") }
-        if let id = item.taskBotId { parts.append(item.isMockDelivery ? "тестовая карточка #\(id)" : "карточка #\(id)") }
-        if let pos = item.position { parts.append("очередь: \(pos)") }
+        if let id = item.taskBotId { parts.append(item.isMockDelivery ? localizedFormat("тестовая карточка #%@", "\(id)") : localizedFormat("карточка #%@", "\(id)")) }
+        if let pos = item.position { parts.append(localizedFormat("очередь: %@", "\(pos)")) }
         parts.append("rev \(item.revision)")
         parts.append("ID \(item.reportId.prefix(8))")
         return parts.joined(separator: " · ")

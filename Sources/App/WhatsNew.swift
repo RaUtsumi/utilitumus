@@ -98,7 +98,7 @@ struct WhatsNewSheet: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Понятно") { dismiss() }
+                Button(localizedUI("Понятно")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
             .padding(12)
@@ -127,11 +127,11 @@ struct WhatsNewSheet: View {
                     .frame(width: 52, height: 52)
                     .background(.white.opacity(0.22), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Обновление стороннего программного обеспечения")
+                    Text(localizedUI("Обновление стороннего программного обеспечения"))
                         .font(.title3.weight(.bold))
                         .fixedSize(horizontal: false, vertical: true)
                     if let entry {
-                        Text("Версия \(entry.version)")
+                        Text(localizedFormat("Версия %@", "\(entry.version)"))
                             .font(.callout.weight(.medium))
                             .opacity(0.85)
                     }

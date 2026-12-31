@@ -75,7 +75,7 @@ final class RemoteKeyboardModel: RemoteModuleModel<KeyboardState, KeyboardAction
         if fn {
             guard tapActive else { return DashState(text: "не слушаю клавиатуру", attention: true) }
             if let app = secureInputApp {
-                return DashState(text: "Сейчас Fn не слышно: защищённый ввод в \(app)", attention: true)
+                return DashState(text: localizedFormat("Сейчас Fn не слышно: защищённый ввод в %@", "\(app)"), attention: true)
             }
             if (systemUsage ?? 0) != 0 { return DashState(text: "системное действие 🌐 мешает", attention: true) }
         }

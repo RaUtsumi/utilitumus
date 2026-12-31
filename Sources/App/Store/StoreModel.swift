@@ -90,12 +90,12 @@ enum StoreCatalog {
     @MainActor static func removal(_ m: Module) -> [String] {
         var items = ["Модуль выключится и пропадёт из боковой панели и из «Скрытых»"]
         if SatelliteRegistry.shared.hasBundle(m) {
-            items.append("Приложение \(SatelliteRegistry.bundleName(m)) из папки «Программы/Utilitumus»")
+            items.append(localizedFormat("Приложение %@ из папки «Программы/Utilitumus»", "\(SatelliteRegistry.bundleName(m))"))
         }
         if m == .voice {
             // С диска, а не из статусов стора: их мог изменить процесс утилиты.
             for model in VoiceModel.allCases where VoiceModelFiles.isInstalled(model) {
-                items.append("Скачанная модель \(model.title) (\(megabytes(model)) МБ)")
+                items.append(localizedFormat("Скачанная модель %@ (%@ МБ)", "\(model.title)", "\(megabytes(model))"))
             }
         }
         if needs(m).contains(where: { $0.permission == .rootHelper }) {
@@ -161,7 +161,7 @@ struct StorePack: Identifiable {
     let detail: String
     let megabytes: Double
 
-    var sizeText: String { megabytes < 1 ? "\(Int(megabytes * 1000)) КБ" : "\(Int(megabytes)) МБ" }
+    var sizeText: String { megabytes < 1 ? localizedFormat("%@ КБ", "\(Int(megabytes * 1000))") : localizedFormat("%@ МБ", "\(Int(megabytes))") }
 
     static let all = [
         StorePack(id: "v-ru-s", group: .voices, title: "Русский, малая", detail: "быстрая", megabytes: 170),
@@ -312,8 +312,20 @@ final class StoreModel: ObservableObject {
     }
 
     private func unavailableMessage(_ module: Module) -> String {
-        if let held = satellites.heldByHub[module] { return "Сначала обнови Utilitumus: нужна версия \(held.minHub) или новее" }
+        if let held = satellites.heldByHub[module] { return localizedFormat("Сначала обнови Utilitumus: нужна версия %@ или новее", "\(held.minHub)") }
         return satellites.catalogFailed ? "Каталог недоступен: проверь сеть и попробуй ещё раз" : "Этой утилиты пока нет в каталоге"
+    }
+
+    /// Только живые шаги включённой утилиты. Описание из каталога не даёт права посылать команды.
+    func missingPermissions(_ module: Module) -> [SetupStep] {
+        guard satellites.isEnabled(module), !isOperating(module), state(module) == .installed else { return [] }
+        return module.setupProgress.requiredMissing.filter { $0.kind == .permission }
+    }
+
+    /// Статус мог измениться между показом карточки и нажатием.
+    func requestPermission(_ module: Module, id: String) {
+        guard let step = missingPermissions(module).first(where: { $0.id == id }), step.busy() == nil else { return }
+        step.perform()
     }
 
     /// Перейти в модуль в главном окне.

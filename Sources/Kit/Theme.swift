@@ -55,12 +55,12 @@ enum DSTheme: Hashable, Identifiable {
 
     var title: String {
         switch self {
-        case .dusk: return "Сумерки"
-        case .calm: return "Спокойная"
-        case .graphite: return "Графит"
-        case .vivid: return "Цветная"
-        case .midnight: return "Полночь"
-        case .custom: return "Своя"
+        case .dusk: return localizedUI("Сумерки")
+        case .calm: return localizedUI("Спокойная")
+        case .graphite: return localizedUI("Графит")
+        case .vivid: return localizedUI("Цветная")
+        case .midnight: return localizedUI("Полночь")
+        case .custom: return localizedUI("Своя")
         }
     }
 
@@ -284,6 +284,7 @@ extension EnvironmentValues {
 }
 
 private struct DSThemed: ViewModifier {
+    @AppStorage(InterfaceLanguage.key, store: Kit.defaults) private var language = InterfaceLanguage.russian
     @AppStorage(DSTheme.storageKey, store: Kit.defaults) private var raw = DSTheme.dusk.rawValue
     @ObservedObject private var custom = CustomPaletteStore.shared
     private var theme: DSTheme {
@@ -291,6 +292,10 @@ private struct DSThemed: ViewModifier {
     }
     func body(content: Content) -> some View {
         content
+            .environment(\.locale, Locale(identifier: language.rawValue))
+            .onChange(of: language, initial: true) { _, value in
+                if InterfaceStrings.shared.language != value { InterfaceStrings.shared.language = value }
+            }
             .environment(\.dsTheme, theme)
             .preferredColorScheme(.dark)
     }

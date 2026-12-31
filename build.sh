@@ -49,8 +49,10 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$APP_BUNDLE/Contents/MacOS"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
 
+SWIFT_JOBS="${UTILITUMUS_SWIFT_JOBS:-2}"
+[[ "$SWIFT_JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "Некорректное число заданий Swift" >&2; exit 2; }
 # Быстрая сборка без оптимизации — scripts/dev.sh; здесь всегда -O.
-swiftc -O -parse-as-library -target "$TARGET" ${PILOT_ARGS[@]+"${PILOT_ARGS[@]}"} \
+swiftc -O "-j$SWIFT_JOBS" -parse-as-library -target "$TARGET" ${PILOT_ARGS[@]+"${PILOT_ARGS[@]}"} \
   -o "$APP_BUNDLE/Contents/MacOS/$APP_NAME" \
   "${HUB_FILES[@]}" \
   -framework SwiftUI -framework AppKit -framework CoreAudio
@@ -60,7 +62,7 @@ swiftc -O -parse-as-library -target "$TARGET" ${PILOT_ARGS[@]+"${PILOT_ARGS[@]}"
 # вперёд выходило бы главное окно.
 LINKS_APP="$APP_BUNDLE/Contents/Helpers/Utilitumus Links.app"
 mkdir -p "$LINKS_APP/Contents/MacOS" "$LINKS_APP/Contents/Resources"
-swiftc -O -target "$TARGET" \
+swiftc -O "-j$SWIFT_JOBS" -target "$TARGET" \
   -o "$LINKS_APP/Contents/MacOS/UtilitumusLinks" \
   Sources/LinkHelper/main.swift \
   Sources/Modules/Browser/UI/BrowserCatalog.swift Sources/Modules/Browser/UI/BrowserRules.swift \
@@ -76,6 +78,7 @@ codesign --force --options runtime --sign "$SIGN_ID" --identifier local.utilitum
 cp Info.plist "$APP_BUNDLE/Contents/Info.plist"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP_BUNDLE/Contents/Resources/"
 cp Resources/WhatsNew.json "$APP_BUNDLE/Contents/Resources/"
+cp -R Resources/Translations "$APP_BUNDLE/Contents/Resources/"
 
 # Без entitlements: микрофон, захват звука и Apple Events нужны только утилитам, центр их не просит.
 codesign --force --options runtime --sign "$SIGN_ID" "$APP_BUNDLE"

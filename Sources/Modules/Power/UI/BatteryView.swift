@@ -12,6 +12,7 @@ struct BatteryView: View {
     @State private var metric = BatteryMetric.health
     @State private var error: String?
     @State private var report = false
+    @State private var confirmCalibration = false
     private var names: [String: String] {
         var names = state.history.mapValues(\.name)
         for device in state.devices { names[device.id] = device.name }
@@ -26,7 +27,7 @@ struct BatteryView: View {
             DSSegmented(["Обзор", "Датчики", "История", "Настройки"], selection: $tab) { $0 }
             if !names.isEmpty {
                 HStack {
-                    Picker("Устройство", selection: Binding(get: { id }, set: { selected = $0 })) {
+                    Picker(localizedUI("Устройство"), selection: Binding(get: { id }, set: { selected = $0 })) {
                         ForEach(names.keys.sorted(), id: \.self) { key in
                             Text((names[key] ?? "") + (state.devices.contains { $0.id == key } ? "" : " · нет связи")).tag(key)
                         }
@@ -56,9 +57,15 @@ struct BatteryView: View {
             }
             if !state.mobileStatus.isEmpty { Text(state.mobileStatus).font(DS.rowSubtitle).foregroundStyle(.secondary) }
         }
-        .alert("Удалить все замеры устройства?", isPresented: Binding(get: { clearID != nil }, set: { if !$0 { clearID = nil } })) {
-            Button("Удалить", role: .destructive) { if let clearID { send(.clear(clearID)) } }
-            Button("Отмена", role: .cancel) {}
+        .alert(localizedUI("Удалить все замеры устройства?"), isPresented: Binding(get: { clearID != nil }, set: { if !$0 { clearID = nil } })) {
+            Button(localizedUI("Удалить"), role: .destructive) { if let clearID { send(.clear(clearID)) } }
+            Button(localizedUI("Отмена"), role: .cancel) {}
+        }
+        .alert(localizedFormat("Разрядить Mac до %@%?", "\(BatteryCalibrationPhase.floor)"), isPresented: $confirmCalibration) {
+            Button(localizedUI("Начать разряд")) { send(.startCalibration) }
+            Button(localizedUI("Отмена"), role: .cancel) {}
+        } message: {
+            Text(localizedUI("Оставь адаптер подключённым. После разряда зарядкой снова будет управлять macOS."))
         }
         .sheet(isPresented: $report) { if let current { BatteryReport(device: current) } }
     }
@@ -78,17 +85,17 @@ struct BatteryView: View {
                 Text(device.values["Мощность батареи"] ?? "—")
             }
         }
-        if sample.health == nil { Text("Контроллер не сообщил полную или проектную ёмкость.").font(DS.rowSubtitle) }
-        Text("На графике истории можно сравнить ёмкость за разные дни. Показания контроллера могут отличаться от оценки системы.")
+        if sample.health == nil { Text(localizedUI("Контроллер не сообщил полную или проектную ёмкость.")).font(DS.rowSubtitle) }
+        Text(localizedUI("На графике истории можно сравнить ёмкость за разные дни. Показания контроллера могут отличаться от оценки системы."))
             .font(DS.rowSubtitle).foregroundStyle(.secondary)
     }
 
     private func gauge(_ title: String, _ value: Double?, _ current: Int?, _ maximum: Int?) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).font(DS.rowTitle)
+                Text(localizedUI(title)).font(DS.rowTitle)
                 Spacer()
-                if let current, let maximum { Text("\(current) из \(maximum) мА·ч").font(DS.rowSubtitle).foregroundStyle(.secondary) }
+                if let current, let maximum { Text(localizedFormat("%@ из %@ мА·ч", "\(current)", "\(maximum)")).font(DS.rowSubtitle).foregroundStyle(.secondary) }
                 Text(value.map { String(format: "%.1f%%", $0) } ?? "—").font(.title2.bold()).monospacedDigit()
             }
             ProgressView(value: min(100, max(0, value ?? 0)), total: 100).tint(tint)
@@ -105,8 +112,8 @@ struct BatteryView: View {
 
     @ViewBuilder private var history: some View {
         if let samples = state.history[id]?.samples, let first = samples.first, let last = samples.last {
-            DSSection("Замеры · \(samples.count)") {
-                Picker("Показатель", selection: $metric) {
+            DSSection(localizedFormat("Замеры · %@", "\(samples.count)")) {
+                Picker(localizedUI("Показатель"), selection: $metric) {
                     ForEach(BatteryMetric.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }.padding(12)
                 if samples.contains(where: { metric.value($0) != nil }) {
@@ -126,7 +133,7 @@ struct BatteryView: View {
                         catch { self.error = error.localizedDescription }
                     }
                     Spacer()
-                    Button("Очистить историю", role: .destructive) { clearID = id }
+                    Button(localizedUI("Очистить историю"), role: .destructive) { clearID = id }
                 }.padding(12)
             }
             DSSection("Последние замеры") {
@@ -152,6 +159,18 @@ struct BatteryView: View {
             }
         }
         if let device = current {
+            if device.id == "mac", let phase = state.calibration {
+                DSSection("Калибровка батареи") {
+                    DSRow(title: phase == .unavailable ? "Автоматический разряд недоступен" : "Разряд при подключённом адаптере",
+                          subtitle: phase.message) {
+                        if phase.active {
+                            DSButton("Остановить") { send(.stopCalibration) }
+                        } else if phase != .unavailable {
+                            DSButton("Начать") { confirmCalibration = true }
+                        }
+                    }
+                }
+            }
             BatteryThresholds(device: device, initial: state.settings.alerts[id] ?? BatteryAlerts(), send: send).id(id)
         }
     }
@@ -167,7 +186,7 @@ private struct BatteryThresholds: View {
             DSRow(title: "Заряд упал до") { Stepper("\(alerts.low)%", value: $alerts.low, in: 0...100, step: 5) }
             DSRow(title: "Заряд достиг") { Stepper("\(alerts.high)%", value: $alerts.high, in: 0...100, step: 5) }
             if device.id == "mac" {
-                DSRow(title: "Осталось времени") { Stepper("\(alerts.time) мин", value: $alerts.time, in: 0...180, step: 5) }
+                DSRow(title: "Осталось времени") { Stepper(localizedFormat("%@ мин", "\(alerts.time)"), value: $alerts.time, in: 0...180, step: 5) }
             }
             DSRow(title: alerts.valid ? "При пересечении порога" : "Верхний порог должен быть больше нижнего") {
                 DSButton("Применить") { send(.alerts(device.id, alerts)) }.disabled(!alerts.valid || alerts == initial)

@@ -84,7 +84,7 @@ struct DSButton: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { Image(systemName: icon).font(.system(size: small ? 11 : 12.5, weight: .bold)) }
-                if !title.isEmpty { Text(title).font(.system(size: small ? 12 : 13.5, weight: .semibold)) }
+                if !title.isEmpty { Text(localizedUI(title)).font(.system(size: small ? 12 : 13.5, weight: .semibold)) }
             }
         }
         .buttonStyle(DSCapsuleStyle(kind: style, small: small))
@@ -139,6 +139,10 @@ struct DSToggle: View {
 
     /// `label` не виден, но нужен VoiceOver.
     init(_ label: String = "", isOn: Binding<Bool>) {
+        self.init(verbatim: localizedUI(label), isOn: isOn)
+    }
+
+    init(verbatim label: String, isOn: Binding<Bool>) {
         self.label = label
         self._isOn = isOn
     }
@@ -167,7 +171,7 @@ struct DSSegmented<Value: Hashable>: View {
     }
 
     var body: some View {
-        SegmentedControl(items, selection: $selection, title: title)
+        SegmentedControl(items, selection: $selection) { localizedUI(title($0)) }
             .controlSize(.small)
     }
 }
@@ -187,7 +191,7 @@ struct DSChip: View {
     var body: some View {
         HStack(spacing: 4) {
             if let icon { Image(systemName: icon).font(.system(size: 9.5, weight: .bold)) }
-            Text(text).font(.system(size: 11, weight: .semibold))
+            Text(localizedUI(text)).font(.system(size: 11, weight: .semibold))
         }
         .foregroundStyle(color)
         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -256,11 +260,11 @@ struct DSSection<Content: View>: View {
                 if let mark {
                     Capsule().fill(mark).frame(width: 3, height: 12)
                 }
-                Text(title.uppercased()).font(DS.sectionTitle).tracking(0.8)
+                Text(localizedUI(title).uppercased()).font(DS.sectionTitle).tracking(0.8)
                     .foregroundStyle(mark == nil ? .white.opacity(0.42) : .white.opacity(0.7))
                 Spacer()
                 if let trailing {
-                    Text(trailing).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.5))
+                    Text(localizedUI(trailing)).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.5))
                 }
             }
             .padding(.horizontal, 6)
@@ -278,6 +282,9 @@ struct DSSection<Content: View>: View {
 
 /// Строка в `DSSection`: значок в квадрате, заголовок, подзаголовок, справа любой контрол.
 struct DSRow<Trailing: View>: View {
+    /// Имена устройств, заголовки репортов и другие данные могут совпадать с ключами перевода.
+    enum Verbatim { case title, subtitle }
+    private let verbatim: Verbatim?
     var icon: String?
     let title: String
     var subtitle: String?
@@ -287,10 +294,11 @@ struct DSRow<Trailing: View>: View {
     @Environment(\.dsTint) private var envTint
 
     init(icon: String? = nil, title: String, subtitle: String? = nil, iconTint: Color? = nil,
-         @ViewBuilder trailing: () -> Trailing) {
+         verbatim: Verbatim? = nil, @ViewBuilder trailing: () -> Trailing) {
         self.icon = icon
         self.title = title
         self.subtitle = subtitle
+        self.verbatim = verbatim
         self.iconTint = iconTint
         self.trailing = trailing()
     }
@@ -305,9 +313,9 @@ struct DSRow<Trailing: View>: View {
                     .overlay(Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(tint))
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
+                Text(verbatim: verbatim == .title ? title : localizedUI(title)).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
                 if let subtitle {
-                    Text(subtitle).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
+                    Text(verbatim: verbatim == .subtitle ? subtitle : localizedUI(subtitle)).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -323,8 +331,9 @@ struct DSRow<Trailing: View>: View {
 }
 
 extension DSRow where Trailing == EmptyView {
-    init(icon: String? = nil, title: String, subtitle: String? = nil, iconTint: Color? = nil) {
-        self.init(icon: icon, title: title, subtitle: subtitle, iconTint: iconTint) { EmptyView() }
+    init(icon: String? = nil, title: String, subtitle: String? = nil, iconTint: Color? = nil,
+         verbatim: Verbatim? = nil) {
+        self.init(icon: icon, title: title, subtitle: subtitle, iconTint: iconTint, verbatim: verbatim) { EmptyView() }
     }
 }
 
@@ -448,9 +457,9 @@ struct DSHeaderLayout<Badge: View, Controls: View>: View {
         HStack(spacing: 14) {
             badge
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(DS.pageTitle).lineLimit(1)
+                Text(localizedUI(title)).font(DS.pageTitle).lineLimit(1)
                 if let subtitle {
-                    Text(subtitle).font(.system(size: 13)).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
+                    Text(localizedUI(subtitle)).font(.system(size: 13)).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
                 }
             }
             Spacer(minLength: 12)

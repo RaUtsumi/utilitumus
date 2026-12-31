@@ -45,7 +45,7 @@ final class RemoteMouseModel: RemoteModuleModel<MouseState, MouseAction>, MouseM
         guard s.needsTap else { return DashState(text: "всё как в системе") }
         var parts: [String] = []
         if s.mouseDirection == .reversed || s.magicMouseDirection == .reversed { parts.append("прокрутка обратная") }
-        if s.smoothEnabled { parts.append("плавность \(Int((s.smoothness * 100).rounded())) %") }
+        if s.smoothEnabled { parts.append(localizedFormat("плавность %@ %", "\(Int((s.smoothness * 100).rounded()))")) }
         return DashState(text: parts.joined(separator: " · "))
     }
 

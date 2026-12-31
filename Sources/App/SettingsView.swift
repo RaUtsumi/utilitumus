@@ -6,6 +6,9 @@ struct SettingsView: View {
     var body: some View {
         DSPlainPage(icon: "gearshape", title: "Настройки",
                     subtitle: "Оформление, Dock, обновления и режим страниц") {
+            DSSection("Язык") {
+                HStack { LanguagePicker(); Spacer() }.padding(14)
+            }
             ThemeSection()
             DockSection()
             AutoUpdateSection()
@@ -82,7 +85,7 @@ private struct ThemeSection: View {
                     .tint(tint).frame(width: 200)
             }
             DSRow(icon: "arrow.counterclockwise", title: "Как в пресете",
-                  subtitle: "Вернуть цвета «\(CustomPaletteStore.lastPreset.title)»") {
+                  subtitle: localizedFormat("Вернуть цвета «%@»", "\(CustomPaletteStore.lastPreset.title)")) {
                 DSButton("Сбросить", style: .plain, small: true) {
                     draft = CustomPalette.from(CustomPaletteStore.lastPreset)
                     commit()
@@ -113,11 +116,15 @@ private struct AutoUpdateSection: View {
     @AppStorage(AutoUpdatePolicy.enabledKey, store: Kit.defaults) private var on = true
     @ObservedObject private var auto = AutoUpdate.shared
 
+    private func updateSummary(_ record: AutoUpdateRecord) -> String {
+        (InterfaceStrings.shared.language == .russian ? ". " : " ") + record.line()
+    }
+
     var body: some View {
         DSSection("Обновления") {
             DSRow(icon: "arrow.triangle.2.circlepath", title: "Обновлять утилиты автоматически",
-                  subtitle: "Тихо и когда утилита свободна. То, что может спросить пароль или разрешение, обновляется только по кнопке"
-                    + (auto.lastLine.map { ". \($0)" } ?? "")) {
+                  subtitle: localizedUI("Тихо и когда утилита свободна. То, что может спросить пароль или разрешение, обновляется только по кнопке")
+                    + (auto.lastRecord.map(updateSummary) ?? "")) {
                 DSToggle("Обновлять утилиты автоматически", isOn: $on)
             }
         }

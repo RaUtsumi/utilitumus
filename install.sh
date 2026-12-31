@@ -1,17 +1,18 @@
 #!/bin/bash
 # Ставит последнюю версию Utilitumus из GitHub Releases в /Applications и запускает.
-#   curl -fsSL https://raw.githubusercontent.com/IvanSSpace/utilitumus/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/RaUtsumi/utilitumus/main/install.sh | bash
 #
 # Скачивание через curl не ставит карантинный атрибут — Gatekeeper не блокирует
 # первый запуск. Повторный запуск скрипта = обновление до последней версии.
 #
 # Отдельная утилита по каталогу, с той же проверкой подписи:
-#   curl -fsSL https://raw.githubusercontent.com/IvanSSpace/utilitumus/main/install.sh | bash -s -- awake
+#   curl -fsSL https://raw.githubusercontent.com/RaUtsumi/utilitumus/main/install.sh | bash -s -- awake
 # С --dry-run после id проверяет всё и останавливается до записи на диск и launchctl.
+# --check-standalone проверяет архив для скачивания вручную и тоже ничего не устанавливает.
 set -euo pipefail
 
 INSTALL_DIR="${INSTALL_DIR:-/Applications}"
-URL="https://github.com/IvanSSpace/utilitumus/releases/latest/download/Utilitumus.zip"
+URL="https://github.com/RaUtsumi/utilitumus/releases/latest/download/Utilitumus.zip"
 
 if [ "$(uname -m)" != "arm64" ]; then
   echo "Utilitumus работает только на Mac с Apple Silicon (M1 и новее)." >&2
@@ -51,7 +52,7 @@ helpers_of() {
 }
 
 # Утилита по каталогу. Каталог и архив недоверенные, как и GitHub выше: доверие держится на подписи.
-CATALOG_URL="${CATALOG_URL:-https://raw.githubusercontent.com/IvanSSpace/utilitumus/main/Catalog/catalog.json}"
+CATALOG_URL="${CATALOG_URL:-https://raw.githubusercontent.com/RaUtsumi/utilitumus/main/Catalog/catalog.json}"
 fail() { echo "$1" >&2; exit 1; }
 # Вне UTF-8: диапазон [a-z] не должен зависеть от языка системы.
 matches() { local LC_ALL=C; [[ "$1" =~ $2 ]]; }
@@ -134,7 +135,7 @@ install_app() {
   matches "$ID" '^[a-z0-9][a-z0-9.-]*$' || fail "Недопустимый id: ${ID}"
   case "$#:${2-}" in
     1:) ;;
-    2:--dry-run) DRY_RUN=1 ;;
+    2:--dry-run | 2:--check-standalone) DRY_RUN=1 ;;
     # Опечатка в --dry-run не должна превращаться в настоящую установку.
     *) fail "Неизвестный аргумент: ${2-}" ;;
   esac
@@ -203,6 +204,15 @@ install_app() {
     fail "В бандле нет исполняемого файла ${NAME}."
   fi
 
+  if [ "${2-}" = --check-standalone ]; then
+    [ "$(printf '%s' "$NAME" | LC_ALL=C tr 'A-Z' 'a-z')" = "$ID" ] || fail "Другое имя приложения в архиве."
+    [ "$(info_field UtilitumusStandalone "$APP" || true)" = true ] || fail "Этой версии нужен центр."
+    if info_field UtilitumusDevBuild "$APP" >/dev/null; then fail "Это сборка для разработки."; fi
+    require_runtime "$APP" "$NAME"
+    echo "Проверка пройдена: $NAME $VERSION можно открыть без центра."
+    return
+  fi
+
   local DEST="$INSTALL_DIR/Utilitumus/$NAME.app"
   local AGENT="$HOME/Library/LaunchAgents/$LABEL.plist"
   # Те же ключи, что у SatelliteAgent в центре.
@@ -240,6 +250,13 @@ PLIST
 
   # Рядом и переносом: пока копия не готова, старая версия цела и работает.
   mkdir -p "$INSTALL_DIR/Utilitumus" "$HOME/Library/LaunchAgents"
+  # Тот же inode, что в SatelliteOwnership.standalone. Дескриптор 9 остаётся
+  # у bash до выхода, в том числе на протяжении bootstrap и отката.
+  local LOCK="$HOME/Library/.$LABEL.standalone.lock"
+  [ ! -L "$LOCK" ] && { [ ! -e "$LOCK" ] || [ -f "$LOCK" ]; } || fail "Неверный файл блокировки $NAME."
+  exec 9<>"$LOCK" || fail "Не удалось открыть блокировку $NAME."
+  /usr/bin/perl -MFcntl=:flock -e 'open(my $fh, "+<&=9") or die $!; flock($fh, LOCK_EX|LOCK_NB) or exit 1' \
+    || fail "Заверши отдельное приложение $NAME через ⌘Q и повтори установку."
   # Прошлый запуск мог сорваться на возврате: бандла нет, а .old — единственная копия. Удалять её нельзя.
   if [ -e "$DEST.old" ] && [ ! -e "$DEST" ]; then
     mv "$DEST.old" "$DEST" || fail "Не удалось вернуть прежнюю версию ${NAME}: она лежит в ${DEST}.old"

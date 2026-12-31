@@ -25,14 +25,14 @@ struct VoiceHUDView: View {
             switch model.kind {
             case .listening:
                 Image(systemName: "mic.fill").foregroundStyle(.red)
-                Text("Слушаю…")
+                Text(localizedUI("Слушаю…"))
                 levelBar
-                Text("Esc — отмена").font(.caption).foregroundStyle(.secondary)
+                Text(localizedUI("Esc — отмена")).font(.caption).foregroundStyle(.secondary)
             case .transcribing:
                 ProgressView().controlSize(.small)
-                Text("Распознаю…")
+                Text(localizedUI("Распознаю…"))
                 Spacer(minLength: 0)
-                Text("Esc — отмена").font(.caption).foregroundStyle(.secondary)
+                Text(localizedUI("Esc — отмена")).font(.caption).foregroundStyle(.secondary)
             case let .message(text, isError):
                 Image(systemName: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                     .foregroundStyle(isError ? Color.orange : Color.green)

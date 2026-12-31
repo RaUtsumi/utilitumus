@@ -38,7 +38,9 @@ struct SetupChecklistView: View {
         let ready = progress.requiredDone
         return ModuleCentered(
             module: module,
-            title: "Чтобы «\(module.title)» \(module.worksWord): \(progress.done) из \(progress.total)",
+            title: InterfaceStrings.shared.language == .russian
+                ? "Чтобы «\(module.title)» \(module.worksWord): \(progress.done) из \(progress.total)"
+                : localizedFormat("Настройка «%@» · %@ из %@", module.title, String(progress.done), String(progress.total)),
             lead: ready
                 ? "Всё нужное есть. Необязательное можно и потом."
                 : "Шаги по порядку. Экран обновится сам, когда шаг будет сделан.") {
@@ -56,8 +58,8 @@ struct SetupChecklistView: View {
             if ready {
                 DSButton("Готово, можно пользоваться", icon: "checkmark", style: .primary) { flow.finish(module) }
             } else {
-                if progress.steps.contains(where: { $0.isAutomatic || $0.kind == .permission }) {
-                    DSButton("Сделать всё автоматически", icon: "wand.and.stars", style: .primary) {
+                if progress.requiredMissing.contains(where: { $0.isAutomatic }) {
+                    DSButton("Настроить автоматически", icon: "wand.and.stars", style: .primary) {
                         flow.doAll(module)
                         refresh()
                     }
@@ -99,7 +101,7 @@ struct SetupStepRow: View {
     var number: Int?
     /// Первый невыполненный обязательный шаг: его кнопка главная.
     var isNext = false
-    /// Без кнопок и номеров, для узких колонок («Понадобится», подробности Стора).
+    /// Без номеров, для узких колонок («Понадобится», подробности Стора).
     var compact = false
     var onPerform: (() -> Void)?
     @Environment(\.dsTint) private var tint
@@ -111,11 +113,11 @@ struct SetupStepRow: View {
                 if !compact { marker(done: done) }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(step.title).font(DS.rowTitle).foregroundStyle(.white.opacity(done ? 0.6 : 0.95))
+                        Text(localizedUI(step.title)).font(DS.rowTitle).foregroundStyle(.white.opacity(done ? 0.6 : 0.95))
                             .lineLimit(compact ? 2 : 1)
                         if status == .optional && !compact { DSChip("необязательно", color: .secondary) }
                     }
-                    Text(step.busy() ?? step.why).font(DS.rowSubtitle)
+                    Text(localizedUI(step.busy() ?? step.why)).font(DS.rowSubtitle)
                         .foregroundStyle(.white.opacity(0.5))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -151,7 +153,7 @@ struct SetupStepRow: View {
             DSChip("Готово", color: .green, icon: "checkmark")
         } else if status == .onDemand {
             DSChip("спросит сама", color: .secondary)
-        } else if compact {
+        } else if compact && onPerform == nil {
             DSChip(step.isAutomatic ? "сделаем сами" : (status == .optional ? "желательно" : "нужно"),
                    color: status == .optional ? .secondary : .orange)
         } else if let onPerform {
@@ -186,9 +188,9 @@ struct SetupBanner: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(onlyOptional ? theme.accent(module) : Color.orange)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Настройка: \(progress.done) из \(progress.total)")
+                    Text(localizedFormat("Настройка: %@ из %@", "\(progress.done)", "\(progress.total)"))
                         .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.95))
-                    Text(onlyOptional ? "Осталось необязательное" : "Без этого «\(module.title)» работает не полностью")
+                    Text(onlyOptional ? localizedUI("Осталось необязательное") : localizedFormat("Без этого «%@» работает не полностью", module.title))
                         .font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
                 }
                 Spacer(minLength: 8)

@@ -18,30 +18,30 @@ struct UpdateAllNotice: View {
         if updates.visiblyRunning {
             let current = updates.current?.title
             return Content(icon: "arrow.triangle.2.circlepath", tint: .accentColor,
-                           title: "Обновляю: \(updates.finished + 1) из \(updates.total)", subtitle: current,
+                           title: localizedFormat("Обновляю: %@ из %@", "\(updates.finished + 1)", "\(updates.total)"), subtitle: current,
                            progress: Double(updates.finished) / Double(max(updates.total, 1)))
         }
         let rows = updates.noticeRows
         guard !rows.isEmpty else { return nil }
         let failed = rows.filter { if case .failed = $0.phase { return true }; return false }
         if !failed.isEmpty {
-            return Content(icon: "exclamationmark.triangle.fill", tint: .orange, title: "Не вышло: \(failed.count)",
+            return Content(icon: "exclamationmark.triangle.fill", tint: .orange, title: localizedFormat("Не вышло: %@", "\(failed.count)"),
                            subtitle: "Открой, чтобы повторить")
         }
         let startable = rows.filter { $0.phase == .ready }.map(\.module)
         if !startable.isEmpty {
             let names = startable.prefix(2).map(\.title).joined(separator: ", ")
-            let more = startable.count > 2 ? " и ещё \(startable.count - 2)" : ""
-            return Content(icon: "arrow.down.circle.fill", tint: .orange, title: "Обновления: \(startable.count)", subtitle: names + more)
+            let more = startable.count > 2 ? localizedFormat(" и ещё %@", "\(startable.count - 2)") : ""
+            return Content(icon: "arrow.down.circle.fill", tint: .orange, title: localizedFormat("Обновления: %@", "\(startable.count)"), subtitle: names + more)
         }
         let waiting = rows.filter { if case .waiting = $0.phase { return true }; return false }
         if !waiting.isEmpty {
-            return Content(icon: "hourglass", tint: .white.opacity(0.7), title: "Ждут: \(waiting.count)",
+            return Content(icon: "hourglass", tint: .white.opacity(0.7), title: localizedFormat("Ждут: %@", "\(waiting.count)"),
                            subtitle: "Обновятся, когда освободятся")
         }
         let done = rows.filter { $0.phase == .done }
         if !done.isEmpty {
-            return Content(icon: "checkmark.circle.fill", tint: .green, title: "Обновлено: \(done.count)")
+            return Content(icon: "checkmark.circle.fill", tint: .green, title: localizedFormat("Обновлено: %@", "\(done.count)"))
         }
         return Content(icon: "arrow.up.circle", tint: .white.opacity(0.7), title: "Есть новые версии",
                        subtitle: "Сначала обнови Utilitumus")
@@ -53,9 +53,9 @@ struct UpdateAllNotice: View {
                 Image(systemName: content.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(content.tint)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(content.title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.95)).lineLimit(1)
+                    Text(localizedUI(content.title)).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.95)).lineLimit(1)
                     if let subtitle = content.subtitle {
-                        Text(subtitle).font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                        Text(localizedUI(subtitle)).font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                     }
                     if let progress = content.progress { StoreProgressBar(value: progress, tint: content.tint).padding(.top, 2) }
                 }
@@ -83,7 +83,7 @@ struct UpdateAllSheet: View {
         let rows = updates.rows
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Обновления утилит").font(.system(size: 18, weight: .bold, design: .rounded))
+                Text(localizedUI("Обновления утилит")).font(.system(size: 18, weight: .bold, design: .rounded))
                 Spacer()
                 if updates.checking { ProgressView().controlSize(.small) }
             }
@@ -112,8 +112,8 @@ struct UpdateAllSheet: View {
         HStack(spacing: 10) {
             Image(systemName: "wifi.slash").foregroundStyle(.white.opacity(0.6))
             VStack(alignment: .leading, spacing: 1) {
-                Text("Не получилось проверить обновления").font(.system(size: 12.5, weight: .semibold))
-                Text("Похоже, нет сети. Всё работает как работало").font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
+                Text(localizedUI("Не получилось проверить обновления")).font(.system(size: 12.5, weight: .semibold))
+                Text(localizedUI("Похоже, нет сети. Всё работает как работало")).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
             }
             Spacer(minLength: 6)
             DSButton("Проверить ещё раз", style: .secondary, small: true) { Task { await updates.check() } }.fixedSize()
@@ -125,8 +125,8 @@ struct UpdateAllSheet: View {
     private var nothing: some View {
         VStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill").font(.system(size: 30)).foregroundStyle(.green)
-            Text("Всё обновлено").font(.system(size: 14, weight: .semibold))
-            Text("У установленных утилит последние версии").font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
+            Text(localizedUI("Всё обновлено")).font(.system(size: 14, weight: .semibold))
+            Text(localizedUI("У установленных утилит последние версии")).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
         }
         .frame(maxWidth: .infinity).padding(.top, 90)
     }
@@ -135,10 +135,10 @@ struct UpdateAllSheet: View {
     private func footer(_ rows: [UpdateRow]) -> some View {
         if updates.running {
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(updates.finished + 1) из \(updates.total)\(updates.current.map { ": \($0.title)" } ?? "")")
+                Text(localizedFormat("%@ из %@%@", "\(updates.finished + 1)", "\(updates.total)", "\(updates.current.map { ": \($0.title)" } ?? "")"))
                     .font(.system(size: 12, weight: .semibold))
                 StoreProgressBar(value: Double(updates.finished) / Double(max(updates.total, 1)))
-                Text("Можно закрыть это окно: обновление продолжится").font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
+                Text(localizedUI("Можно закрыть это окно: обновление продолжится")).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
             }
         }
         HStack(spacing: 8) {
@@ -148,7 +148,7 @@ struct UpdateAllSheet: View {
                 .keyboardShortcut(.cancelAction)
             let count = updates.startable.count
             if count > 0 && !updates.running {
-                DSButton("Обновить всё (\(count))", icon: "arrow.down.circle.fill", style: .primary, small: true) { updates.start() }
+                DSButton(String(format: localizedUI("Обновить всё (%d)"), count), icon: "arrow.down.circle.fill", style: .primary, small: true) { updates.start() }
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -157,9 +157,9 @@ struct UpdateAllSheet: View {
     private var summary: String {
         guard !updates.running else { return "" }
         var parts: [String] = []
-        if updates.doneCount > 0 { parts.append("Обновлено: \(updates.doneCount)") }
-        if updates.failedCount > 0 { parts.append("не вышло: \(updates.failedCount)") }
-        if updates.waitingCount > 0 { parts.append("ждут: \(updates.waitingCount)") }
+        if updates.doneCount > 0 { parts.append(localizedFormat("Обновлено: %@", "\(updates.doneCount)")) }
+        if updates.failedCount > 0 { parts.append(localizedFormat("не вышло: %@", "\(updates.failedCount)")) }
+        if updates.waitingCount > 0 { parts.append(localizedFormat("ждут: %@", "\(updates.waitingCount)")) }
         return parts.joined(separator: ", ")
     }
 }
@@ -197,12 +197,12 @@ private struct UpdateAllRowView: View {
     private var status: some View {
         switch row.phase {
         case .ready: EmptyView()
-        case .queued: line("В очереди", .white.opacity(0.5))
-        case .working: line("Обновляется…", .white.opacity(0.8))
-        case .done: line("Обновлено", .green)
-        case .failed(let message): line(message, .orange)
-        case .waiting(let reason): line("Занята: \(reason). Обновится, когда освободится", .white.opacity(0.7))
-        case .needsHub(let version): line("Сначала обнови Utilitumus: нужна версия \(version) или новее", .white.opacity(0.7))
+        case .queued: line(localizedUI("В очереди"), .white.opacity(0.5))
+        case .working: line(localizedUI("Обновляется…"), .white.opacity(0.8))
+        case .done: line(localizedUI("Обновлено"), .green)
+        case .failed(let message): line(localizedUI(message), .orange)
+        case .waiting(let reason): line(localizedFormat("Занята: %@. Обновится, когда освободится", localizedUI(reason)), .white.opacity(0.7))
+        case .needsHub(let version): line(localizedFormat("Сначала обнови Utilitumus: нужна версия %@ или новее", "\(version)"), .white.opacity(0.7))
         }
     }
 

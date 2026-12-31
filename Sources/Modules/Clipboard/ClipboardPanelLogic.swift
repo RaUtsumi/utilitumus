@@ -99,6 +99,13 @@ struct ClipSelection: Equatable {
 enum ClipPanelText {
     static func ago(_ date: Date, now: Date = Date()) -> String {
         let s = max(0, Int(now.timeIntervalSince(date)))
+        if InterfaceStrings.shared.language != .russian {
+            if s < 1 { return localizedUI("только что") }
+            let formatter = RelativeDateTimeFormatter()
+            formatter.locale = Locale(identifier: InterfaceStrings.shared.language.rawValue)
+            formatter.unitsStyle = .short
+            return formatter.localizedString(for: date, relativeTo: now)
+        }
         if s < 1 { return "только что" }
         if s < 60 { return "\(s) \(ClipboardPreview.word(s, "секунду", "секунды", "секунд")) назад" }
         if s < 3600 { return "\(s / 60) \(ClipboardPreview.word(s / 60, "минуту", "минуты", "минут")) назад" }
@@ -215,10 +222,16 @@ enum ClipSpaceDeletion {
 
     static func summary(items: [ClipItem], space: UUID, limit: Int) -> String {
         let count = items.filter { $0.spaceID == space }.count
-        guard count > 0 else { return "Записей в нём нет." }
+        guard count > 0 else { return localizedUI("Записей в нём нет.") }
+        let dropped = droppedCount(items: items, space: space, limit: limit)
+        if InterfaceStrings.shared.language != .russian {
+            let returned = localizedFormat("Вернётся в историю: %@.", String(count))
+            guard dropped > 0 else { return returned }
+            return returned + " " + localizedFormat("Лимит истории: %@. Самых старых записей удалится навсегда: %@.",
+                                                    String(limit), String(dropped))
+        }
         let records = "\(count) \(ClipboardPreview.word(count, "запись", "записи", "записей"))"
         let back = count == 1 ? "вернётся" : "вернутся"
-        let dropped = droppedCount(items: items, space: space, limit: limit)
         guard dropped > 0 else { return "\(records) \(back) в историю." }
         let old = "\(dropped) \(ClipboardPreview.word(dropped, "самая старая запись", "самые старые записи", "самых старых записей"))"
         let gone = ClipboardPreview.word(dropped, "удалится", "удалятся", "удалятся")

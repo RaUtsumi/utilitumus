@@ -9,7 +9,7 @@ struct MouseView<Model: MouseModel>: View {
             // Модуль работает, но интерфейс и возможности ещё будут переделаны.
             HStack(spacing: 10) {
                 DSChip("На доработке", color: .orange, icon: "hammer.fill")
-                Text("Работает, но скоро станет удобнее.")
+                Text(localizedUI("Работает, но скоро станет удобнее."))
                     .font(.system(size: 12.5))
                     .foregroundStyle(.white.opacity(0.5))
             }

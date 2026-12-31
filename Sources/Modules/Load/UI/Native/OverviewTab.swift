@@ -15,7 +15,7 @@ struct OverviewTab<Model: LoadModel>: View {
                 if mode == .full { full(s) } else { simple(s) }
                 FooterSection(host: s.host, live: store.live)
             } else {
-                ProgressView("Считаю…").frame(maxWidth: .infinity, minHeight: 160)
+                ProgressView(localizedUI("Считаю…")).frame(maxWidth: .infinity, minHeight: 160)
             }
         }
     }
@@ -27,11 +27,11 @@ struct OverviewTab<Model: LoadModel>: View {
             LoadLine(divider: false) {
                 FlowGrid(minWidth: 130, spacing: 16, rowSpacing: 12) {
                     KPITile(title: "Занято", value: Fmt.gb(Double(m.usedMB)), unit: "GB",
-                            subtitle: "из \(Fmt.gb(Double(m.totalMB))) GB · \(Fmt.percent(Double(m.usedMB), of: Double(m.totalMB)))")
+                            subtitle: localizedFormat("из %@ GB · %@", "\(Fmt.gb(Double(m.totalMB)))", "\(Fmt.percent(Double(m.usedMB), of: Double(m.totalMB)))"))
                     KPITile(title: "Сжато", value: Fmt.gb(Double(m.compressedMB)), unit: "GB",
-                            subtitle: "\(Fmt.percent(Double(m.compressedMB), of: Double(m.usedMB))) занятого")
+                            subtitle: localizedFormat("%@ занятого", "\(Fmt.percent(Double(m.compressedMB), of: Double(m.usedMB)))"))
                     KPITile(title: "Своп", value: Fmt.gb(Double(m.swapUsedMB)), unit: "GB",
-                            subtitle: "из \(Fmt.gb(Double(m.swapTotalMB))) GB · \(Fmt.percent(Double(m.swapUsedMB), of: Double(m.swapTotalMB)))",
+                            subtitle: localizedFormat("из %@ GB · %@", "\(Fmt.gb(Double(m.swapTotalMB)))", "\(Fmt.percent(Double(m.swapUsedMB), of: Double(m.swapTotalMB)))"),
                             warn: LoadText.swapIsHot(m))
                     AIMemoryKPI(ai: s.sessions.ai, open: $aiOpen)
                     let freeable = s.advice.filter { $0.stopPid != nil }
@@ -77,7 +77,7 @@ struct FooterSection: View {
         let h = host
         VStack(alignment: .leading, spacing: 2) {
             Text("Utilitumus · \(Fmt.mb(live.selfMemMB)) · CPU \(live.selfCPU.map { String(format: "%.1f%%", $0) } ?? "—") · замер \(Int(live.measureMillis.rounded())) мс")
-            Text("\(h.chip) · \(Fmt.gb(Double(h.ramMB))) GB · macOS \(h.macOS) · аптайм \(Fmt.duration(h.uptime))")
+            Text(localizedFormat("%@ · %@ GB · macOS %@ · аптайм %@", "\(h.chip)", "\(Fmt.gb(Double(h.ramMB)))", "\(h.macOS)", "\(Fmt.duration(h.uptime))"))
         }
         .font(.caption).foregroundStyle(.secondary).monospacedDigit()
         .padding(.horizontal, 6)

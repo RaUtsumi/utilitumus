@@ -165,7 +165,7 @@ struct ClipFileAsk: View {
 
     static let askText = "Показать превью"
     static let deniedText = "нет доступа: Настройки → Конфиденциальность → Файлы и папки"
-    static func hint(_ folder: ClipAskFolder) -> String { "macOS один раз спросит доступ к папке «\(folder.title)»" }
+    static func hint(_ folder: ClipAskFolder) -> String { localizedFormat("macOS один раз спросит доступ к папке «%@»", localizedUI(folder.title)) }
 
     var body: some View {
         let state = previews.states[item.id]
@@ -176,7 +176,7 @@ struct ClipFileAsk: View {
             }
             if state != .failed {
                 Button { model.requestFilePreview(item) } label: {
-                    Text(Self.askText).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                    Text(localizedUI(Self.askText)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
                         .padding(.horizontal, 12).padding(.vertical, 5)
                         .background(Capsule().fill(.white.opacity(state == .reading ? 0.08 : 0.18)))
                         .contentShape(Capsule())
@@ -184,7 +184,7 @@ struct ClipFileAsk: View {
                 // Как у кнопок панели: без системной рамки и без клавиатурного фокуса.
                 .buttonStyle(.plain).focusable(false)
                 .disabled(state == .reading)
-                Text(state == .denied ? Self.deniedText : Self.hint(folder))
+                Text(state == .denied ? localizedUI(Self.deniedText) : Self.hint(folder))
                     .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
                     .multilineTextAlignment(.center).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 14)
@@ -279,7 +279,7 @@ struct ClipCard: View {
                     if let space = spaces.first(where: { $0.id == item.spaceID }) {
                         Circle().fill(ClipPalette.color(space.colorID)).frame(width: 9, height: 9)
                             .overlay(Circle().stroke(.white.opacity(0.9), lineWidth: 1.5))
-                            .help("Пространство «\(space.name)»")
+                            .help(localizedFormat("Пространство «%@»", space.name))
                             .transition(.opacity)
                     }
                 }
@@ -296,7 +296,7 @@ struct ClipCard: View {
 
     @ViewBuilder private var titleLine: some View {
         if editingTitle {
-            ClipInlineField(placeholder: "Название", font: .systemFont(ofSize: 15, weight: .semibold),
+            ClipInlineField(placeholder: localizedUI("Название"), font: .systemFont(ofSize: 15, weight: .semibold),
                             text: Binding(get: { model.titleEdit?.text ?? "" }, set: { model.titleEdit?.text = $0 }),
                             onCommit: { model.commitTitleEdit() }, onCancel: { model.cancelTitleEdit() })
                 .padding(.horizontal, 4)
@@ -304,7 +304,7 @@ struct ClipCard: View {
                 .padding(.horizontal, -4)
         } else {
             // Попасть можно только в сам текст: двойной клик по остальной шапке по-прежнему вставляет.
-            Text(item.title ?? item.kind.title).font(.system(size: 15, weight: .semibold))
+            Text(item.title ?? localizedUI(item.kind.title)).font(.system(size: 15, weight: .semibold))
                 .contentShape(Rectangle())
                 .onTapGesture { model.clickTitle(item) }
         }
@@ -312,16 +312,16 @@ struct ClipCard: View {
 
     private var subtitle: String {
         let ago = ClipPanelText.ago(item.date, now: now)
-        return item.title == nil ? ago : "\(item.kind.title) · \(ago)"
+        return item.title == nil ? ago : "\(localizedUI(item.kind.title)) · \(ago)"
     }
 
-    /// Значок заходит за правый верхний угол: края срезает скругление карточки.
+    /// Оставляем место до скругления и не перекрываем текст шапки.
     @ViewBuilder private var sourceIcon: some View {
         if let icon = ClipSourceIcon.largeImage(item.sourceBundleID) {
             Image(nsImage: icon).resizable().interpolation(.high)
-                .frame(width: 74, height: 74)
-                .offset(x: 11, y: -4)
-                .frame(width: 58, height: Self.headerHeight, alignment: .leading)
+                .scaledToFit()
+                .frame(width: 44, height: 44)
+                .frame(width: 58, height: Self.headerHeight)
         } else {
             Image(systemName: "app.dashed").font(.system(size: 22)).foregroundStyle(.white.opacity(0.35))
                 .padding(.trailing, 14)
@@ -514,13 +514,25 @@ struct ClipCard: View {
 
     private var caption: String {
         switch item.kind {
-        case .text: return ClipboardPreview.caption(for: item.text ?? "")
-        case .link: return item.host ?? "ссылка"
+        case .text:
+            // В кеше только подпись из ClipboardPreview.caption, без пользовательского текста.
+            // Повторно раскладывать длинный текст при смене языка не нужно.
+            let original = model.textCaption(item)
+            guard InterfaceStrings.shared.language != .russian else { return original }
+            let counts = original.split(whereSeparator: { !$0.isNumber })
+            guard let count = counts.first, counts.count <= 2 else { return original }
+            let length = localizedFormat("Символов: %@", String(count))
+            guard counts.count == 2 else { return length }
+            return length + " · " + localizedFormat("Скрыто строк: %@", String(counts[1]))
+        case .link: return item.host ?? localizedUI("ссылка")
         case .image:
             if let w = item.imageWidth, let h = item.imageHeight { return "\(w)×\(h)" }
-            return "картинка"
+            return localizedUI("картинка")
         case .file:
             let n = item.filePaths?.count ?? 0
+            if InterfaceStrings.shared.language != .russian {
+                return localizedFormat("Файлов: %@", String(n))
+            }
             return "\(n) \(ClipboardPreview.word(n, "файл", "файла", "файлов"))"
         }
     }
@@ -532,38 +544,38 @@ struct ClipCard: View {
     }
 
     @ViewBuilder private var groupMenu: some View {
-        Button("Вставить \(groupCount)") { model.pasteSelected() }
-        Menu("В пространство") {
+        Button(localizedFormat("Вставить %@", String(groupCount))) { model.pasteSelected() }
+        Menu(localizedUI("В пространство")) {
             ForEach(spaces) { space in
                 Button(space.name) { model.pinSelected(to: space.id) }
             }
-            if spaces.isEmpty { Text("Пространств нет — создай кнопкой + вверху") }
+            if spaces.isEmpty { Text(localizedUI("Пространств нет — создай кнопкой + вверху")) }
         }
         Divider()
-        Button("Удалить \(groupCount)", role: .destructive) { model.beginDeleteSelected() }
+        Button(localizedFormat("Удалить %@", String(groupCount)), role: .destructive) { model.beginDeleteSelected() }
     }
 
     @ViewBuilder private var singleMenu: some View {
-        Button("Вставить") { model.onPaste(item) }
-        Button("Переименовать") { model.beginTitleEdit(item) }
+        Button(localizedUI("Вставить")) { model.onPaste(item) }
+        Button(localizedUI("Переименовать")) { model.beginTitleEdit(item) }
         if ClipConcealment.isHidden(item, in: spaces) {
             if concealed {
-                Button("Показать") { model.reveal(item.id) }
+                Button(localizedUI("Показать")) { model.reveal(item.id) }
             } else {
-                Button("Скрыть") { model.conceal(item.id) }
+                Button(localizedUI("Скрыть")) { model.conceal(item.id) }
             }
         }
-        Menu("В пространство") {
+        Menu(localizedUI("В пространство")) {
             ForEach(spaces) { space in
                 Button(space.name) { model.pin(item.id, to: space.id) }
             }
-            if spaces.isEmpty { Text("Пространств нет — создай кнопкой + вверху") }
+            if spaces.isEmpty { Text(localizedUI("Пространств нет — создай кнопкой + вверху")) }
         }
         if item.spaceID != nil {
-            Button("Убрать из пространства") { model.pin(item.id, to: nil) }
+            Button(localizedUI("Убрать из пространства")) { model.pin(item.id, to: nil) }
         }
         Divider()
-        Button("Удалить", role: .destructive) { model.delete(item.id) }
+        Button(localizedUI("Удалить"), role: .destructive) { model.delete(item.id) }
     }
 }
 

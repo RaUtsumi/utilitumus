@@ -77,7 +77,7 @@ struct ModuleOffView: View {
                     if needs.isEmpty {
                         HStack(spacing: 8) {
                             Image(systemName: "checkmark.circle.fill").font(.system(size: 12)).foregroundStyle(.green)
-                            Text("Ничего: включил и работает").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.8))
+                            Text(localizedUI("Ничего: включил и работает")).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.8))
                         }
                         .padding(14)
                     } else {
@@ -99,7 +99,7 @@ struct ModuleOffView: View {
 
     private func column<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(DS.sectionTitle).tracking(0.8)
+            Text(localizedUI(title).uppercased()).font(DS.sectionTitle).tracking(0.8)
                 .foregroundStyle(.white.opacity(0.42)).padding(.horizontal, 6)
             content().modifier(ModuleCard())
         }
@@ -128,7 +128,7 @@ struct ModuleInfoSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(info.sections.enumerated()), id: \.offset) { _, section in
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(section.title).font(.headline)
+                            Text(localizedUI(section.title)).font(.headline)
                             VStack(alignment: .leading, spacing: 6) {
                                 ForEach(Array(section.points.enumerated()), id: \.offset) { _, point in
                                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -146,7 +146,7 @@ struct ModuleInfoSheet: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Готово") { dismiss() }
+                Button(localizedUI("Готово")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
             .padding(12)

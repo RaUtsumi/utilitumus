@@ -89,7 +89,7 @@ struct SessionChildRow: View {
             Text(child.memMB.map { Fmt.mb($0) } ?? "—").monospacedDigit().frame(width: 76, alignment: .trailing)
             Text(Fmt.duration(child.age)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
             if child.stoppable {
-                StopButton(help: "Остановить \(child.name)", action: onStop)
+                StopButton(help: localizedFormat("Остановить %@", "\(child.name)"), action: onStop)
             } else {
                 StopButton.gap
             }
@@ -135,7 +135,7 @@ struct SessionChildrenBlock: View {
             }
         } label: {
             HStack(spacing: 8) {
-                Text(expanded ? "Скрыть" : "Показать потомков (\(children.count))").font(.callout.weight(.medium))
+                Text(expanded ? "Скрыть" : localizedFormat("Показать потомков (%@)", "\(children.count)")).font(.callout.weight(.medium))
                 if let hot = hotLabel(children) { SessionChip(text: hot, tint: .orange).monospacedDigit() }
                 Spacer()
                 Text(Fmt.mb(kidsMB)).font(.callout).foregroundStyle(.secondary).monospacedDigit()
@@ -150,7 +150,7 @@ struct SessionChildrenBlock: View {
         }
         .buttonStyle(.plain)
         .modifier(PointerCursor())
-        .accessibilityLabel(expanded ? "Скрыть потомков" : "Показать потомков, \(children.count)")
+        .accessibilityLabel(expanded ? "Скрыть потомков" : localizedFormat("Показать потомков, %@", "\(children.count)"))
         if expanded {
             let shown = showAll ? children : Array(children.prefix(Self.visibleCount))
             VStack(spacing: 0) {
@@ -160,7 +160,7 @@ struct SessionChildrenBlock: View {
                         withAnimation(Self.animation) { showAll = true }
                     } label: {
                         HStack {
-                            Text("Ещё \(children.count - shown.count)").font(.callout).foregroundStyle(.secondary)
+                            Text(localizedFormat("Ещё %@", "\(children.count - shown.count)")).font(.callout).foregroundStyle(.secondary)
                             Spacer()
                         }
                         .contentShape(Rectangle())
@@ -199,7 +199,7 @@ struct SessionCard: View {
                     }
                     SessionStatusLabel(status: s.status)
                     Spacer()
-                    Text(Fmt.mb(s.memMB)).fontWeight(.semibold).monospacedDigit().help("вместе с потомками")
+                    Text(Fmt.mb(s.memMB)).fontWeight(.semibold).monospacedDigit().help(localizedUI("вместе с потомками"))
                 }
                 // Последний шаг и запрос — из хвоста транскрипта.
                 if !s.activity.lastAction.isEmpty {
@@ -207,13 +207,13 @@ struct SessionCard: View {
                         Text(s.status.isWorking ? "Сейчас:" : "Последнее:").foregroundStyle(.secondary)
                         Text(s.activity.lastAction).lineLimit(1).truncationMode(.tail).help(s.activity.lastAction)
                         if let ago = since(s.activity.lastActionTS, now: now) {
-                            Text("· \(ago) назад").foregroundStyle(.secondary).monospacedDigit().fixedSize()
+                            Text(localizedFormat("· %@ назад", "\(ago)")).foregroundStyle(.secondary).monospacedDigit().fixedSize()
                         }
                     }
                     .font(.callout)
                 }
                 if !s.activity.lastPrompt.isEmpty {
-                    Text("Запрос: \(s.activity.lastPrompt)").font(.callout).foregroundStyle(.secondary)
+                    Text(localizedFormat("Запрос: %@", "\(s.activity.lastPrompt)")).font(.callout).foregroundStyle(.secondary)
                         .lineLimit(2).help(s.activity.lastPrompt)
                 }
                 Text(meta).font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
@@ -227,10 +227,10 @@ struct SessionCard: View {
                             Kit.pasteboard.clearContents()
                             Kit.pasteboard.setString(s.resumeCommand, forType: .string)
                         }
-                        .help("Скопировать команду")
-                        .accessibilityLabel("Скопировать команду")
+                        .help(localizedUI("Скопировать команду"))
+                        .accessibilityLabel(localizedUI("Скопировать команду"))
                     } else {
-                        Text(s.hostApp == nil ? "продолжить нельзя: нет файла сессии" : "продолжает \(s.hostApp!).app")
+                        Text(s.hostApp == nil ? "продолжить нельзя: нет файла сессии" : localizedFormat("продолжает %@.app", "\(s.hostApp!)"))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -249,9 +249,9 @@ struct SessionCard: View {
     private var meta: String {
         let s = session
         var parts = ["PID \(s.pid)"]
-        if s.startedAt > 0 { parts.append("возраст \(Fmt.duration(max(0, now - s.startedAt)))") }
-        parts.append(s.lastActivity > 0 ? "активность \(Fmt.duration(max(0, now - s.lastActivity))) назад" : "активность —")
-        if !s.children.isEmpty { parts.append("сам \(Fmt.mb(max(0, s.memMB - s.kidsMB)))") }
+        if s.startedAt > 0 { parts.append(localizedFormat("возраст %@", "\(Fmt.duration(max(0, now - s.startedAt)))")) }
+        parts.append(s.lastActivity > 0 ? localizedFormat("активность %@ назад", "\(Fmt.duration(max(0, now - s.lastActivity)))") : "активность —")
+        if !s.children.isEmpty { parts.append(localizedFormat("сам %@", "\(Fmt.mb(max(0, s.memMB - s.kidsMB)))")) }
         if !s.version.isEmpty { parts.append("v\(s.version)") }
         return parts.joined(separator: " · ")
     }
@@ -263,9 +263,9 @@ struct SessionCard: View {
         } else if session.stoppable {
             DSButton("Остановить…", small: true, action: onStop)
         } else if let app = session.hostApp {
-            Text("сессией управляет \(app).app").font(.caption).foregroundStyle(.secondary)
+            Text(localizedFormat("сессией управляет %@.app", "\(app)")).font(.caption).foregroundStyle(.secondary)
         } else {
-            Text("не управляется").font(.caption).foregroundStyle(.secondary)
+            Text(localizedUI("не управляется")).font(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -288,7 +288,7 @@ struct SessionsSimpleSection: View {
                         SessionStatusLabel(status: s.status)
                         Text(Fmt.mb(s.memMB)).monospacedDigit()
                         if s.stoppable && !s.isSelf {
-                            StopButton(help: "Остановить \(s.name)") { onStop(s) }
+                            StopButton(help: localizedFormat("Остановить %@", "\(s.name)")) { onStop(s) }
                         } else {
                             StopButton.gap
                         }
@@ -374,10 +374,10 @@ struct TerminalsSection: View {
                                 .help(sh.cwd ?? "")
                                 Spacer()
                                 if !sh.foreground.isEmpty {
-                                    SessionChip(text: sh.foreground).help("на переднем плане")
+                                    SessionChip(text: sh.foreground).help(localizedUI("на переднем плане"))
                                 }
                                 if sh.stoppable {
-                                    StopButton(help: "Закрыть шелл \(sh.tty ?? String(sh.pid))") { onStopShell(sh) }
+                                    StopButton(help: localizedFormat("Закрыть шелл %@", "\(sh.tty ?? String(sh.pid))")) { onStopShell(sh) }
                                 } else {
                                     StopButton.gap
                                 }
@@ -433,7 +433,7 @@ struct OrphansSection: View {
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(o.name).font(.body.monospaced()).lineLimit(1).truncationMode(.middle)
-                            Text("PID \(String(o.pid)) · родитель завершился, launchd им не управляет")
+                            Text(localizedFormat("PID %@ · родитель завершился, launchd им не управляет", "\(String(o.pid))"))
                                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             if let place = o.place { PlaceLabel(place: place) }
                         }
@@ -441,7 +441,7 @@ struct OrphansSection: View {
                         Text(Fmt.mb(o.memMB)).monospacedDigit()
                         Text(Fmt.duration(o.age)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
                         if stoppable.contains(o.pid) {
-                            StopButton(help: "Остановить \(o.name)") { onStop(o) }
+                            StopButton(help: localizedFormat("Остановить %@", "\(o.name)")) { onStop(o) }
                         } else {
                             StopButton.gap
                         }
@@ -470,7 +470,7 @@ struct AIMemoryKPI: View {
                 .hoverRow(selected: open)
         }
         .buttonStyle(.plain)
-        .help("Сколько памяти ест ИИ — нажми, чтобы разобрать")
+        .help(localizedUI("Сколько памяти ест ИИ — нажми, чтобы разобрать"))
     }
 }
 
@@ -482,21 +482,21 @@ struct AIDrillPanel: View {
         let total = max(1, ai.totalMB)
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Разбор: память ИИ").font(.subheadline.weight(.semibold))
+                Text(localizedUI("Разбор: память ИИ")).font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(Fmt.mb(ai.totalMB)).monospacedDigit().foregroundStyle(.secondary)
             }
             ForEach(ai.parts) { p in
                 HStack {
                     Text(p.label).lineLimit(1)
-                    Text(p.count > 0 ? "\(p.count) проц." : "не запущено").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    Text(p.count > 0 ? localizedFormat("%@ проц.", "\(p.count)") : "не запущено").font(.caption).foregroundStyle(.secondary).monospacedDigit()
                     Spacer()
                     Text(Fmt.mb(p.memMB)).monospacedDigit()
                     ShareBar(values: [p.memMB], maximum: total, width: 60)
                 }
                 .opacity(p.memMB > 0 ? 1 : 0.55)
             }
-            Text("Dev-серверы (webpack, vite…) сюда не входят — это не ИИ.")
+            Text(localizedUI("Dev-серверы (webpack, vite…) сюда не входят — это не ИИ."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 4)

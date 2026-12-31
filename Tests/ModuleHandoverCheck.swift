@@ -236,7 +236,7 @@ func tableChecks() {
 
 /// Что `SatelliteRole` решит у выпущенной утилиты, запущенной launchd при живом центре.
 @MainActor func role(_ rig: Rig) -> SatelliteRole.Mode {
-    SatelliteRole.decide(launchedByLaunchd: true, hubRunning: true, hubVersion: "0.8.0",
+    SatelliteRole.decide(launch: .service, hubRunning: true, hubVersion: "0.8.0",
                          hubModuleOn: rig.defaults.bool(forKey: SatelliteRole.hubModuleOnKey(rig.module.rawValue)),
                          handedOver: rig.defaults.bool(forKey: SatelliteRole.handedOverKey(rig.module.rawValue)))
 }
@@ -648,6 +648,27 @@ func holdFnOff() {
     }
     let keyboardCatalog = catalogData(id: "keyboard")
 
+    do {
+        let rig = Rig("fn-standalone", module: .keyboard, moduleOn: true)
+        let owner = try! SatelliteOwnership.standalone(label: KitLink.bundleID("keyboard"), directory: rig.root)
+        check(try! owner.acquire(), "автономная Клавиатура владеет блокировкой")
+        defer { withExtendedLifetime(owner) {} }
+        holdFnOff()
+        let key = ModuleHandover.enabledKey("keyboard")
+        rig.defaults.set(false, forKey: key)
+        rig.box.downloadDelay = 0.3
+        let installing = Task { try? await rig.registry.install(.keyboard, app: sampleApp("keyboard")) }
+        for _ in 0..<100 where !rig.journal.has("download") { try? await Task.sleep(for: .seconds(0.01)) }
+        check(rig.journal.has("download") && !rig.defaults.bool(forKey: key), "при загрузке центр не меняет Enabled")
+        rig.defaults.set(true, forKey: key)
+        await installing.value
+        check(rig.defaults.bool(forKey: key), "сбой не затирает выбор автономной копии во время загрузки")
+        check(FnSystemAction.usage == 0 && FnSystemAction.keepsOff && !rig.journal.has("fn restore"),
+              "при отказе установки автономная Клавиатура сохраняет Fn")
+        rig.defaults.set(1, forKey: ModuleMigration.failuresKey("keyboard"))
+        await rig.registry.update()
+        check(!rig.journal.has("fn restore"), "опрос после отказа тоже учитывает автономную Клавиатуру")
+    }
     do {
         let rig = Rig("fn-install-failed", module: .keyboard, moduleOn: true)
         rig.box.catalog = .success(keyboardCatalog)

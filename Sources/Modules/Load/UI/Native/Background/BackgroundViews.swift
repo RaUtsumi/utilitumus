@@ -118,7 +118,7 @@ struct AgentRow: View {
                         Kit.pasteboard.clearContents()
                         Kit.pasteboard.setString(hint, forType: .string)
                     }
-                    .help("Скопировать команду").accessibilityLabel("Скопировать команду")
+                    .help(localizedUI("Скопировать команду")).accessibilityLabel(localizedUI("Скопировать команду"))
                 }
             }
         }
@@ -139,7 +139,7 @@ struct BotButtons: View {
             if bot.actions.contains(.stop) { DSButton(BotVerb.stop.title, small: true) { onAction(.stop) } }
             if bot.actions.contains(.restart) {
                 DSButton("", icon: "arrow.clockwise", small: true) { onAction(.restart) }
-                    .help("Перезапустить").accessibilityLabel("Перезапустить")
+                    .help(localizedUI("Перезапустить")).accessibilityLabel(localizedUI("Перезапустить"))
             }
         }
         .disabled(busy)
@@ -170,11 +170,11 @@ struct BotRow: View {
                         Label(link.absoluteString.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""),
                               systemImage: "arrow.up.right.square")
                     }
-                    .font(.caption).help("Панель бота — в браузере")
+                    .font(.caption).help(localizedUI("Панель бота — в браузере"))
                 }
                 Spacer(minLength: 8)
                 Text(bot.state.title).foregroundStyle(.secondary)
-                if !bot.useText.isEmpty { Text(bot.useText).foregroundStyle(.secondary).monospacedDigit().help("память · аптайм") }
+                if !bot.useText.isEmpty { Text(bot.useText).foregroundStyle(.secondary).monospacedDigit().help(localizedUI("память · аптайм")) }
             }
             if bot.state == .noConfig {
                 Label(bot.note, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
@@ -197,7 +197,7 @@ struct BotRow: View {
         let ports = bot.ports.isEmpty ? "—" : bot.ports.joined(separator: ", ")
         let shown = bot.pids.prefix(2).map(String.init).joined(separator: " ")
         let pids = bot.pids.isEmpty ? "—" : shown + (bot.pids.count > 2 ? " +\(bot.pids.count - 2)" : "")
-        return "порт \(ports) · PID \(pids)"
+        return localizedFormat("порт %@ · PID %@", "\(ports)", "\(pids)")
     }
 }
 
@@ -249,7 +249,7 @@ struct BackgroundConfirmSheet<Background: LoadBackgroundModel>: View {
             Text(plan.message).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 
             if !plan.targets.isEmpty {
-                Text("Остановится:").font(.caption).foregroundStyle(.secondary)
+                Text(localizedUI("Остановится:")).font(.caption).foregroundStyle(.secondary)
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(plan.targets) { t in
@@ -268,7 +268,7 @@ struct BackgroundConfirmSheet<Background: LoadBackgroundModel>: View {
             }
 
             if !plan.command.isEmpty {
-                Text("Команда:").font(.caption).foregroundStyle(.secondary)
+                Text(localizedUI("Команда:")).font(.caption).foregroundStyle(.secondary)
                 Text(plan.command).font(.caption.monospaced()).textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -276,11 +276,11 @@ struct BackgroundConfirmSheet<Background: LoadBackgroundModel>: View {
             HStack {
                 if background.running {
                     ProgressView().controlSize(.small)
-                    Text("Выполняю…").font(.callout).foregroundStyle(.secondary)
+                    Text(localizedUI("Выполняю…")).font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
                 // Enter по умолчанию отменяет: случайное нажатие ничего не изменит.
-                Button("Отмена") { background.cancel() }
+                Button(localizedUI("Отмена")) { background.cancel() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(background.running)
                 Button(plan.confirmTitle, role: plan.destructive ? .destructive : nil) { background.confirm(plan.id) }

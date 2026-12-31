@@ -515,6 +515,8 @@ check "отмена: напечатано, как продолжить" has "$OU
 BA="$OUT/ba"
 mkdir -p "$BA/scripts" "$BA/Sources/Kit" "$BA/Sources/Apps/Awake" "$BA/Sources/Modules/Awake" "$OUT/ba-bin"
 cp scripts/build-app.sh scripts/check-no-seam.sh "$BA/scripts/"
+mkdir -p "$BA/Resources"
+cp -R Resources/Translations "$BA/Resources/"
 cp install.sh Info.plist "$BA/"
 cp Sources/Kit/KitSigning.swift "$BA/Sources/Kit/"
 cp "$FX/Sources/Apps/Awake/Info.plist" "$BA/Sources/Apps/Awake/Info.plist"

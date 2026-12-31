@@ -42,15 +42,15 @@ struct SpeakView<Model: SpeakModel>: View {
             switch model.phase {
             case .idle:
                 DSRow(icon: "speaker.wave.2.fill", title: "Ничего не читаю",
-                      subtitle: model.canStart ? "Выдели текст и нажми \(model.hotKeyLabel), ещё раз — остановить"
+                      subtitle: model.canStart ? localizedFormat("Выдели текст и нажми %@, ещё раз — остановить", "\(model.hotKeyLabel)")
                                                : SpeakMessage.notRunning)
             case .speaking:
-                DSRow(icon: "waveform", title: "Читаю вслух", subtitle: "Скорость \(SpeakSpeed.label(model.speed))") {
+                DSRow(icon: "waveform", title: "Читаю вслух", subtitle: localizedFormat("Скорость %@", "\(SpeakSpeed.label(model.speed))")) {
                     DSButton("Пауза", icon: "pause.fill", small: true) { model.pause() }
                     DSButton("Стоп", icon: "stop.fill", small: true) { model.stopSpeaking() }
                 }
             case .paused:
-                DSRow(icon: "pause.circle.fill", title: "Пауза", subtitle: "Скорость \(SpeakSpeed.label(model.speed))") {
+                DSRow(icon: "pause.circle.fill", title: "Пауза", subtitle: localizedFormat("Скорость %@", "\(SpeakSpeed.label(model.speed))")) {
                     DSButton("Продолжить", icon: "play.fill", small: true) { model.resume() }
                     DSButton("Стоп", icon: "stop.fill", small: true) { model.stopSpeaking() }
                 }
@@ -74,7 +74,7 @@ struct SpeakView<Model: SpeakModel>: View {
                     .frame(width: 46, alignment: .trailing)
                 DSButton("1×", small: true) { model.setSpeed(SpeakSpeed.normal) }
                     .disabled(shownSpeed == SpeakSpeed.normal)
-                    .help("Обычная скорость")
+                    .help(localizedUI("Обычная скорость"))
             }
             HStack(spacing: 10) {
                 Text(SpeakSpeed.label(SpeakSpeed.range.lowerBound)).modifier(SpeedMark())
@@ -113,7 +113,7 @@ struct SpeakView<Model: SpeakModel>: View {
 
     private var voiceSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            DSSection("Голос", trailing: model.pinnedVoices.isEmpty ? "Авто" : "Закреплено: \(model.pinnedVoices.count)") {
+            DSSection("Голос", trailing: model.pinnedVoices.isEmpty ? "Авто" : localizedFormat("Закреплено: %@", "\(model.pinnedVoices.count)")) {
                 DSRow(icon: "person.wave.2.fill", title: "Авто",
                       subtitle: "Язык текста определяется сам, читает лучший установленный голос этого языка") {
                     if model.pinnedVoices.isEmpty {
@@ -155,7 +155,7 @@ struct SpeakView<Model: SpeakModel>: View {
         return DSRow(title: SpeakVoiceNames.language(language), subtitle: subtitle) {
             Menu {
                 Button { model.unpin(language: language) } label: {
-                    Label("Авто", systemImage: pinnedID == nil ? "checkmark" : "")
+                    Label(localizedUI("Авто"), systemImage: pinnedID == nil ? "checkmark" : "")
                 }
                 Divider()
                 ForEach(voices, id: \.id) { voice in
@@ -175,7 +175,7 @@ struct SpeakView<Model: SpeakModel>: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Голос для этого языка")
+            .help(localizedUI("Голос для этого языка"))
         }
     }
 
@@ -193,7 +193,7 @@ struct SpeakView<Model: SpeakModel>: View {
                     DSButton(recorder.isRecording ? "Отмена" : "Изменить", small: true) {
                         if recorder.isRecording { recorder.stop() } else { recorder.start(model) }
                     }
-                    .help("Кликни и нажми новое сочетание. Esc — отмена, Delete — вернуть \(defaultHotKeyLabel)")
+                    .help(localizedFormat("Кликни и нажми новое сочетание. Esc — отмена, Delete — вернуть %@", "\(defaultHotKeyLabel)"))
                 }
                 if let error = model.hotKeyError {
                     DSRow(icon: "exclamationmark.triangle.fill", title: error)
@@ -204,7 +204,7 @@ struct SpeakView<Model: SpeakModel>: View {
                     DSToggle("Копировать через ⌘C", isOn: Binding(get: { model.copyFallback }, set: { model.setCopyFallback($0) }))
                 }
             }
-            if recorder.isRecording { caption("Esc — отмена, Delete — вернуть \(defaultHotKeyLabel)") }
+            if recorder.isRecording { caption(localizedFormat("Esc — отмена, Delete — вернуть %@", "\(defaultHotKeyLabel)")) }
         }
     }
 

@@ -150,7 +150,7 @@ final class SetupFlow: ObservableObject {
         objectWillChange.send()
     }
 
-    /// «Сделать всё автоматически»: все наши шаги, потом панель первого недостающего обязательного разрешения.
+    /// Автоматические шаги. Для каждого разрешения есть отдельная кнопка.
     func doAll(_ module: Module) {
         let steps = module.setupSteps
         if module == .keyboard, ModuleManager.shared.isExternal(.keyboard) {
@@ -164,7 +164,6 @@ final class SetupFlow: ObservableObject {
         } else {
             for step in steps where step.isAutomatic && !step.isDone() { step.perform() }
         }
-        if let first = steps.first(where: { $0.kind == .permission && $0.status == .needed }) { first.perform() }
         AccessState.shared.refresh()
     }
 }

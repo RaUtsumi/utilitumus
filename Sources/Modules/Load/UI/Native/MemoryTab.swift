@@ -17,7 +17,7 @@ struct MemoryTab<Model: LoadModel>: View {
                 if mode == .full { full(s) } else { simple(s) }
                 FooterSection(host: s.host, live: store.live)
             } else {
-                ProgressView("Считаю…").frame(maxWidth: .infinity, minHeight: 160)
+                ProgressView(localizedUI("Считаю…")).frame(maxWidth: .infinity, minHeight: 160)
             }
         }
     }

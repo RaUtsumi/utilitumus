@@ -370,7 +370,7 @@ entry.update(version=version, url=url, sha256=sha256, sizeMB=math.ceil(os.path.g
 with open(target, "w", encoding="utf-8") as f:
     json.dump(catalog, f, ensure_ascii=False, indent=2)
     f.write("\n")' "$WORK/catalog.json" "$id" "$version" \
-    "https://github.com/$REPO/releases/download/$id-v$version/$name.zip" "$WORK/$name.zip" "$MIN_HUB" "${notes[@]}"
+    "https://github.com/RaUtsumi/utilitumus/releases/download/$id-v$version/$name.zip" "$WORK/$name.zip" "$MIN_HUB" "${notes[@]}"
   echo "ok   $id $version: запись с ${#notes[@]} заметками"
 done
 
@@ -488,5 +488,5 @@ done
 if [ -n "$UTILITIES_ONLY" ]; then
   echo "Выложено: ${RELEASED[*]}"
 else
-  echo "Выложено: https://github.com/$REPO/releases/tag/$HUB_TAG"
+  echo "Выложено: https://github.com/RaUtsumi/utilitumus/releases/tag/$HUB_TAG"
 fi

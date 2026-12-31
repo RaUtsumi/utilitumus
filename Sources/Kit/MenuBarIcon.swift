@@ -84,6 +84,27 @@ enum MenuBarIcon {
     }
 }
 
+/// В старых ответах XPC имя бота и команда уже склеены с подписью.
+/// Переводим только известный префикс, оставляя имя, argv и само действие как есть.
+enum QuickActionText {
+    static func title(_ source: String, module: Module) -> String {
+        module == .bots ? botTitle(source) : localizedUI(source)
+    }
+
+    static func botTitle(_ source: String) -> String {
+        for verb in ["Включить", "Выключить"] where source.hasPrefix(verb + " ") {
+            return localizedUI(verb) + String(source.dropFirst(verb.count))
+        }
+        return localizedUI(source)
+    }
+
+    static func message(_ source: String) -> String {
+        let prefix = "Выполнит "
+        guard source.hasPrefix(prefix) else { return localizedUI(source) }
+        return localizedFormat("Выполнит %@", String(source.dropFirst(prefix.count)))
+    }
+}
+
 /// Значок одного модуля в строке меню. Изображение статичное: что делает модуль, по значку не видно. Меню собирается
 /// при открытии (`menuNeedsUpdate`), своих таймеров и подписок нет.
 @MainActor
@@ -143,16 +164,19 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
     @objc private func clicked() { click() }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        // У фоновой утилиты может не быть окна с DSThemed.
+        let language = InterfaceLanguage(rawValue: Kit.defaults.string(forKey: InterfaceLanguage.key) ?? "") ?? .russian
+        if InterfaceStrings.shared.language != language { InterfaceStrings.shared.language = language }
         menu.removeAllItems()
         let current = content()
         for entry in MenuBarIcon.entries(status: current.status, actions: current.actions) {
             switch entry {
             case .status(let line):
-                let row = NSMenuItem(title: line, action: nil, keyEquivalent: "")
+                let row = NSMenuItem(title: localizedUI(line), action: nil, keyEquivalent: "")
                 row.isEnabled = false
                 menu.addItem(row)
             case .action(let quick):
-                let row = NSMenuItem(title: quick.title, action: #selector(picked(_:)), keyEquivalent: "")
+                let row = NSMenuItem(title: QuickActionText.title(quick.title, module: module), action: #selector(picked(_:)), keyEquivalent: "")
                 row.target = self
                 row.representedObject = ActionBox(quick)
                 if let icon = quick.icon { row.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil) }
@@ -160,11 +184,11 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
             case .separator:
                 menu.addItem(.separator())
             case .open:
-                let row = NSMenuItem(title: "Открыть в Utilitumus", action: #selector(openPicked), keyEquivalent: "")
+                let row = NSMenuItem(title: localizedUI("Открыть в Utilitumus"), action: #selector(openPicked), keyEquivalent: "")
                 row.target = self
                 menu.addItem(row)
             case .hide:
-                let row = NSMenuItem(title: "Скрыть значок", action: #selector(hidePicked), keyEquivalent: "")
+                let row = NSMenuItem(title: localizedUI("Скрыть значок"), action: #selector(hidePicked), keyEquivalent: "")
                 row.target = self
                 menu.addItem(row)
             }
@@ -189,10 +213,10 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
     static func confirmed(_ confirm: LinkConfirm) -> Bool {
         if Kit.standRefuses("вопрос из меню значка") { return false }
         let alert = NSAlert()
-        alert.messageText = confirm.title
-        alert.informativeText = confirm.message
-        alert.addButton(withTitle: confirm.button)
-        alert.addButton(withTitle: "Отмена")
+        alert.messageText = QuickActionText.botTitle(confirm.title)
+        alert.informativeText = QuickActionText.message(confirm.message)
+        alert.addButton(withTitle: localizedUI(confirm.button))
+        alert.addButton(withTitle: localizedUI("Отмена"))
         NSApp.activate()
         return alert.runModal() == .alertFirstButtonReturn
     }
@@ -206,7 +230,7 @@ struct DSMenuIconSwitch: View {
     var body: some View {
         DSButton("", icon: "menubar.rectangle", style: isOn ? .secondary : .plain, small: true) { isOn.toggle() }
             .help(isOn ? "Свой значок модуля в строке меню: включён. Нажми, чтобы скрыть" : "Показать свой значок модуля в строке меню")
-            .accessibilityLabel("Значок в строке меню")
+            .accessibilityLabel(localizedUI("Значок в строке меню"))
             .accessibilityValue(isOn ? "включён" : "выключен")
     }
 }

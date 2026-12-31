@@ -1,6 +1,6 @@
 import SwiftUI
 
-private func rpm(_ v: Double) -> String { "\(Int(v.rounded())) об/мин" }
+private func rpm(_ v: Double) -> String { localizedFormat("%@ об/мин", "\(Int(v.rounded()))") }
 private func celsius(_ v: Double?) -> String { v.map { String(format: "%.0f °C", $0) } ?? "—" }
 
 private let dim = Color.white.opacity(0.5)
@@ -82,13 +82,13 @@ private struct FanCard: View {
                     .frame(width: 26, height: 26)
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.white.opacity(0.07)))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Вентилятор \(fan.index + 1)").font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
+                    Text(localizedFormat("Вентилятор %@", "\(fan.index + 1)")).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
                     if fan.isSpinningUp {
-                        DSChip("раскручивается до \(Int(fan.target.rounded()))", color: .green)
+                        DSChip(localizedFormat("раскручивается до %@", "\(Int(fan.target.rounded()))"), color: .green)
                     } else if fan.isManual {
                         DSChip("вручную", color: tint)
                     } else {
-                        Text("авто").font(.system(size: 11, weight: .medium)).foregroundStyle(dim)
+                        Text(localizedUI("авто")).font(.system(size: 11, weight: .medium)).foregroundStyle(dim)
                     }
                 }
                 Spacer(minLength: 6)
@@ -96,7 +96,7 @@ private struct FanCard: View {
                     Text(verbatim: "\(Int(fan.actual.rounded()))")
                         .font(.system(size: 20, weight: .bold, design: .rounded)).monospacedDigit()
                         .foregroundStyle(.white)
-                    Text("об/мин").font(.system(size: 11)).foregroundStyle(dim)
+                    Text(localizedUI("об/мин")).font(.system(size: 11)).foregroundStyle(dim)
                 }
             }
 
@@ -118,9 +118,9 @@ private struct FanCard: View {
 
     @ViewBuilder private var modeArea: some View {
         if fullPower {
-            note("На максимуме: «Полная мощность». После неё вернётся «\(config.mode.title)».", color: .green)
+            note(localizedFormat("На максимуме: «Полная мощность». После неё вернётся «%@».", "\(config.mode.title)"), color: .green)
         } else if let gameName {
-            note("На максимуме: играешь в \(gameName). После игры вернётся «\(config.mode.title)».", color: .green)
+            note(localizedFormat("На максимуме: играешь в %@. После игры вернётся «%@».", "\(gameName)", "\(config.mode.title)"), color: .green)
         } else {
             switch config.mode {
             case .auto:
@@ -147,7 +147,7 @@ private struct FanCard: View {
 
             case .sensor:
                 if sharedSensor {
-                    note("\(config.sensor.title): \(Int(config.fromTemp))–\(Int(config.toTemp)) °C. Настройки ниже.")
+                    note(localizedFormat("%@: %@–%@ °C. Настройки ниже.", "\(config.sensor.title)", "\(Int(config.fromTemp))", "\(Int(config.toTemp))"))
                         .frame(minHeight: 20, alignment: .leading)
                 } else {
                     SensorSettings(config: $config, cpuTemp: cpuTemp, gpuTemp: gpuTemp, compact: true)
@@ -193,11 +193,11 @@ private struct SensorSettings: View {
     var compact = false
 
     private var nowText: String? {
-        (config.sensor == .cpu ? cpuTemp : gpuTemp).map { "Сейчас \(Int($0.rounded())) °C" }
+        (config.sensor == .cpu ? cpuTemp : gpuTemp).map { localizedFormat("Сейчас %@ °C", "\(Int($0.rounded()))") }
     }
 
     private var hint: String {
-        "Ниже \(Int(config.fromTemp)) °C решает macOS, вентиляторы могут стоять. К \(Int(config.toTemp)) °C — максимум."
+        localizedFormat("Ниже %@ °C решает macOS, вентиляторы могут стоять. К %@ °C — максимум.", "\(Int(config.fromTemp))", "\(Int(config.toTemp))")
     }
 
     var body: some View {
@@ -208,7 +208,7 @@ private struct SensorSettings: View {
                     nowText.map { Text($0).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.85)) }
                 } else {
                     (Text(nowText.map { $0 + ". " } ?? "").foregroundStyle(.white.opacity(0.85))
-                        + Text("Ниже \(Int(config.fromTemp)) °C решает macOS, к \(Int(config.toTemp)) °C — максимум.").foregroundStyle(dim))
+                        + Text(localizedFormat("Ниже %@ °C решает macOS, к %@ °C — максимум.", "\(Int(config.fromTemp))", "\(Int(config.toTemp))")).foregroundStyle(dim))
                         .font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.9)
                 }
                 Spacer(minLength: 0)
@@ -280,7 +280,7 @@ private struct TemperatureCard: View {
                         .frame(width: 26, height: 26)
                         .overlay(Image(systemName: "thermometer.medium").font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(tint))
-                    Text("Температура").font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
+                    Text(localizedUI("Температура")).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
                     Spacer(minLength: 10)
                     Text(summary).font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
                         .foregroundStyle(.white.opacity(0.9))
@@ -310,7 +310,7 @@ private struct TemperatureCard: View {
     @ViewBuilder private func group(_ title: String, _ sensors: [SensorReading]) -> some View {
         if !sensors.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(title) · датчиков: \(sensors.count)").font(.system(size: 11.5, weight: .medium))
+                Text(localizedFormat("%@ · датчиков: %@", "\(title)", "\(sensors.count)")).font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.white.opacity(0.7))
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110))], alignment: .leading, spacing: 6) {
                     ForEach(sensors) { s in
@@ -363,7 +363,7 @@ private struct GameChip: View {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(dim)
             }
             .buttonStyle(.plain)
-            .help("Убрать из списка")
+            .help(localizedUI("Убрать из списка"))
         }
         .font(.system(size: 12, weight: .medium))
         .padding(.leading, 8).padding(.trailing, 6).padding(.vertical, 4)
@@ -421,8 +421,8 @@ private struct GameModeCard<Model: FansModel>: View {
                     .overlay(Image(systemName: "gamecontroller.fill").font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(tint))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Максимум в играх").font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
-                    Text("Игра на переднем плане — вентиляторы на максимум")
+                    Text(localizedUI("Максимум в играх")).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
+                    Text(localizedUI("Игра на переднем плане — вентиляторы на максимум"))
                         .font(.system(size: 11.5)).foregroundStyle(dim).lineLimit(1)
                 }
                 Spacer(minLength: 10)
@@ -452,7 +452,7 @@ private struct GameModeCard<Model: FansModel>: View {
     private var addMenu: some View {
         Menu {
             if game.addable.isEmpty {
-                Text("Нет запущенных программ")
+                Text(localizedUI("Нет запущенных программ"))
             }
             ForEach(game.addable) { app in
                 Button {
@@ -466,8 +466,8 @@ private struct GameModeCard<Model: FansModel>: View {
                 }
             }
         } label: {
-            Text("Добавить…")
-                .help("Игры определяются сами; остальные, например из CrossOver, добавь сюда")
+            Text(localizedUI("Добавить…"))
+                .help(localizedUI("Игры определяются сами; остальные, например из CrossOver, добавь сюда"))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.92))
                 .padding(.horizontal, 11).padding(.vertical, 4)
@@ -483,7 +483,7 @@ private struct GameModeCard<Model: FansModel>: View {
             launchersOpen.toggle()
         } label: {
             HStack(spacing: 4) {
-                Text("Лаунчеры: \(gameLauncherCount) из \(GameRules.defaultLaunchers.count)")
+                Text(localizedFormat("Лаунчеры: %@ из %@", "\(gameLauncherCount)", "\(GameRules.defaultLaunchers.count)"))
                 Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
             }
             .font(.system(size: 12, weight: .medium)).foregroundStyle(tint)
@@ -491,23 +491,23 @@ private struct GameModeCard<Model: FansModel>: View {
         }
         .buttonStyle(.plain)
         .fixedSize()
-        .help("Отмеченный лаунчер считается игрой: пока он открыт, вентиляторы на максимуме")
+        .help(localizedUI("Отмеченный лаунчер считается игрой: пока он открыт, вентиляторы на максимуме"))
         .popover(isPresented: $launchersOpen, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Лаунчер = игра").font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
+                Text(localizedUI("Лаунчер = игра")).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
                     .padding(.bottom, 8)
                 ForEach(GameRules.defaultLaunchers) { launcher in
                     HStack {
                         Text(launcher.name).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.9))
                         Spacer(minLength: 16)
-                        DSToggle(launcher.name, isOn: Binding(
+                        DSToggle(verbatim: launcher.name, isOn: Binding(
                             get: { game.isLauncherGame(launcher.key) },
                             set: { game.setLauncherGame(launcher.key, $0) }
                         ))
                     }
                     .padding(.vertical, 5)
                 }
-                Text("Включённый лаунчер считается игрой: пока он открыт, вентиляторы на максимуме.")
+                Text(localizedUI("Включённый лаунчер считается игрой: пока он открыт, вентиляторы на максимуме."))
                     .font(.system(size: 11.5)).foregroundStyle(dim).padding(.top, 6)
             }
             .padding(14).frame(width: 290)
@@ -545,7 +545,7 @@ struct FansView<Model: FansModel>: View {
     }
 
     var body: some View {
-        DSPage(module: .fans, subtitle: model.cpuMax.map { "Процессор \(celsius($0))" }, primary: primary) {
+        DSPage(module: .fans, subtitle: model.cpuMax.map { localizedFormat("Процессор %@", "\(celsius($0))") }, primary: primary) {
             // Один дочерний блок: между блоками страницы 20 pt, а тут хватает 10.
             VStack(alignment: .leading, spacing: 10) {
                 banners
@@ -572,7 +572,7 @@ struct FansView<Model: FansModel>: View {
 
         if let app = model.conflict {
             Banner(icon: "exclamationmark.triangle.fill", color: .orange,
-                   text: "\(app.name ?? "Другая программа") управляет вентиляторами",
+                   text: localizedFormat("%@ управляет вентиляторами", "\(app.name ?? "Другая программа")"),
                    detail: "Пока она открыта, утилита «Вентиляторы» не вмешивается.") {
                 DSButton("Закрыть её") { model.closeConflictingApp(id: app.id) }
             }
@@ -580,8 +580,8 @@ struct FansView<Model: FansModel>: View {
 
         if model.safetyTripped && !model.fullPower && gameName == nil {
             Banner(icon: "flame.fill", color: .red,
-                   text: "Процессор горячее \(Int(FanLink.thermalTrip)) °C",
-                   detail: "Вентиляторы отданы системе, пока не остынет ниже \(Int(FanLink.thermalRelease)) °C.") {
+                   text: localizedFormat("Процессор горячее %@ °C", "\(Int(FanLink.thermalTrip))"),
+                   detail: localizedFormat("Вентиляторы отданы системе, пока не остынет ниже %@ °C.", "\(Int(FanLink.thermalRelease))")) {
                 EmptyView()
             }
         }
@@ -610,20 +610,20 @@ struct FansView<Model: FansModel>: View {
         VStack(alignment: .leading, spacing: 8) {
             // Заголовок как у DSSection, но «Всё авто» стоит в нём же: отдельная строка внизу не нужна.
             HStack(spacing: 10) {
-                Text("ВЕНТИЛЯТОРЫ").font(DS.sectionTitle).tracking(0.8).foregroundStyle(.white.opacity(0.42))
+                Text(localizedUI("ВЕНТИЛЯТОРЫ")).font(DS.sectionTitle).tracking(0.8).foregroundStyle(.white.opacity(0.42))
                 Spacer()
                 if let rangeText {
                     Text(rangeText).font(.system(size: 11.5, weight: .medium)).foregroundStyle(dim)
                 }
                 DSButton("Всё авто", icon: "arrow.uturn.backward", small: true) { model.setAllAuto() }
-                    .help("Вернуть все вентиляторы в «Авто»: оборотами управляет macOS")
+                    .help(localizedUI("Вернуть все вентиляторы в «Авто»: оборотами управляет macOS"))
                     .disabled(!canControl)
             }
             .padding(.leading, 6)
 
             FlatCard {
                 if model.fans.isEmpty {
-                    Text("Вентиляторы не найдены").font(DS.rowSubtitle).foregroundStyle(dim)
+                    Text(localizedUI("Вентиляторы не найдены")).font(DS.rowSubtitle).foregroundStyle(dim)
                         .padding(.horizontal, 14).padding(.vertical, 12)
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 270), spacing: 10, alignment: .top)],
@@ -673,9 +673,9 @@ struct FansView<Model: FansModel>: View {
     private func statusText(name: String, now: Date) -> String {
         if let until = model.gameLeavingUntil {
             let left = max(Int(until.timeIntervalSince(now).rounded(.up)), 0)
-            return "Максимум: играл в \(name), вернётся через \(left) с"
+            return localizedFormat("Максимум: играл в %@, вернётся через %@ с", "\(name)", "\(left)")
         }
-        return "Максимум: играешь в \(name)"
+        return localizedFormat("Максимум: играешь в %@", "\(name)")
     }
 
     private var footer: some View {
@@ -684,7 +684,7 @@ struct FansView<Model: FansModel>: View {
                 Text(error).font(.system(size: 11.5)).foregroundStyle(.red)
             }
             HStack {
-                Text("Когда утилита «Вентиляторы» останавливается, вентиляторы возвращаются в «Авто».")
+                Text(localizedUI("Когда утилита «Вентиляторы» останавливается, вентиляторы возвращаются в «Авто»."))
                     .font(.system(size: 11)).foregroundStyle(dim)
                 Spacer()
                 if model.helperStatus != .notInstalled {

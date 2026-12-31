@@ -51,7 +51,7 @@ struct WelcomeScene: View {
         }
         .overlay(alignment: .bottom) { controls }
         .overlay(alignment: .topTrailing) {
-            Button("Пропустить", action: finish)
+            Button(localizedUI("Пропустить"), action: finish)
                 .buttonStyle(.plain)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.white.opacity(0.55))
@@ -76,7 +76,7 @@ struct WelcomeScene: View {
                 if step < last { step += 1 } else { finish() }
             } label: {
                 HStack(spacing: 7) {
-                    Text(step < last ? "Дальше" : "Открыть Стор").font(.system(size: 14.5, weight: .semibold))
+                    Text(localizedUI(step < last ? "Дальше" : "Открыть Стор")).font(.system(size: 14.5, weight: .semibold))
                     Image(systemName: step < last ? "arrow.right" : "bag.fill").font(.system(size: 12.5, weight: .bold))
                 }
                 .foregroundStyle(.black.opacity(0.85))
@@ -142,7 +142,7 @@ private struct WelcomeIntroStep: View {
                         .animation(.easeOut(duration: 0.6).delay(0.15 + Double(index) * 0.05), value: shown)
                 }
             }
-            Text("Одно приложение вместо россыпи утилит")
+            Text(localizedUI("Одно приложение вместо россыпи утилит"))
                 .font(.system(size: 19, weight: .medium))
                 .foregroundStyle(.white.opacity(0.72))
                 .opacity(subtitleShown ? 1 : 0)
@@ -170,9 +170,9 @@ private struct WelcomeCategoriesStep: View {
     var body: some View {
         VStack(spacing: 30) {
             VStack(spacing: 10) {
-                Text("Ставь только нужное")
+                Text(localizedUI("Ставь только нужное"))
                     .font(.system(size: 40, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                Text("Модули лежат в Сторе. Что поставил, то и появится в панели")
+                Text(localizedUI("Модули лежат в Сторе. Что поставил, то и появится в панели"))
                     .font(.system(size: 16, weight: .medium)).foregroundStyle(.white.opacity(0.65))
             }
             HStack(spacing: 14) {
@@ -185,7 +185,7 @@ private struct WelcomeCategoriesStep: View {
             }
             HStack(spacing: 7) {
                 Image(systemName: "lock.fill").font(.system(size: 11, weight: .semibold))
-                Text("Категории остались в Сторе, в панели модули идут общим списком")
+                Text(localizedUI("Категории остались в Сторе, в панели модули идут общим списком"))
                     .font(.system(size: 13))
             }
             .foregroundStyle(.white.opacity(0.5))
@@ -203,7 +203,7 @@ private struct WelcomeCategoriesStep: View {
                 .frame(width: 60, height: 60)
                 .background(Circle().fill(tint.opacity(0.18)))
             Text(category.title).font(.system(size: 20, weight: .bold, design: .rounded)).foregroundStyle(.white)
-            Text(Self.lines[category.id] ?? category.subtitle)
+            Text(localizedUI(Self.lines[category.id] ?? category.subtitle))
                 .font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
@@ -232,7 +232,7 @@ private struct WelcomePrivacyStep: View {
 
     var body: some View {
         VStack(spacing: 32) {
-            Text("Всё остаётся на твоём Mac")
+            Text(localizedUI("Всё остаётся на твоём Mac"))
                 .font(.system(size: 40, weight: .bold, design: .rounded)).foregroundStyle(.white)
             VStack(spacing: 10) {
                 ForEach(Array(points.enumerated()), id: \.offset) { index, point in
@@ -242,8 +242,8 @@ private struct WelcomePrivacyStep: View {
                             .frame(width: 46, height: 46)
                             .background(Circle().fill(.white.opacity(0.1)))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(point.title).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(.white)
-                            Text(point.text).font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.65))
+                            Text(localizedUI(point.title)).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(.white)
+                            Text(localizedUI(point.text)).font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.65))
                         }
                         Spacer(minLength: 0)
                     }

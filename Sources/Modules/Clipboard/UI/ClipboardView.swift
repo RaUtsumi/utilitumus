@@ -38,27 +38,27 @@ struct ClipboardView<Model: ClipboardModel>: View {
         .onPageActive { active in
             if active { model.refreshPermissions() } else { recorder.stop() }
         }
-        .alert("Очистить историю?", isPresented: $confirmClear) {
-            Button("Очистить", role: .destructive) { model.clearHistory() }
-            Button("Отмена", role: .cancel) {}
+        .alert(localizedUI("Очистить историю?"), isPresented: $confirmClear) {
+            Button(localizedUI("Очистить"), role: .destructive) { model.clearHistory() }
+            Button(localizedUI("Отмена"), role: .cancel) {}
         } message: {
-            Text("Удалятся все записи, кроме лежащих в пространствах.")
+            Text(localizedUI("Удалятся все записи, кроме лежащих в пространствах."))
         }
-        .alert("Удалить пространство?", isPresented: Binding(get: { spaceToDelete != nil },
+        .alert(localizedUI("Удалить пространство?"), isPresented: Binding(get: { spaceToDelete != nil },
                                                              set: { if !$0 { spaceToDelete = nil } })) {
-            Button("Удалить", role: .destructive) {
+            Button(localizedUI("Удалить"), role: .destructive) {
                 if let space = spaceToDelete { model.deleteSpace(space.id) }
                 spaceToDelete = nil
             }
-            Button("Отмена", role: .cancel) { spaceToDelete = nil }
+            Button(localizedUI("Отмена"), role: .cancel) { spaceToDelete = nil }
         } message: {
-            Text("«\(spaceToDelete?.name ?? "")» исчезнет, а его записи вернутся в историю.")
+            Text(localizedFormat("«%@» исчезнет, а его записи вернутся в историю.", "\(spaceToDelete?.name ?? "")"))
         }
-        .alert("Показывать панель на снимках и записи экрана?", isPresented: $capturePrompt.isPresented) {
-            Button("Показывать") { capturePrompt.confirmShow { model.setHidesPanelFromCapture($0) } }
-            Button("Отмена", role: .cancel) { capturePrompt.cancel() }
+        .alert(localizedUI("Показывать панель на снимках и записи экрана?"), isPresented: $capturePrompt.isPresented) {
+            Button(localizedUI("Показывать")) { capturePrompt.confirmShow { model.setHidesPanelFromCapture($0) } }
+            Button(localizedUI("Отмена"), role: .cancel) { capturePrompt.cancel() }
         } message: {
-            Text("Панель «Буфера» и содержимое истории могут попасть на снимки, в запись и демонстрацию экрана.")
+            Text(localizedUI("Панель «Буфера» и содержимое истории могут попасть на снимки, в запись и демонстрацию экрана."))
         }
         .onChange(of: model.hidesPanelFromCapture) {
             capturePrompt.sync(hides: model.hidesPanelFromCapture)
@@ -73,7 +73,7 @@ struct ClipboardView<Model: ClipboardModel>: View {
 
     private var controlSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            DSSection("Управление", trailing: "\(model.totalCount) записей") {
+            DSSection("Управление", trailing: localizedFormat("%@ записей", "\(model.totalCount)")) {
                 DSRow(icon: "command", title: "Клавиша панели") {
                     if recorder.isRecording {
                         DSChip("Нажми сочетание…", color: .white)
@@ -83,7 +83,7 @@ struct ClipboardView<Model: ClipboardModel>: View {
                     DSButton(recorder.isRecording ? "Отмена" : "Изменить", small: true) {
                         if recorder.isRecording { recorder.stop() } else { recorder.start(model) }
                     }
-                    .help("Кликни и нажми новое сочетание. Esc — отмена, Delete — вернуть ⌘⇧V")
+                    .help(localizedUI("Кликни и нажми новое сочетание. Esc — отмена, Delete — вернуть ⌘⇧V"))
                 }
                 if let error = model.hotKeyError {
                     DSRow(icon: "exclamationmark.triangle.fill", title: error)
@@ -149,7 +149,7 @@ struct ClipboardView<Model: ClipboardModel>: View {
                 .frame(maxHeight: 170)
                 .fixedSize(horizontal: false, vertical: true)
                 DSRow(icon: "plus", title: "") {
-                    TextField("Новое пространство", text: $newName)
+                    TextField(localizedUI("Новое пространство"), text: $newName)
                         .textFieldStyle(.plain).font(DS.rowTitle)
                         .onSubmit(createSpace)
                     DSButton("Создать", small: true, action: createSpace)
@@ -271,7 +271,7 @@ struct ClipboardView<Model: ClipboardModel>: View {
     private var securityLine: some View {
         HStack(spacing: 8) {
             Image(systemName: "lock.shield.fill").foregroundStyle(.white.opacity(0.5))
-            Text("Скрытое менеджерами паролей и всё из исключений не сохраняется; остальное зашифровано, только на этом Mac")
+            Text(localizedUI("Скрытое менеджерами паролей и всё из исключений не сохраняется; остальное зашифровано, только на этом Mac"))
                 .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.5))
             Spacer()
             if !model.axTrusted {
@@ -343,7 +343,7 @@ private struct SpaceRow<Model: ClipboardModel>: View {
         HStack(spacing: 8) {
             colorMenu
             // Поле берёт мышь только в правке: иначе строку нельзя было бы взять за имя, а оно занимает почти всю ширину.
-            TextField("Название", text: $name)
+            TextField(localizedUI("Название"), text: $name)
                 .textFieldStyle(.plain).font(DS.rowTitle)
                 .focused($focused)
                 .onSubmit(commit)
@@ -402,7 +402,7 @@ private struct SpaceRow<Model: ClipboardModel>: View {
                 .padding(4)
         }
         .buttonStyle(.plain)
-        .help("Цвет пространства")
+        .help(localizedUI("Цвет пространства"))
         .popover(isPresented: $picking, arrowEdge: .bottom) {
             HStack(spacing: 8) {
                 ForEach(ClipPalette.all, id: \.id) { entry in

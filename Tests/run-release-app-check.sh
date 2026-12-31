@@ -140,6 +140,7 @@ chmod +x "$FAKE/gh" "$FAKE/launchctl" "$OUT/curl-stub" "$NOCERT/security"
 G=(/usr/bin/git -C "$FX" -c core.hooksPath=/dev/null -c commit.gpgsign=false -c user.name=Test -c user.email=test@example.invalid)
 mkdir -p "$FX/scripts" "$FX/Sources/Apps/Awake" "$FX/Sources/Modules/Awake" "$FX/Catalog" "$FX/Resources"
 cp scripts/build-app.sh scripts/release-app.sh scripts/unlock-signing.sh scripts/check-no-seam.sh "$FX/scripts/"
+cp -R Resources/Translations "$FX/Resources/"
 cp install.sh "$FX/install.sh"
 echo '{}' > "$FX/Sources/Apps/Awake/manifest.json"
 cp -R Sources/Kit "$FX/Sources/Kit"
@@ -279,7 +280,7 @@ fi
 SHA="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
 field() { plutil -extract "$1" raw -o - "$NEW_CATALOG"; }
 same "каталог: version" "$(field apps.1.version)" 1.2.3
-same "каталог: url" "$(field apps.1.url)" "https://github.com/IvanSSpace/utilitumus/releases/download/awake-v1.2.3/Awake.zip"
+same "каталог: url" "$(field apps.1.url)" "https://github.com/RaUtsumi/utilitumus/releases/download/awake-v1.2.3/Awake.zip"
 same "каталог: sha256 архива" "$(field apps.1.sha256)" "$SHA"
 same "каталог: minHub записи сохранён" "$(field apps.1.minHub)" 0.7.0
 same "каталог: другая запись цела" "$(field apps.0.version) $(field apps.0.sha256)" "3.0.0 aa"
@@ -303,7 +304,7 @@ FRESH_SIZE="$(plutil -extract apps.2.sizeMB raw -o - "$FRESH_CATALOG")"
 same "новый id дописан со всеми полями" \
   "$("$APP/Contents/MacOS/Awake" "$FRESH_CATALOG")" "other 3.0.0 0.6.0 1, awake 1.0.0 0.7.0 9, fresh 2.0.0 0.6.0 $FRESH_SIZE"
 same "новый id: sha256" "$(plutil -extract apps.2.sha256 raw -o - "$FRESH_CATALOG")" "$(shasum -a 256 "$FRESH_ZIP" | cut -d' ' -f1)"
-same "новый id: url" "$(plutil -extract apps.2.url raw -o - "$FRESH_CATALOG")" "https://github.com/IvanSSpace/utilitumus/releases/download/fresh-v2.0.0/Awake.zip"
+same "новый id: url" "$(plutil -extract apps.2.url raw -o - "$FRESH_CATALOG")" "https://github.com/RaUtsumi/utilitumus/releases/download/fresh-v2.0.0/Awake.zip"
 same "новый id: заметки" "$(plutil -extract apps.2.notes.0 raw -o - "$FRESH_CATALOG")" "Первая заметка"
 
 echo "== заметки выпуска"
@@ -373,7 +374,7 @@ catalog_for() {
 }
 # Выпущенный архив и его каталог: архив release-app.sh проходит проверки install.sh.
 GOOD_CATALOG="$OUT/good.json"
-sed "s|https://github.com/IvanSSpace/utilitumus/releases/download/awake-v1.2.3/Awake.zip|file://$ZIP|" "$NEW_CATALOG" > "$GOOD_CATALOG"
+sed "s|https://github.com/RaUtsumi/utilitumus/releases/download/awake-v1.2.3/Awake.zip|file://$ZIP|" "$NEW_CATALOG" > "$GOOD_CATALOG"
 INST_LOG="$OUT/inst.txt"
 inst "$GOOD_CATALOG" awake --dry-run > "$INST_LOG" 2>&1 || { cat "$INST_LOG"; bad "install.sh awake --dry-run упал"; finish; }
 cat "$INST_LOG"
@@ -598,7 +599,7 @@ cp "$OUT/curl-stub" "$OUT/curl/curl"
 refused "без аргумента — проверка подписи центра" "Подпись Utilitumus.app" \
   env PATH="$OUT/curl:$FAKE:$PATH" CURL_SERVES="$OUT/v/hub.zip" HOME="$OUT/home" INSTALL_DIR="$OUT/inst" "$ROOT/install.sh"
 same "без аргумента — адрес последнего выпуска" "$(cat "$CURL_LOG")" \
-  "https://github.com/IvanSSpace/utilitumus/releases/latest/download/Utilitumus.zip"
+  "https://github.com/RaUtsumi/utilitumus/releases/latest/download/Utilitumus.zip"
 check "без аргумента — в INSTALL_DIR ничего" test ! -e "$OUT/inst"
 
 finish

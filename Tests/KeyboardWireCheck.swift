@@ -238,6 +238,19 @@ func decodedState(_ data: Data) -> KeyboardState? { try? JSONDecoder().decode(Ke
     Kit.defaults.set(true, forKey: enabledKey)
     restored("передача центру (enterPassive)", false) { module.enterPassive() }
     restored("обновление (stopForUpdate)", false) { module.stopForUpdate() }
+    restored("самостоятельный выход ⌘Q", true) {
+        module.finishSession(launch: .standalone, working: true, handingOver: false)
+    }
+    check(Stub.calls.contains("suspend"), "⌘Q сохраняет намерение отключить системные действия на следующем запуске")
+    restored("самостоятельная копия уступает агенту", false) {
+        module.finishSession(launch: .standalone, working: true, handingOver: true)
+    }
+    restored("выход пассивной копии", false) {
+        module.finishSession(launch: .standalone, working: false, handingOver: false)
+    }
+    restored("выход службы", false) {
+        module.finishSession(launch: .service, working: true, handingOver: false)
+    }
     restored("утилита включена, stop зовёт старый центр", false) { module.stop() }
     restored("удаление (stopForUninstall)", true) { module.stopForUninstall() }
     Kit.defaults.set(false, forKey: enabledKey)

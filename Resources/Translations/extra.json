@@ -1,0 +1,997 @@
+{
+  "Настроить автоматически": [
+    "Set Up Automatically",
+    "Configurar automáticamente",
+    "自动设置"
+  ],
+  "Нужен доступ": [
+    "Access Required",
+    "Se necesita acceso",
+    "需要访问权限"
+  ],
+  "Русский": [
+    "Russian",
+    "Ruso",
+    "俄语"
+  ],
+  "Низкий": [
+    "Low",
+    "Baja",
+    "低"
+  ],
+  "Обычный": [
+    "Normal",
+    "Normal",
+    "普通"
+  ],
+  "Высокий": [
+    "High",
+    "Alta",
+    "高"
+  ],
+  "Точка": [
+    "Point",
+    "Punto",
+    "标记点"
+  ],
+  "Рамка": [
+    "Rectangle",
+    "Rectángulo",
+    "矩形"
+  ],
+  "Стрелка": [
+    "Arrow",
+    "Flecha",
+    "箭头"
+  ],
+  "От руки": [
+    "Freehand",
+    "A mano alzada",
+    "手绘"
+  ],
+  "Ответ сервера потерян после отправки": [
+    "Server response lost after sending",
+    "Se perdió la respuesta del servidor tras el envío",
+    "发送后未收到服务器响应"
+  ],
+  "Сохранён на Mac · ждёт передачи": [
+    "Saved on Mac · Waiting to send",
+    "Guardado en el Mac · Pendiente de envío",
+    "已存储在 Mac 上 · 待发送"
+  ],
+  "Конфликт идемпотентности (409)": [
+    "Idempotency conflict (409)",
+    "Conflicto de idempotencia (409)",
+    "幂等性冲突 (409)"
+  ],
+  "Ошибка доставки": [
+    "Delivery failed",
+    "Error de entrega",
+    "递送失败"
+  ],
+  "На приёмке": [
+    "Pending review",
+    "Pendiente de revisión",
+    "待审核"
+  ],
+  "Принят · очередь выключена": [
+    "Accepted · Queue disabled",
+    "Aceptado · Cola desactivada",
+    "已接受 · 队列已停用"
+  ],
+  "Отложен": [
+    "Deferred",
+    "Aplazado",
+    "已推迟"
+  ],
+  "В работе": [
+    "In progress",
+    "En curso",
+    "处理中"
+  ],
+  "Заблокирован": [
+    "Blocked",
+    "Bloqueado",
+    "已阻塞"
+  ],
+  "Ждёт подтверждения": [
+    "Awaiting confirmation",
+    "Pendiente de confirmación",
+    "待确认"
+  ],
+  "Подготовлен": [
+    "Prepared",
+    "Preparado",
+    "已准备好"
+  ],
+  "Опубликовано": [
+    "Published",
+    "Publicado",
+    "已发布"
+  ],
+  "Останавливается": [
+    "Stopping",
+    "Deteniendo",
+    "正在停止"
+  ],
+  "Ошибка": [
+    "Error",
+    "Error",
+    "错误"
+  ],
+  "PNG повреждён или превышает лимит пикселей": [
+    "PNG is corrupt or exceeds the pixel limit",
+    "El PNG está dañado o supera el límite de píxeles",
+    "PNG 已损坏或超出像素限制"
+  ],
+  "Манифест превышает лимит 256 КиБ": [
+    "Manifest exceeds the 256 KiB limit",
+    "El manifiesto supera el límite de 256 KiB",
+    "清单超出 256 KiB 限制"
+  ],
+  "Недопустимый ID вложения": [
+    "Invalid attachment ID",
+    "ID de archivo adjunto no válido",
+    "附件 ID 无效"
+  ],
+  "Суммарный размер пакета превышает лимит": [
+    "Total package size exceeds the limit",
+    "El tamaño total del paquete supera el límite",
+    "包的总大小超出限制"
+  ],
+  "Размеры PNG некорректны, превышают лимит или не совпадают с манифестом": [
+    "PNG dimensions are invalid, exceed the limit, or do not match the manifest",
+    "Las dimensiones del PNG no son válidas, superan el límite o no coinciden con el manifiesto",
+    "PNG 尺寸无效、超出限制或与清单不符"
+  ],
+  "Рука": [
+    "Hand",
+    "Mano",
+    "抓手"
+  ],
+  "Снимок не получен": [
+    "Screenshot unavailable",
+    "No se obtuvo la captura",
+    "未能截屏"
+  ],
+  "Можно повторить захват окна или импортировать PNG/JPEG.": [
+    "Try capturing the window again or import a PNG or JPEG.",
+    "Vuelve a capturar la ventana o importa un PNG o JPEG.",
+    "请重新截取窗口或导入 PNG 或 JPEG 文件。"
+  ],
+  "Повторить снимок": [
+    "Retake Screenshot",
+    "Repetir captura",
+    "重新截屏"
+  ],
+  "Импортировать файл…": [
+    "Import File…",
+    "Importar archivo…",
+    "导入文件…"
+  ],
+  "Вписать снимок в окно": [
+    "Fit Screenshot to Window",
+    "Ajustar captura a la ventana",
+    "缩放截屏以适合窗口"
+  ],
+  "Скрыто": [
+    "Hidden",
+    "Oculto",
+    "已隐藏"
+  ],
+  "Закрыть (черновик сохранится)": [
+    "Close (draft will be saved)",
+    "Cerrar (se guardará el borrador)",
+    "关闭（将存储草稿）"
+  ],
+  "Тестовая доставка · локально": [
+    "Test delivery · Local",
+    "Entrega de prueba · Local",
+    "测试递送 · 本地"
+  ],
+  "О редакторе": [
+    "About the Editor",
+    "Acerca del editor",
+    "关于编辑器"
+  ],
+  "Получатель: Репорты": [
+    "Recipient: Reports",
+    "Destinatario: Informes",
+    "接收方：报告"
+  ],
+  "Сообщить об ошибке самого редактора (без рекурсивного открытия)": [
+    "Report a bug in the editor without reopening it",
+    "Informar de un error del editor sin volver a abrirlo",
+    "报告编辑器本身的问题，无需重新打开编辑器"
+  ],
+  "КУДА": [
+    "DESTINATION",
+    "DESTINO",
+    "发送至"
+  ],
+  "Другое…": [
+    "Other…",
+    "Otro…",
+    "其他…"
+  ],
+  "Поиск направления…": [
+    "Search destinations…",
+    "Buscar destino…",
+    "搜索接收方…"
+  ],
+  "добавить": [
+    "add",
+    "añadir",
+    "添加"
+  ],
+  "начать заново": [
+    "start over",
+    "volver a empezar",
+    "重新开始"
+  ],
+  "Удалить снимок вместе с пометками (можно отменить)": [
+    "Delete the screenshot and its annotations (can be undone)",
+    "Eliminar la captura y sus anotaciones (se puede deshacer)",
+    "删除截屏及其标注（可撤销）"
+  ],
+  "КЛИК ПО СНИМКУ": [
+    "CLICK THE SCREENSHOT",
+    "HAZ CLIC EN LA CAPTURA",
+    "点按截屏"
+  ],
+  "Кликните по снимку, чтобы поставить номерную точку, или протяните рамку/стрелку.": [
+    "Click the screenshot to place a numbered point, or drag to draw a rectangle or arrow.",
+    "Haz clic en la captura para colocar un punto numerado o arrastra para dibujar un rectángulo o una flecha.",
+    "点按截屏以添加编号标记点，或拖移以绘制矩形或箭头。"
+  ],
+  "Комментарий к пометке…": [
+    "Comment on the annotation…",
+    "Comentario sobre la anotación…",
+    "为标注添加注释…"
+  ],
+  "ЧТО НЕ ТАК": [
+    "WHAT’S WRONG",
+    "QUÉ OCURRE",
+    "问题描述"
+  ],
+  "Опишите проблему или идею…": [
+    "Describe the problem or idea…",
+    "Describe el problema o tu idea…",
+    "描述问题或想法…"
+  ],
+  "Прикрепить PNG или текстовый файл": [
+    "Attach a PNG or text file",
+    "Adjuntar un PNG o un archivo de texto",
+    "附加 PNG 或文本文件"
+  ],
+  "Системная диктовка macOS": [
+    "macOS Dictation",
+    "Dictado de macOS",
+    "macOS 听写"
+  ],
+  "Приоритет": [
+    "Priority",
+    "Prioridad",
+    "优先级"
+  ],
+  "Диагностика (macOS, архитектура)": [
+    "Diagnostics (macOS, architecture)",
+    "Diagnóstico (macOS, arquitectura)",
+    "诊断信息（macOS、架构）"
+  ],
+  "Без путей, буфера обмена, токенов и логов": [
+    "No paths, clipboard contents, tokens, or logs",
+    "Sin rutas, contenido del portapapeles, tokens ni registros",
+    "不含路径、剪贴板内容、令牌或日志"
+  ],
+  "Включить диагностику": [
+    "Include Diagnostics",
+    "Incluir diagnóstico",
+    "包含诊断信息"
+  ],
+  "Экспорт размеченного PNG…": [
+    "Export Annotated PNG…",
+    "Exportar PNG con anotaciones…",
+    "导出带标注的 PNG…"
+  ],
+  "диагностика": [
+    "diagnostics",
+    "diagnóstico",
+    "诊断信息"
+  ],
+  "без диагностики": [
+    "no diagnostics",
+    "sin diagnóstico",
+    "不含诊断信息"
+  ],
+  "Состав: ": [
+    "Contents: ",
+    "Contenido: ",
+    "内容： "
+  ],
+  "Черновик сохранён": [
+    "Draft saved",
+    "Borrador guardado",
+    "草稿已存储"
+  ],
+  "Сохранить черновик": [
+    "Save Draft",
+    "Guardar borrador",
+    "存储草稿"
+  ],
+  "Не удалось снять окно": [
+    "Couldn’t capture the window",
+    "No se pudo capturar la ventana",
+    "无法截取窗口"
+  ],
+  "Снимок добавлен": [
+    "Screenshot added",
+    "Captura añadida",
+    "已添加截屏"
+  ],
+  "Выбери обычный файл в пределах 8 МиБ": [
+    "Choose a regular file of up to 8 MiB",
+    "Elige un archivo normal de hasta 8 MiB",
+    "请选择不超过 8 MiB 的普通文件"
+  ],
+  "Размер файла изменился при чтении": [
+    "File size changed while reading",
+    "El tamaño del archivo cambió durante la lectura",
+    "读取期间文件大小发生变化"
+  ],
+  "Не удалось декодировать исходный снимок": [
+    "Couldn’t decode the original screenshot",
+    "No se pudo decodificar la captura original",
+    "无法解码原始截屏"
+  ],
+  "Не удалось декодировать исходный снимок для экспорта": [
+    "Couldn’t decode the original screenshot for export",
+    "No se pudo decodificar la captura original para exportarla",
+    "无法解码要导出的原始截屏"
+  ],
+  "Не удалось создать растровый контекст": [
+    "Couldn’t create a bitmap context",
+    "No se pudo crear un contexto de mapa de bits",
+    "无法创建位图上下文"
+  ],
+  "Не удалось получить итоговое изображение": [
+    "Couldn’t retrieve the final image",
+    "No se pudo obtener la imagen final",
+    "无法获取最终图像"
+  ],
+  "Не удалось закодировать PNG": [
+    "Couldn’t encode the PNG",
+    "No se pudo codificar el PNG",
+    "无法编码 PNG"
+  ],
+  "Недостаточно места на диске (ENOSPC)": [
+    "Not enough disk space (ENOSPC)",
+    "No hay suficiente espacio en disco (ENOSPC)",
+    "磁盘空间不足 (ENOSPC)"
+  ],
+  "БД закрыта": [
+    "Database closed",
+    "Base de datos cerrada",
+    "数据库已关闭"
+  ],
+  "Локальный имитатор Hub выключен": [
+    "Local Hub simulator disabled",
+    "Simulador local de Hub desactivado",
+    "本地 Hub 模拟器已停用"
+  ],
+  "Локальный имитатор Hub недоступен (офлайн)": [
+    "Local Hub simulator unavailable (offline)",
+    "Simulador local de Hub no disponible (sin conexión)",
+    "本地 Hub 模拟器不可用（离线）"
+  ],
+  "Idempotency-Key должен совпадать с reportId": [
+    "Idempotency-Key must match reportId",
+    "Idempotency-Key debe coincidir con reportId",
+    "Idempotency-Key 必须与 reportId 一致"
+  ],
+  "reportId в пути не совпадает с манифестом": [
+    "The reportId in the path doesn’t match the manifest",
+    "El reportId de la ruta no coincide con el manifiesto",
+    "路径中的 reportId 与清单不符"
+  ],
+  "Другой пакет с тем же reportId/Idempotency-Key": [
+    "Another package has the same reportId/Idempotency-Key",
+    "Otro paquete tiene el mismo reportId/Idempotency-Key",
+    "另一个包使用了相同的 reportId/Idempotency-Key"
+  ],
+  "Недействительный курсор": [
+    "Invalid cursor",
+    "Cursor no válido",
+    "游标无效"
+  ],
+  "Требуется UUID намерения": [
+    "Intent UUID required",
+    "Se necesita el UUID de la intención",
+    "需要意图 UUID"
+  ],
+  "Изменённое тело действия с тем же Idempotency-Key": [
+    "Action body changed with the same Idempotency-Key",
+    "El cuerpo de la acción cambió con la misma Idempotency-Key",
+    "相同 Idempotency-Key 对应的操作正文已更改"
+  ],
+  "Состояние изменилось": [
+    "State changed",
+    "El estado ha cambiado",
+    "状态已更改"
+  ],
+  "Действие недоступно": [
+    "Action unavailable",
+    "Acción no disponible",
+    "操作不可用"
+  ],
+  "Принять репорт может только владелец": [
+    "Only the owner can accept a report",
+    "Solo el propietario puede aceptar un informe",
+    "仅所有者可以接受报告"
+  ],
+  "Не указан приоритет": [
+    "Priority not specified",
+    "No se ha indicado la prioridad",
+    "未指定优先级"
+  ],
+  "Очередь выключена": [
+    "Queue disabled",
+    "Cola desactivada",
+    "队列已停用"
+  ],
+  "БД имитатора закрыта": [
+    "Simulator database closed",
+    "Base de datos del simulador cerrada",
+    "模拟器数据库已关闭"
+  ],
+  "Главная": [
+    "Home",
+    "Inicio",
+    "首页"
+  ],
+  "Магазин": [
+    "Store",
+    "Tienda",
+    "商店"
+  ],
+  "Оболочка": [
+    "App Shell",
+    "Interfaz principal",
+    "应用外壳"
+  ],
+  "Общие элементы": [
+    "Shared Components",
+    "Componentes comunes",
+    "通用组件"
+  ],
+  "Снимок 1": [
+    "Screenshot 1",
+    "Captura 1",
+    "截屏 1"
+  ],
+  "Направление переключено на «Репорты» (без повторного открытия редактора)": [
+    "Destination changed to Reports without reopening the editor",
+    "Destino cambiado a Informes sin volver a abrir el editor",
+    "接收方已切换到“报告”，无需重新打开编辑器"
+  ],
+  "Не удалось прочитать размеры изображения": [
+    "Couldn’t read image dimensions",
+    "No se pudieron leer las dimensiones de la imagen",
+    "无法读取图像尺寸"
+  ],
+  "Неподдерживаемый формат изображения": [
+    "Unsupported image format",
+    "Formato de imagen no compatible",
+    "不支持的图像格式"
+  ],
+  "Снимок не найден для экспорта": [
+    "Screenshot to export not found",
+    "No se encontró la captura que se iba a exportar",
+    "找不到要导出的截屏"
+  ],
+  "Отправка уже выполняется": [
+    "Already sending",
+    "Envío en curso",
+    "正在发送"
+  ],
+  "Локальная запись доставки недоступна": [
+    "Local delivery record unavailable",
+    "Registro de entrega local no disponible",
+    "本地递送记录不可用"
+  ],
+  "Не удалось сохранить черновик": [
+    "Couldn’t save the draft",
+    "No se pudo guardar el borrador",
+    "无法存储草稿"
+  ],
+  "Добавь описание, снимок или вложение": [
+    "Add a description, screenshot, or attachment",
+    "Añade una descripción, una captura o un archivo adjunto",
+    "请添加描述、截屏或附件"
+  ],
+  "В пакет помещается до 8 файлов вместе с размеченными копиями": [
+    "A package can contain up to 8 files, including annotated copies",
+    "El paquete admite hasta 8 archivos, incluidas las copias con anotaciones",
+    "每个包最多可包含 8 个文件，包括带标注的副本"
+  ],
+  "Квитанция 201 не совпала с пакетом": [
+    "The 201 receipt didn’t match the package",
+    "El acuse de recibo 201 no coincide con el paquete",
+    "201 回执与包不符"
+  ],
+  "Проекция репорта не совпала с пакетом": [
+    "Report projection didn’t match the package",
+    "La proyección del informe no coincide con el paquete",
+    "报告投影与包不符"
+  ],
+  "Ответ потерян — сохранён на Mac, ждёт повторной сверки": [
+    "Response lost — saved on Mac, awaiting another check",
+    "Respuesta perdida. Guardado en el Mac, pendiente de otra comprobación",
+    "响应丢失，已存储在 Mac 上，等待再次核对"
+  ],
+  "Курсор истории не продвинулся": [
+    "History cursor didn’t advance",
+    "El cursor del historial no avanzó",
+    "历史记录游标未前移"
+  ],
+  "Принято локальным имитатором": [
+    "Accepted by the local simulator",
+    "Aceptado por el simulador local",
+    "本地模拟器已接受"
+  ],
+  "Тестовая доставка · локальный имитатор": [
+    "Test delivery · Local simulator",
+    "Entrega de prueba · Simulador local",
+    "测试递送 · 本地模拟器"
+  ],
+  "Новый репорт": [
+    "New Report",
+    "Nuevo informe",
+    "新建报告"
+  ],
+  "Приёмка · только неподтверждённые репорты": [
+    "Review · Unconfirmed reports only",
+    "Revisión · Solo informes sin confirmar",
+    "审核 · 仅限未确认的报告"
+  ],
+  "Черновики": [
+    "Drafts",
+    "Borradores",
+    "草稿"
+  ],
+  "Приёмка": [
+    "Review",
+    "Revisión",
+    "审核"
+  ],
+  "История и исходящие записи": [
+    "History and Outbox",
+    "Historial y bandeja de salida",
+    "历史记录和发件箱"
+  ],
+  "Пока нет отправленных репортов": [
+    "No reports sent yet",
+    "Aún no se han enviado informes",
+    "尚未发送报告"
+  ],
+  "Нажмите «Репорт» или ⌃↩ / ⌘↩ на любом экране, чтобы сделать снимок и разметить проблему.": [
+    "Click Report or press ⌃↩ / ⌘↩ on any screen to take a screenshot and mark the issue.",
+    "Haz clic en «Informe» o pulsa ⌃↩ / ⌘↩ en cualquier pantalla para hacer una captura y marcar el problema.",
+    "在任意屏幕上点按“报告”或按 ⌃↩ / ⌘↩ 即可截屏并标注问题。"
+  ],
+  "Имитатор": [
+    "Simulator",
+    "Simulador",
+    "模拟器"
+  ],
+  "Принять": [
+    "Accept",
+    "Aceptar",
+    "接受"
+  ],
+  "Копировать ссылку": [
+    "Copy Link",
+    "Copiar enlace",
+    "拷贝链接"
+  ],
+  "Тестовая запись. В Hub Desk её нет": [
+    "Test record. It’s not in Hub Desk.",
+    "Registro de prueba. No figura en Hub Desk.",
+    "测试记录。Hub Desk 中没有此记录。"
+  ],
+  "Детали": [
+    "Details",
+    "Detalles",
+    "详细信息"
+  ],
+  "Доработка": [
+    "Follow-up",
+    "Seguimiento",
+    "跟进"
+  ],
+  "Создать новый репорт-доработку со ссылкой parentReportId": [
+    "Create a follow-up report with a parentReportId reference",
+    "Crear un informe de seguimiento con una referencia parentReportId",
+    "新建包含 parentReportId 引用的跟进报告"
+  ],
+  "Только локально, без сетевой отправки и изменений Hub Desk": [
+    "Local only. No network transmission or changes to Hub Desk.",
+    "Solo en local. No se envían datos por la red ni se modifica Hub Desk.",
+    "仅在本地处理，不通过网络发送，也不会更改 Hub Desk"
+  ],
+  "Автор не подтверждён · только на этом Mac": [
+    "Author unverified · Only on this Mac",
+    "Autor sin verificar · Solo en este Mac",
+    "作者未经验证 · 仅限此 Mac"
+  ],
+  "bots.toml не найден": [
+    "bots.toml not found",
+    "No se encontró bots.toml",
+    "找不到 bots.toml"
+  ],
+  "bots.toml небезопасен": [
+    "bots.toml is insecure",
+    "bots.toml no es seguro",
+    "bots.toml 不安全"
+  ],
+  "bots.toml не читается": [
+    "Can’t read bots.toml",
+    "No se puede leer bots.toml",
+    "无法读取 bots.toml"
+  ],
+  "в bots.toml нет ботов": [
+    "No bots in bots.toml",
+    "No hay bots en bots.toml",
+    "bots.toml 中没有机器人"
+  ],
+  "работают": [
+    "running",
+    "en ejecución",
+    "运行中"
+  ],
+  "Новости": [
+    "News",
+    "Noticias",
+    "新闻"
+  ],
+  "Что это за бот": [
+    "About This Bot",
+    "Acerca de este bot",
+    "关于此机器人"
+  ],
+  "Ищу…": [
+    "Searching…",
+    "Buscando…",
+    "正在搜索…"
+  ],
+  "Найти ботов": [
+    "Find Bots",
+    "Buscar bots",
+    "查找机器人"
+  ],
+  "Смотрит LaunchAgents, процессы и папки проектов: токены не читает, в сеть не ходит. На папки в «Документах» macOS может спросить доступ.": [
+    "Checks LaunchAgents, processes, and project folders without reading tokens or accessing the network. macOS may ask for access to folders in Documents.",
+    "Revisa LaunchAgents, procesos y carpetas de proyectos sin leer tokens ni acceder a la red. macOS puede solicitar acceso a las carpetas de Documentos.",
+    "检查 LaunchAgents、进程和项目文件夹，不读取令牌，也不访问网络。macOS 可能会请求访问“文稿”中的文件夹。"
+  ],
+  "Найденные боты": [
+    "Bots Found",
+    "Bots encontrados",
+    "找到的机器人"
+  ],
+  "ищу…": [
+    "searching…",
+    "buscando…",
+    "正在搜索…"
+  ],
+  "Смотрю LaunchAgents и процессы…": [
+    "Checking LaunchAgents and processes…",
+    "Revisando LaunchAgents y procesos…",
+    "正在检查 LaunchAgents 和进程…"
+  ],
+  "Ничего не нашлось. Новых ботов нет, или проекты лежат там, куда поиск не заглядывает (только LaunchAgents и процессы вашего пользователя).": [
+    "Nothing found. There may be no new bots, or the projects may be outside the search scope. Only your account’s LaunchAgents and processes are checked.",
+    "No se encontró nada. Puede que no haya bots nuevos o que los proyectos estén fuera del alcance de la búsqueda. Solo se revisan los LaunchAgents y procesos de tu cuenta.",
+    "未找到结果。可能没有新机器人，或项目不在搜索范围内。仅检查你账户的 LaunchAgents 和进程。"
+  ],
+  "Возможно, это боты": [
+    "Possible Bots",
+    "Posibles bots",
+    "可能是机器人"
+  ],
+  "Как добавить бота": [
+    "How to Add a Bot",
+    "Cómo añadir un bot",
+    "如何添加机器人"
+  ],
+  "Файл: ~/Library/Application Support/Utilitumus/bots.toml. Команды запускаются как есть, без shell; кнопка появляется только у тех, что описаны. Токены в файл не пиши: «requires_env» проверяет лишь, что переменная задана.": [
+    "File: ~/Library/Application Support/Utilitumus/bots.toml. Commands run as written, without a shell. Only configured commands get buttons. Don’t put tokens in this file. “requires_env” only checks whether a variable is set.",
+    "Archivo: ~/Library/Application Support/Utilitumus/bots.toml. Los comandos se ejecutan tal cual, sin shell. Solo aparecen botones para los comandos configurados. No incluyas tokens en el archivo. «requires_env» solo comprueba si la variable está definida.",
+    "文件：~/Library/Application Support/Utilitumus/bots.toml。命令按原样执行，不使用 shell。仅显示已配置命令的按钮。请勿在文件中写入令牌。“requires_env”仅检查变量是否已设置。"
+  ],
+  "Файл найден, но не разобрался. Проверь кавычки и скобки: каждый бот начинается с [[bot]].": [
+    "File found but couldn’t be parsed. Check the quotes and brackets. Each bot starts with [[bot]].",
+    "Se encontró el archivo, pero no se pudo analizar. Comprueba las comillas y los corchetes. Cada bot empieza por [[bot]].",
+    "已找到文件，但无法解析。请检查引号和方括号。每个机器人条目都以 [[bot]] 开头。"
+  ],
+  "В файле нет ни одного бота с id, name и project.": [
+    "No bot in the file has all three fields: id, name, and project.",
+    "Ningún bot del archivo tiene los tres campos id, name y project.",
+    "文件中没有同时包含 id、name 和 project 的机器人。"
+  ],
+  "Ботов пока нет. Опиши их в файле, и они появятся здесь: статус, память, кнопки включить и выключить.": [
+    "No bots yet. Add them to the file to see their status, memory usage, and start and stop buttons here.",
+    "Aún no hay bots. Añádelos al archivo para ver aquí su estado, consumo de memoria y botones de inicio y parada.",
+    "还没有机器人。将它们添加到文件后，即可在此查看状态、内存用量以及启动和停止按钮。"
+  ],
+  "память": [
+    "memory",
+    "memoria",
+    "内存"
+  ],
+  "аптайм": [
+    "uptime",
+    "tiempo de actividad",
+    "运行时间"
+  ],
+  "< 1 мин": [
+    "< 1 min",
+    "< 1 min",
+    "< 1 分钟"
+  ],
+  "порт": [
+    "port",
+    "puerto",
+    "端口"
+  ],
+  "Без launchd: бот только наблюдается, включить и выключить отсюда нельзя": [
+    "Without launchd, you can monitor the bot but can’t start or stop it here",
+    "Sin launchd, solo puedes supervisar el bot. No puedes iniciarlo ni detenerlo desde aquí.",
+    "未使用 launchd，只能监控机器人，无法在此启动或停止它"
+  ],
+  "Без названия": [
+    "Untitled",
+    "Sin título",
+    "未命名"
+  ],
+  "Поиск": [
+    "Search",
+    "Buscar",
+    "搜索"
+  ],
+  "Буфер обмена": [
+    "Clipboard",
+    "Portapapeles",
+    "剪贴板"
+  ],
+  "Переименовать": [
+    "Rename",
+    "Renombrar",
+    "重命名"
+  ],
+  "Сменить цвет": [
+    "Change Color",
+    "Cambiar color",
+    "更改颜色"
+  ],
+  "Скрывать содержимое": [
+    "Hide Contents",
+    "Ocultar contenido",
+    "隐藏内容"
+  ],
+  "Настройки Буфера…": [
+    "Clipboard Settings…",
+    "Ajustes del portapapeles…",
+    "剪贴板设置…"
+  ],
+  "Поверх окон (оверлей)": [
+    "Above Windows (Overlay)",
+    "Sobre las ventanas (superposición)",
+    "浮于窗口上方（叠层）"
+  ],
+  "Появление": [
+    "Appearance",
+    "Aparición",
+    "出现"
+  ],
+  "Закрытие": [
+    "Dismissal",
+    "Cierre",
+    "关闭"
+  ],
+  "Подсказки и настройки": [
+    "Tips and Settings",
+    "Consejos y ajustes",
+    "提示和设置"
+  ],
+  "Ничего не нашлось": [
+    "No results found",
+    "No se encontraron resultados",
+    "未找到结果"
+  ],
+  "История пуста. Скопируй что-нибудь": [
+    "History is empty. Copy something to get started.",
+    "El historial está vacío. Copia algo para empezar.",
+    "历史记录为空。请先拷贝一些内容。"
+  ],
+  "включено": [
+    "on",
+    "activado",
+    "已开启"
+  ],
+  "выключено": [
+    "off",
+    "desactivado",
+    "已关闭"
+  ],
+  "запись": [
+    "entry",
+    "entrada",
+    "条记录"
+  ],
+  "записи": [
+    "entries",
+    "entradas",
+    "条记录"
+  ],
+  "записей": [
+    "entries",
+    "entradas",
+    "条记录"
+  ],
+  "Удалятся навсегда, и из категорий тоже.": [
+    "They’ll be permanently deleted, including from categories.",
+    "Se eliminarán definitivamente, también de las categorías.",
+    "将永久删除这些记录，包括分类中的记录。"
+  ],
+  "Вручную": [
+    "Manually",
+    "Manualmente",
+    "手动"
+  ],
+  "Начать разряд": [
+    "Start Discharging",
+    "Iniciar descarga",
+    "开始放电"
+  ],
+  "Оставь адаптер подключённым. После разряда зарядкой снова будет управлять macOS.": [
+    "Keep the power adapter connected. After discharge, macOS will manage charging again.",
+    "Deja el adaptador conectado. Al finalizar la descarga, macOS volverá a gestionar la carga.",
+    "请保持电源适配器连接。放电结束后，macOS 将重新接管充电。"
+  ],
+  "Калибровка батареи": [
+    "Battery Calibration",
+    "Calibración de la batería",
+    "电池校准"
+  ],
+  "Автоматический разряд недоступен": [
+    "Automatic discharge unavailable",
+    "Descarga automática no disponible",
+    "自动放电不可用"
+  ],
+  "Разряд при подключённом адаптере": [
+    "Discharge with Power Adapter Connected",
+    "Descarga con el adaptador conectado",
+    "连接电源适配器时放电"
+  ],
+  "Начать": [
+    "Start",
+    "Iniciar",
+    "开始"
+  ],
+  "В этой версии нет управления разрядом Mac при подключённом адаптере.": [
+    "This version can’t control discharging while the Mac is connected to a power adapter.",
+    "Esta versión no permite controlar la descarga del Mac con el adaptador conectado.",
+    "此版本无法在 Mac 连接电源适配器时控制放电。"
+  ],
+  "Разряд выключен. Жду подтверждения зарядки.": [
+    "Discharging is off. Waiting for charging to be confirmed.",
+    "Descarga desactivada. Esperando la confirmación de carga.",
+    "放电已关闭。正在等待确认充电状态。"
+  ],
+  "После разряда зарядка возобновилась.": [
+    "Charging resumed after discharge.",
+    "La carga se reanudó tras la descarga.",
+    "放电结束后已恢复充电。"
+  ],
+  "Цикл остановлен. Управление зарядкой возвращено системе.": [
+    "Cycle stopped. The system is managing charging again.",
+    "Ciclo detenido. El sistema vuelve a gestionar la carga.",
+    "周期已停止。系统已重新接管充电。"
+  ],
+  "Не удалось отключить разряд. Проверь питание Mac.": [
+    "Couldn’t stop discharging. Check your Mac’s power supply.",
+    "No se pudo detener la descarga. Comprueba la alimentación del Mac.",
+    "无法停止放电。请检查 Mac 的电源。"
+  ],
+  "Разряд выключен. Возобновление зарядки не подтверждено.": [
+    "Discharging is off. Charging hasn’t been confirmed to have resumed.",
+    "Descarga desactivada. No se ha confirmado que se haya reanudado la carga.",
+    "放电已关闭。尚未确认是否已恢复充电。"
+  ],
+  "Сверху и снизу — шестые доли вместо заданных зон": [
+    "Use sixths at the top and bottom instead of custom zones",
+    "Usar sextos arriba y abajo en lugar de las zonas configuradas",
+    "顶部和底部使用六分之一区域，替代自定区域"
+  ],
+  "Плавно перемещать рамку": [
+    "Animate the Outline",
+    "Animar el contorno",
+    "平滑移动边框"
+  ],
+  "Тактильный отклик при привязке": [
+    "Haptic Feedback When Snapping",
+    "Respuesta háptica al ajustar",
+    "吸附时提供触感反馈"
+  ],
+  "Повтор команды": [
+    "Repeat Command",
+    "Repetir comando",
+    "重复命令"
+  ],
+  "Для половин экрана и сдвига к краю": [
+    "For half-screen layouts and moving to an edge",
+    "Para mitades de pantalla y desplazamientos al borde",
+    "适用于半屏布局和移至边缘"
+  ],
+  "При повторе": [
+    "On Repeat",
+    "Al repetir",
+    "重复时"
+  ],
+  "Сохранять размер на другом мониторе": [
+    "Keep Size on Another Display",
+    "Conservar el tamaño en otra pantalla",
+    "移至其他显示器时保持大小"
+  ],
+  "Место для Stage Manager": [
+    "Space for Stage Manager",
+    "Espacio para el Organizador Visual",
+    "为台前调度预留空间"
+  ],
+  "Оставить место справа": [
+    "Leave Space on the Right",
+    "Dejar espacio a la derecha",
+    "右侧预留空间"
+  ],
+  "Приостановить закрепление": [
+    "Pause Snapping",
+    "Pausar el ajuste",
+    "暂停吸附"
+  ],
+  "Ничего": [
+    "Nothing",
+    "Nada",
+    "不执行任何操作"
+  ],
+  "Менять долю окна": [
+    "Cycle Window Sizes",
+    "Alternar tamaños de ventana",
+    "切换窗口比例"
+  ],
+  "На соседний монитор": [
+    "Move to Adjacent Display",
+    "Mover a la pantalla contigua",
+    "移至相邻显示器"
+  ],
+  "На соседний или менять долю": [
+    "Move to Adjacent Display or Cycle Sizes",
+    "Mover a la pantalla contigua o alternar tamaños",
+    "移至相邻显示器或切换窗口比例"
+  ],
+  "По кругу между мониторами": [
+    "Cycle Through Displays",
+    "Recorrer las pantallas en bucle",
+    "循环切换显示器"
+  ],
+  "Скачать Utilitumus — все утилиты в одном окне": [
+    "Download Utilitumus — All Your Utilities in One Window",
+    "Descargar Utilitumus — Todas las utilidades en una ventana",
+    "下载 Utilitumus — 在一个窗口中使用所有实用工具"
+  ],
+  "Завершить «%@»": [
+    "Quit “%@”",
+    "Salir de «%@»",
+    "退出“%@”"
+  ]
+}

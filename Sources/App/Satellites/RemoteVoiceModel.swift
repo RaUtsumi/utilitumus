@@ -86,7 +86,7 @@ final class RemoteVoiceModel: RemoteModuleModel<VoiceState, VoiceAction>, VoiceS
         if state.recording { return DashState(text: "идёт запись…") }
         let model = state.selected.title.components(separatedBy: " — ")[0]
         if self.status(state.selected) != .installed {
-            return DashState(text: "\(hotKeyLabel) · модель не скачана", attention: true)
+            return DashState(text: localizedFormat("%@ · модель не скачана", "\(hotKeyLabel)"), attention: true)
         }
         return DashState(text: "\(hotKeyLabel) · \(model)")
     }

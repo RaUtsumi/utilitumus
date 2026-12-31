@@ -278,10 +278,10 @@ struct ReportEditorView: View {
             Image(systemName: "camera.viewfinder")
                 .font(.system(size: 36))
                 .foregroundStyle(.white.opacity(0.35))
-            Text("Снимок не получен")
+            Text(localizedUI("Снимок не получен"))
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.9))
-            Text("Можно повторить захват окна или импортировать PNG/JPEG.")
+            Text(localizedUI("Можно повторить захват окна или импортировать PNG/JPEG."))
                 .font(.system(size: 12.5))
                 .foregroundStyle(.white.opacity(0.55))
                 .multilineTextAlignment(.center)
@@ -345,7 +345,7 @@ struct ReportEditorView: View {
             HStack(spacing: 5) {
                 Image(systemName: tool.icon)
                     .font(.system(size: 12, weight: .semibold))
-                Text(tool.title)
+                Text(localizedUI(tool.title))
                     .font(.system(size: 12, weight: .medium))
             }
             .foregroundStyle(selected ? .white : .white.opacity(0.75))
@@ -413,7 +413,7 @@ struct ReportEditorView: View {
                 Rectangle()
                     .fill(Color(red: 0.08, green: 0.08, blue: 0.10))
                     .overlay(Rectangle().stroke(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-                    .overlay(Text("Скрыто").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.55)))
+                    .overlay(Text(localizedUI("Скрыто")).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.55)))
                     .frame(width: r.width, height: r.height)
                     .position(x: r.midX, y: r.midY)
             }
@@ -790,7 +790,7 @@ struct ReportEditorView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Репорт")
+                    Text(localizedUI("Репорт"))
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.white)
                     Text(draft.route.isEmpty ? draft.sourceTargetId : draft.route)
@@ -809,23 +809,23 @@ struct ReportEditorView: View {
                 }
                 .buttonStyle(.plain)
                 .focusable(false)
-                .help("Закрыть (черновик сохранится)")
+                .help(localizedUI("Закрыть (черновик сохранится)"))
             }
 
             HStack(spacing: 6) {
                 DSChip("Тестовая доставка · локально", color: .orange, icon: "hammer.fill")
                 if let parent = draft.parentReportId {
-                    DSChip("Доработка · \(parent.prefix(6))", color: .blue)
+                    DSChip(localizedFormat("Доработка · %@", "\(parent.prefix(6))"), color: .blue)
                 }
                 Spacer()
-                Button("О редакторе") {
+                Button(localizedUI("О редакторе")) {
                     service.switchToReportAboutEditor(draft: &draft)
                     localMessage = "Получатель: Репорты"
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.white.opacity(0.55))
-                .help("Сообщить об ошибке самого редактора (без рекурсивного открытия)")
+                .help(localizedUI("Сообщить об ошибке самого редактора (без рекурсивного открытия)"))
             }
         }
         .padding(.horizontal, 16)
@@ -834,14 +834,14 @@ struct ReportEditorView: View {
 
     private var destinationSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("КУДА")
+            Text(localizedUI("КУДА"))
                 .font(.system(size: 10.5, weight: .semibold))
                 .tracking(0.8)
                 .foregroundStyle(.white.opacity(0.45))
 
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(activeTarget.title)
+                    Text(localizedUI(activeTarget.title))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
                     Text(activeTarget.targetId)
@@ -866,7 +866,7 @@ struct ReportEditorView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 11.5))
-                        Text("Другое…")
+                        Text(localizedUI("Другое…"))
                             .font(.system(size: 12.5, weight: .medium))
                     }
                     .foregroundStyle(.white.opacity(0.8))
@@ -892,7 +892,7 @@ struct ReportEditorView: View {
 
     private var destinationPickerPopover: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("Поиск направления…", text: $destinationQuery)
+            TextField(localizedUI("Поиск направления…"), text: $destinationQuery)
                 .textFieldStyle(.roundedBorder)
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
@@ -907,7 +907,7 @@ struct ReportEditorView: View {
                                     .frame(width: 18)
                                     .foregroundStyle(.white.opacity(0.75))
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(item.title).font(.system(size: 12.5, weight: .medium))
+                                    Text(localizedUI(item.title)).font(.system(size: 12.5, weight: .medium))
                                     Text(item.targetId).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
                                 }
                                 Spacer()
@@ -932,18 +932,18 @@ struct ReportEditorView: View {
     private var screenshotsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("СНИМКИ · \(draft.screenshots.count)")
+                Text(localizedFormat("СНИМКИ · %@", "\(draft.screenshots.count)"))
                     .font(.system(size: 10.5, weight: .semibold))
                     .tracking(0.8)
                     .foregroundStyle(.white.opacity(0.45))
                 Spacer()
-                Button("добавить") { importImageFile() }
+                Button(localizedUI("добавить")) { importImageFile() }
                     .buttonStyle(.plain)
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(accentBlue)
                 if !draft.screenshots.isEmpty {
                     Text("·").foregroundStyle(.white.opacity(0.25))
-                    Button("начать заново") { resetAnnotationsAndShots() }
+                    Button(localizedUI("начать заново")) { resetAnnotationsAndShots() }
                         .buttonStyle(.plain)
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(.white.opacity(0.55))
@@ -997,7 +997,7 @@ struct ReportEditorView: View {
                             }
                             .buttonStyle(.plain)
                             .offset(x: 4, y: -4)
-                            .help("Удалить снимок вместе с пометками (можно отменить)")
+                            .help(localizedUI("Удалить снимок вместе с пометками (можно отменить)"))
                         }
                         .padding(.top, 4)
                         .padding(.trailing, 4)
@@ -1010,19 +1010,19 @@ struct ReportEditorView: View {
     private var annotationsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("ПОМЕТКИ · \(draft.annotations.count)")
+                Text(localizedFormat("ПОМЕТКИ · %@", "\(draft.annotations.count)"))
                     .font(.system(size: 10.5, weight: .semibold))
                     .tracking(0.8)
                     .foregroundStyle(.white.opacity(0.45))
                 Spacer()
-                Text("КЛИК ПО СНИМКУ")
+                Text(localizedUI("КЛИК ПО СНИМКУ"))
                     .font(.system(size: 10, weight: .semibold))
                     .tracking(0.6)
                     .foregroundStyle(.white.opacity(0.35))
             }
 
             if draft.annotations.isEmpty {
-                Text("Кликните по снимку, чтобы поставить номерную точку, или протяните рамку/стрелку.")
+                Text(localizedUI("Кликните по снимку, чтобы поставить номерную точку, или протяните рамку/стрелку."))
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.45))
                     .padding(10)
@@ -1106,7 +1106,7 @@ struct ReportEditorView: View {
 
     private var descriptionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("ЧТО НЕ ТАК")
+            Text(localizedUI("ЧТО НЕ ТАК"))
                 .font(.system(size: 10.5, weight: .semibold))
                 .tracking(0.8)
                 .foregroundStyle(.white.opacity(0.45))
@@ -1129,7 +1129,7 @@ struct ReportEditorView: View {
                     }
                     .buttonStyle(.plain)
                     .focusable(false)
-                    .help("Прикрепить PNG или текстовый файл")
+                    .help(localizedUI("Прикрепить PNG или текстовый файл"))
 
                     Spacer()
 
@@ -1142,7 +1142,7 @@ struct ReportEditorView: View {
                     }
                     .buttonStyle(.plain)
                     .focusable(false)
-                    .help("Системная диктовка macOS")
+                    .help(localizedUI("Системная диктовка macOS"))
                 }
             }
             .padding(10)
@@ -1187,7 +1187,7 @@ struct ReportEditorView: View {
         DisclosureGroup(isExpanded: $showPackageDetails) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Приоритет").font(.system(size: 12)).foregroundStyle(.white.opacity(0.75))
+                    Text(localizedUI("Приоритет")).font(.system(size: 12)).foregroundStyle(.white.opacity(0.75))
                     Spacer()
                     DSSegmented(ReportPriority.allCases, selection: $draft.priority) { $0.title }
                         .frame(width: 190)
@@ -1196,10 +1196,10 @@ struct ReportEditorView: View {
 
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Диагностика (macOS, архитектура)")
+                        Text(localizedUI("Диагностика (macOS, архитектура)"))
                             .font(.system(size: 12))
                             .foregroundStyle(.white.opacity(0.85))
-                        Text("Без путей, буфера обмена, токенов и логов")
+                        Text(localizedUI("Без путей, буфера обмена, токенов и логов"))
                             .font(.system(size: 10.5))
                             .foregroundStyle(.white.opacity(0.45))
                     }
@@ -1210,11 +1210,11 @@ struct ReportEditorView: View {
 
                 if !draft.redactions.isEmpty {
                     HStack {
-                        Text("Скрытых областей: \(draft.redactions.count) (необратимо в передаче)")
+                        Text(localizedFormat("Скрытых областей: %@ (необратимо в передаче)", "\(draft.redactions.count)"))
                             .font(.system(size: 11))
                             .foregroundStyle(.orange)
                         Spacer()
-                        Button("Сбросить") {
+                        Button(localizedUI("Сбросить")) {
                             pushUndoSnapshot()
                             draft.redactions.removeAll()
                             persistDraft()
@@ -1242,10 +1242,10 @@ struct ReportEditorView: View {
     }
 
     private var packageSummaryLabel: String {
-        var parts: [String] = ["Снимков: \(draft.screenshots.count)"]
-        if !draft.annotations.isEmpty { parts.append("пометок: \(draft.annotations.count)") }
-        if !draft.extraFiles.isEmpty { parts.append("файлов: \(draft.extraFiles.count)") }
-        if !draft.redactions.isEmpty { parts.append("скрыто: \(draft.redactions.count)") }
+        var parts: [String] = [localizedFormat("Снимков: %@", "\(draft.screenshots.count)")]
+        if !draft.annotations.isEmpty { parts.append(localizedFormat("пометок: %@", "\(draft.annotations.count)")) }
+        if !draft.extraFiles.isEmpty { parts.append(localizedFormat("файлов: %@", "\(draft.extraFiles.count)")) }
+        if !draft.redactions.isEmpty { parts.append(localizedFormat("скрыто: %@", "\(draft.redactions.count)")) }
         parts.append(draft.includeDiagnostics ? "диагностика" : "без диагностики")
         return "Состав: " + parts.joined(separator: " · ")
     }
@@ -1278,7 +1278,7 @@ struct ReportEditorView: View {
                     if service.isSubmitting {
                         ProgressView().controlSize(.small)
                     }
-                    Text("В \(activeTarget.title)")
+                    Text(localizedFormat("В %@", "\(activeTarget.title)"))
                         .font(.system(size: 13.5, weight: .semibold))
                     Text("⌘↩")
                         .font(.system(size: 12, weight: .medium))
@@ -1296,7 +1296,7 @@ struct ReportEditorView: View {
                 Button {
                     if persistDraft() { localMessage = "Черновик сохранён" }
                 } label: {
-                    Text("Сохранить черновик")
+                    Text(localizedUI("Сохранить черновик"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white.opacity(0.8))
                         .frame(maxWidth: .infinity)
@@ -1309,7 +1309,7 @@ struct ReportEditorView: View {
                     persistDraft()
                     service.openHistory(targetId: draft.targetId)
                 } label: {
-                    Text("История (\(service.totalHistoryCount))")
+                    Text(localizedFormat("История (%@)", "\(service.totalHistoryCount)"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white.opacity(0.8))
                         .frame(maxWidth: .infinity)
@@ -1441,7 +1441,7 @@ struct ReportEditorView: View {
             pushUndoSnapshot()
             let shot = try service.addScreenshot(to: &draft, imageData: data, displayName: url.lastPathComponent, backingScale: 1.0)
             selectedScreenshotId = shot.id
-            localMessage = "Добавлен снимок: \(url.lastPathComponent)"
+            localMessage = localizedFormat("Добавлен снимок: %@", "\(url.lastPathComponent)")
         } catch {
             localMessage = error.localizedDescription
         }
@@ -1456,7 +1456,7 @@ struct ReportEditorView: View {
             let data = try readImport(url)
             pushUndoSnapshot()
             _ = try service.addAttachmentFile(to: &draft, data: data, proposedName: url.lastPathComponent)
-            localMessage = "Прикреплён файл: \(url.lastPathComponent)"
+            localMessage = localizedFormat("Прикреплён файл: %@", "\(url.lastPathComponent)")
         } catch {
             localMessage = error.localizedDescription
         }
@@ -1484,7 +1484,7 @@ struct ReportEditorView: View {
         do {
             let png = try service.exportAnnotatedPNG(for: draft, screenshotId: shot.id)
             try png.write(to: url, options: .atomic)
-            localMessage = "PNG сохранён: \(url.lastPathComponent)"
+            localMessage = localizedFormat("PNG сохранён: %@", "\(url.lastPathComponent)")
         } catch {
             localMessage = error.localizedDescription
         }

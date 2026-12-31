@@ -3,6 +3,36 @@ import Security
 
 /// Как утилите работать сейчас. Арбитр передачи — центр: см. «Переезд модуля» в дизайне.
 enum SatelliteRole {
+    /// Способ запуска не меняется до выхода. Роль модуля пересматривается при смене центра.
+    enum Launch {
+        case service, standalone, forward
+
+        static func resolve(launchedByLaunchd: Bool, hasAgent: @autoclosure () -> Bool) -> Self {
+            if launchedByLaunchd { return .service }
+            return hasAgent() ? .forward : .standalone
+        }
+
+        static func current(label: String) -> Self {
+            #if KIT_DEV_ALONE
+            return .standalone
+            #else
+            let service = ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == label
+            #if KIT_TEST_DEFAULTS
+            // Стенды связи запускают клиента ещё до bootstrap и не видят реальные LaunchAgents.
+            return resolve(launchedByLaunchd: service, hasAgent: true)
+            #else
+            return resolve(launchedByLaunchd: service, hasAgent: agentInstalled(label: label))
+            #endif
+            #endif
+        }
+
+        static func agentInstalled(label: String) -> Bool {
+            let plist = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/LaunchAgents/\(label).plist")
+            return FileManager.default.fileExists(atPath: plist.path)
+        }
+    }
+
     enum Mode: Equatable {
         case active
         case passive(reason: String)
@@ -13,8 +43,8 @@ enum SatelliteRole {
     private static let arbiterVersion = "0.6.0"
     private static let outdatedHubReason = "Модуль уже работает в Utilitumus — обновите центр"
 
-    static func decide(launchedByLaunchd: Bool, hubRunning: Bool, hubVersion: String?, hubModuleOn: Bool, handedOver: Bool) -> Mode {
-        guard launchedByLaunchd else { return .forwardAndExit }
+    static func decide(launch: Launch, hubRunning: Bool, hubVersion: String?, hubModuleOn: Bool, handedOver: Bool) -> Mode {
+        guard launch != .forward else { return .forwardAndExit }
         guard hubRunning, hubModuleOn else { return .active }
         guard isArbiter(hubVersion) else { return .passive(reason: outdatedHubReason) }
         return handedOver ? .active : .passive(reason: "Ждём передачу от центра")

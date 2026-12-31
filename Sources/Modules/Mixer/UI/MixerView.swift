@@ -82,7 +82,7 @@ private struct MixerRow: View, Equatable {
             VStack(alignment: .leading, spacing: 2) {
                 Text(app.name).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95)).lineLimit(1)
                 if app.muted {
-                    Text("без звука").font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
+                    Text(localizedUI("без звука")).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
                 }
             }
             .frame(width: 150, alignment: .leading)
@@ -213,9 +213,9 @@ private struct EqualizerPanel: View {
                     onApplySavedPreset()
                 } label: {
                     if setting.preset == MixerEq.savedPresetID {
-                        Label("Сохранённый", systemImage: "checkmark")
+                        Label(localizedUI("Сохранённый"), systemImage: "checkmark")
                     } else {
-                        Text("Сохранённый")
+                        Text(localizedUI("Сохранённый"))
                     }
                 }
                 Divider()
@@ -313,7 +313,7 @@ private struct EqualizerPanel: View {
                 .foregroundStyle(.white.opacity(0.75))
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.white.opacity(0.08)))
-                .help("Вернуть 0")
+                .help(localizedUI("Вернуть 0"))
             }
         }
         .opacity(enabled ? 1 : 0.45)
@@ -330,9 +330,9 @@ private struct EqualizerPanel: View {
                     onEffectsChange(next)
                     onCommit()
                 }))
-                Text("Ограничивать пики").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.88))
+                Text(localizedUI("Ограничивать пики")).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.88))
                 Spacer()
-                Text("Защита до 400 % активна всегда").font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
+                Text(localizedUI("Защита до 400 % активна всегда")).font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
             }
             effectSliderRow(title: "Порог", valueText: threshText, value: fx.limiterThreshold,
                             range: MixerEq.minLimiterThreshold...MixerEq.maxLimiterThreshold, step: 0.5,
@@ -341,7 +341,7 @@ private struct EqualizerPanel: View {
                 next.limiterThreshold = v
                 onEffectsChange(next)
             }
-            effectSliderRow(title: "Отпускание", valueText: "\(Int(fx.limiterRelease.rounded())) мс", value: fx.limiterRelease,
+            effectSliderRow(title: "Отпускание", valueText: localizedFormat("%@ мс", "\(Int(fx.limiterRelease.rounded()))"), value: fx.limiterRelease,
                             range: MixerEq.minLimiterRelease...MixerEq.maxLimiterRelease, step: 10,
                             enabled: fx.limiterEnabled) { v in
                 var next = fx
@@ -369,7 +369,7 @@ private struct EqualizerPanel: View {
                 next.pitch = v
                 onEffectsChange(next)
             }
-            Text("Сдвиг в полутонах в реальном времени без изменения скорости.")
+            Text(localizedUI("Сдвиг в полутонах в реальном времени без изменения скорости."))
                 .font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
         }
         .padding(.vertical, 14)
@@ -513,10 +513,10 @@ private struct EqualizerSlider: View {
             if value != 0 { onChange(0) }
             onCommit()
         })
-        .help("\(title) Гц: \(shownValue) дБ. Двойной щелчок вернёт 0")
+        .help(localizedFormat("%@ Гц: %@ дБ. Двойной щелчок вернёт 0", "\(title)", "\(shownValue)"))
         .accessibilityElement()
-        .accessibilityLabel("\(title) герц")
-        .accessibilityValue("\(shownValue) дБ")
+        .accessibilityLabel(localizedFormat("%@ герц", "\(title)"))
+        .accessibilityValue(localizedFormat("%@ дБ", "\(shownValue)"))
         .accessibilityAdjustableAction { direction in
             onChange(clamped(value + (direction == .increment ? 1 : -1)))
             onCommit()
@@ -528,7 +528,7 @@ private struct EqualizerSlider: View {
             scale
             VStack(spacing: 0) {
                 Text(title).font(.system(size: 10.5, weight: .semibold).monospacedDigit()).foregroundStyle(.white.opacity(0.75))
-                Text("Гц").font(.system(size: 10)).foregroundStyle(.white.opacity(0.4))
+                Text(localizedUI("Гц")).font(.system(size: 10)).foregroundStyle(.white.opacity(0.4))
             }
         }
     }
@@ -547,7 +547,7 @@ private struct PresetRow: View, Equatable {
             Text(app.name).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95)).lineLimit(1)
             Spacer(minLength: 6)
             if app.eq?.isActive == true {
-                Image(systemName: "slider.vertical.3").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5)).help("Настроен эквалайзер")
+                Image(systemName: "slider.vertical.3").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5)).help(localizedUI("Настроен эквалайзер"))
             }
             Text(app.muted ? "без звука" : "\(Int((app.volume * 100).rounded())) %")
                 .font(.system(size: 12.5, weight: .medium).monospacedDigit())
@@ -577,7 +577,7 @@ private struct OthersToggle: View {
             RoundedRectangle(cornerRadius: 7, style: .continuous).fill(tint.opacity(0.18))
                 .frame(width: 26, height: 26)
                 .overlay(Image(systemName: "square.stack").font(.system(size: 12, weight: .semibold)).foregroundStyle(tint))
-            Text(expanded ? "Скрыть (\(count))" : "Показать (\(count))").font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
+            Text(expanded ? localizedFormat("Скрыть (%@)", "\(count)") : localizedFormat("Показать (%@)", "\(count)")).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
             Spacer(minLength: 6)
             Image(systemName: expanded ? "chevron.down" : "chevron.right")
                 .font(.system(size: 11, weight: .semibold))
@@ -615,7 +615,7 @@ struct MixerView<Model: MixerModel>: View {
                 ForEach(model.idleApps) { app in row(app) }
             }
         }
-        .help("Настрой заранее: громкость запомнится и применится, когда приложение начнёт звучать")
+        .help(localizedUI("Настрой заранее: громкость запомнится и применится, когда приложение начнёт звучать"))
     }
 
     private func presetSection() -> some View {
@@ -637,7 +637,7 @@ struct MixerView<Model: MixerModel>: View {
             }
             .buttonStyle(.plain)
             .focusable(false)
-            .help("Звука от них обычно нет. Зазвучат — переедут наверх")
+            .help(localizedUI("Звука от них обычно нет. Зазвучат — переедут наверх"))
             if showOthers {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(model.otherApps) { app in row(app) }
@@ -649,7 +649,7 @@ struct MixerView<Model: MixerModel>: View {
     var body: some View {
         DSPage(
             module: .mixer,
-            subtitle: model.apps.isEmpty ? "Сейчас ничего не играет" : "Играют: \(model.apps.count)"
+            subtitle: model.apps.isEmpty ? "Сейчас ничего не играет" : localizedFormat("Играют: %@", "\(model.apps.count)")
         ) {
             if model.permissionProblem {
                 DSSection("Нужно разрешение") {
@@ -673,7 +673,7 @@ struct MixerView<Model: MixerModel>: View {
             VStack(alignment: .leading, spacing: 14) {
                 DSSection("Сейчас играют", trailing: model.apps.isEmpty ? nil : "\(model.apps.count)") {
                     if model.apps.isEmpty {
-                        Text("Сейчас ничего не играет").font(DS.rowTitle).foregroundStyle(.white.opacity(0.6))
+                        Text(localizedUI("Сейчас ничего не играет")).font(DS.rowTitle).foregroundStyle(.white.opacity(0.6))
                             .modifier(RowDivider())
                     }
                     ForEach(model.apps) { app in row(app) }

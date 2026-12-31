@@ -47,22 +47,22 @@ struct AppMenuBarScene: Scene {
 
     var body: some Scene {
         MenuBarExtra("Utilitumus", systemImage: "slider.horizontal.3") {
-            Button("Открыть Utilitumus") { show() }
+            Button(localizedUI("Открыть Utilitumus")) { show() }
 
             let switchable = Self.switchable(modules)
             if !switchable.isEmpty {
-                Section("Модули") {
+                Section(localizedUI("Модули")) {
                     ForEach(switchable) { module in
                         Toggle(module.title, isOn: Binding(get: { satellites.isEnabled(module) }, set: { satellites.setEnabled(module, $0) }))
                     }
                 }
 
-                Menu("Значки") {
+                Menu(localizedUI("Значки")) {
                     ForEach(switchable) { module in
                         Toggle(module.title, isOn: Binding(get: { menuIcons.isOn(module) }, set: { menuIcons.set(module, $0) }))
                             .disabled(menuIcons.isFull && !menuIcons.isOn(module))
                     }
-                    if let notice = menuIcons.notice ?? (menuIcons.isFull ? MenuBarIcon.limitNotice : nil) { Text(notice) }
+                    if let notice = menuIcons.notice ?? (menuIcons.isFull ? MenuBarIcon.limitNotice : nil) { Text(localizedUI(notice)) }
                 }
             }
 
@@ -76,17 +76,17 @@ struct AppMenuBarScene: Scene {
             ForEach(MenuQuickActions.sections(order: modules.order, modules: modules, entries: satellites.entries), id: \.module) { section in
                 Section(section.module.title) {
                     ForEach(Array(section.actions.enumerated()), id: \.offset) { _, quick in
-                        Button(quick.title) { MenuQuickActions.run(quick, module: section.module) }
+                        Button(QuickActionText.title(quick.title, module: section.module)) { MenuQuickActions.run(quick, module: section.module) }
                     }
                 }
             }
 
             Divider()
-            Button("Что нового…") {
+            Button(localizedUI("Что нового…")) {
                 show()
                 WhatsNew.shared.isShown = true
             }
-            Button("Выйти из Utilitumus") { NSApp.terminate(nil) }
+            Button(localizedUI("Выйти из Utilitumus")) { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }
     }
@@ -123,10 +123,10 @@ enum MenuQuickActions {
     static func run(_ quick: LinkQuickAction, module: Module) {
         guard let confirm = quick.confirm else { return SatelliteRegistry.shared.perform(quick, module: module) }
         let alert = NSAlert()
-        alert.messageText = confirm.title
-        alert.informativeText = confirm.message
-        alert.addButton(withTitle: confirm.button)
-        alert.addButton(withTitle: "Отмена")
+        alert.messageText = QuickActionText.title(confirm.title, module: module)
+        alert.informativeText = QuickActionText.message(confirm.message)
+        alert.addButton(withTitle: localizedUI(confirm.button))
+        alert.addButton(withTitle: localizedUI("Отмена"))
         DockMode.bringToFront()
         if alert.runModal() == .alertFirstButtonReturn { SatelliteRegistry.shared.perform(quick, module: module) }
     }
@@ -139,9 +139,9 @@ private struct RemoteFansMenuSection: View {
 
     var body: some View {
         if fans.screen(of: .fans, satellites) == .module {
-            Section("Вентиляторы") {
-                Toggle("Полная мощность", isOn: Binding(get: { fans.fullPower }, set: { fans.fullPower = $0 }))
-                Button("Все в режим «Авто»") { fans.setAllAuto() }
+            Section(localizedUI("Вентиляторы")) {
+                Toggle(localizedUI("Полная мощность"), isOn: Binding(get: { fans.fullPower }, set: { fans.fullPower = $0 }))
+                Button(localizedUI("Все в режим «Авто»")) { fans.setAllAuto() }
             }
             .onAppear { fans.refresh() }
         }
@@ -154,10 +154,10 @@ private struct RemoteStashMenuSection: View {
 
     var body: some View {
         if stash.screen(of: .stash, satellites) == .module {
-            Section("Стеш программ") {
-                Button("Спрятать выбранные") { Task { await stash.stashSelected() } }
+            Section(localizedUI("Стеш программ")) {
+                Button(localizedUI("Спрятать выбранные")) { Task { await stash.stashSelected() } }
                 let count = stash.stashedPrograms.count
-                Button("Вернуть\(count == 0 ? "" : " (\(count))")") { Task { await stash.restore() } }
+                Button(localizedFormat("Вернуть%@", "\(count == 0 ? "" : " (\(count))")")) { Task { await stash.restore() } }
                     .disabled(count == 0)
             }
             .onAppear { stash.refresh() }
@@ -175,7 +175,7 @@ struct AwakeMenuItem: View {
         if modules.isExternal(.awake) {
             switch remote.screen(satellites) {
             case .module: AwakeMenuToggle(model: remote)
-            case .notResponding: Button("Не спать: не отвечает") {}.disabled(true)
+            case .notResponding: Button(localizedUI("Не спать: не отвечает")) {}.disabled(true)
             case .off: EmptyView()
             }
         }
@@ -191,7 +191,7 @@ struct AwakeMenuToggle<Model: AwakeModel>: View {
 
     var body: some View {
         // Как кнопка на экране модуля.
-        Toggle("Не спать", isOn: isOn).disabled(!model.canStart && !model.isActive)
+        Toggle(localizedUI("Не спать"), isOn: isOn).disabled(!model.canStart && !model.isActive)
     }
 }
 

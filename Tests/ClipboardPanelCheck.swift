@@ -2980,6 +2980,15 @@ func titlePoint(card: Int) -> NSPoint {
     check(made == 1 && stand.host.isPrepared, "прогрев создал окно один раз")
     check(ClipPanelHostingView.layoutCount > layouts && stand.model.allItems.map(\.id) == controller.items.map(\.id),
           "прогрев разложил настоящие записи")
+    var measurements = 0
+    func measure(_ text: String) -> String {
+        measurements += 1
+        return ClipboardPreview.caption(for: text)
+    }
+    let first = controller.items[0]
+    let caption = stand.model.textCaption(first, measure: measure)
+    check(measurements == 0 && caption == ClipboardPreview.caption(for: first.text!),
+          "прогрев подготовил подпись первой карточки без повторной раскладки")
     check(loads == 0, "картинки при прогреве не расшифровывались (\(loads))")
     check(!panel.orders.isEmpty && panel.orders.allSatisfy { $0.alpha == 0 && !$0.mouse && !$0.key },
           "на экран окно выходило только прозрачным, мимо мыши и не ключевым: \(panel.orders)")
@@ -3007,6 +3016,11 @@ func titlePoint(card: Int) -> NSPoint {
     check(stand.settledOpen && stand.host.monitorsInstalled && panel.fakeKey && panel.orders.count > ordered, "первый показ после прогрева обычный: окно на месте, ключевое, мониторы стоят")
     check(stand.host.presentation == 1 && made == 1, "показ первый по счёту, окно то же")
     check(stand.model.visible.first?.text == "после прогрева" && stand.model.visible.count == controller.items.count, "показ берёт свежие записи")
+
+    let previous = stand.model.textCaption(first, measure: measure)
+    let fresh = stand.model.textCaption(controller.items[0], measure: measure)
+    check(measurements == 0 && previous == caption && fresh == ClipboardPreview.caption(for: "после прогрева"),
+          "после показа готовы и прежняя подпись, и подпись новой карточки")
 
     // Тот же первый показ без прогрева рисует то же самое.
     let plain = LeaveStand(wired: true)
@@ -3149,6 +3163,17 @@ func titlePoint(card: Int) -> NSPoint {
     }
     let (preview, _) = await cardShot(items[1], spaces: [], model: model, concealed: false, preview: true, now: now)
     verify(preview, 1000, 3000, in: area, "копия при переносе, высокая")
+
+    // На однотонной шапке видны и сам значок, и зазоры между ним и границами карточки.
+    let source = ClipPanelFixture.entry(.text, "тест", source: "com.apple.Safari", ago: 1, now: now)
+    let (header, _) = await cardShot(source, spaces: [], model: model, concealed: false, preview: false, now: now)
+    let fill = header.rgb(165, 25)
+    func differs(_ c: ClipRGB) -> Bool { abs(c.r - fill.r) + abs(c.g - fill.g) + abs(c.b - fill.b) > 0.10 }
+    let center = CGRect(x: ClipCard.width - 48, y: 8, width: 38, height: 36)
+    let edge = CGRect(x: ClipCard.width - 5, y: 17, width: 3, height: 18)
+    let top = CGRect(x: ClipCard.width - 46, y: 1, width: 28, height: 2)
+    check(header.count(in: center, where: differs) > 200 && header.count(in: edge, where: differs) == 0
+          && header.count(in: top, where: differs) == 0, "значок программы виден и не обрезан справа и сверху")
 
     // Файл-картинка: миниатюра вписана над полосой с именем, полоса её не закрывает.
     let file = ClipItem(id: UUID(), hash: "f", kind: .file, filePaths: ["/tmp/выдуманный широкий.png"], sourceBundleID: "com.apple.finder",

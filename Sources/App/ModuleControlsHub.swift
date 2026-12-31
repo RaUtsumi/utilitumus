@@ -19,20 +19,20 @@ struct DSModuleControls: View {
     var body: some View {
         let on = on
         HStack(spacing: 10) {
-            DSButton(reportCount > 0 ? "Репорт (\(reportCount))" : "Репорт",
+            DSButton(reportCount > 0 ? localizedFormat("Репорт (%@)", "\(reportCount)") : "Репорт",
                      icon: "exclamationmark.bubble", style: .plain, small: true) {
                 NotificationCenter.default.post(name: .openReportEditor, object: nil)
             }
-            .help("Создать репорт по текущему экрану (⌃↩ или ⌘↩)")
+            .help(localizedUI("Создать репорт по текущему экрану (⌃↩ или ⌘↩)"))
             DSButton("Как это работает", icon: "info.circle", style: .plain, small: true) { modules.infoModule = module }
-                .help("Что умеет модуль и как им пользоваться")
+                .help(localizedUI("Что умеет модуль и как им пользоваться"))
             HStack(spacing: 7) {
-                Text(on ? "Включён" : "Выключен")
+                Text(localizedUI(on ? "Включён" : "Выключен"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white.opacity(on ? 0.85 : 0.5))
                 DSToggle("Модуль включён", isOn: Binding(get: { on }, set: { satellites.setEnabled(module, $0) }))
             }
-            .help(on ? "Выключить: модуль остановится полностью" : "Включить модуль")
+            .help(localizedUI(on ? "Выключить: модуль остановится полностью" : "Включить модуль"))
         }
     }
 }
