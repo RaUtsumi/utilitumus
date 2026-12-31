@@ -528,9 +528,13 @@ printf '#!/bin/bash\nexit 0\n' > "$OUT/ba-bin/security"
 chmod +x "$BA/scripts/"*.sh "$OUT/ba-bin/"*
 ba_run() { (cd "$BA" && env PATH="$OUT/ba-bin:$PATH" "$@" scripts/build-app.sh awake Awake 1.0.0 "$OUT/ba-out" >"$OUT/ba.out" 2>&1); }
 : > "$OUT/ba.log"
-check "build-app без переменных проходит" ba_run env
+check "build-app без переменных проходит" ba_run env -u UTILITUMUS_SWIFT_JOBS -u UTILITUMUS_SIGNING_UNLOCKED
 check "build-app сам открывает связку" test "$(grep -c '^unlock$' "$OUT/ba.log")" -eq 1
-check "build-app без переменной: -j нет, флаги прежние" test "$(grep -c -e ' -j[0-9]' "$OUT/ba.log")" -eq 0
+check "build-app по умолчанию: -O и -j2" has "$OUT/ba.log" "swiftc -O -j2 "
+: > "$OUT/ba.log"
+check "build-app с одним заданием проходит" ba_run env UTILITUMUS_SWIFT_JOBS=1
+check "build-app учитывает ручной лимит" has "$OUT/ba.log" "swiftc -O -j1 "
+check "build-app не дублирует -j" test "$(grep -oE ' -j[0-9]+' "$OUT/ba.log" | wc -l)" -eq 1
 : > "$OUT/ba.log"
 check "build-app в общем выпуске проходит" ba_run env UTILITUMUS_SIGNING_UNLOCKED=1 UTILITUMUS_SWIFT_JOBS=2
 check "build-app в общем выпуске: связку не трогает" test "$(grep -c '^unlock$' "$OUT/ba.log")" -eq 0

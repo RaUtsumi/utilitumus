@@ -4,7 +4,7 @@
 
 Each utility can run on its own without the Utilitumus launcher. You need a Mac with Apple silicon and macOS 14.2 or later.
 
-**Standalone downloads are pending.** Links will appear here once each standalone build has been released and verified. Older archives on GitHub Releases may require the launcher. While the repository is private, only people with repository access can download release files.
+**Standalone downloads are pending.** Links will appear here once each standalone build has been released and verified. Older archives on GitHub Releases may require the launcher.
 
 | Utility | Application | Standalone download |
 | --- | --- | --- |
@@ -48,6 +48,6 @@ If verification fails, do not open the app. Utilitumus uses a self-signed certif
 
 From the repository root, run `scripts/prepare-downloads.py package build/apps/Awake.app` on a newly signed build. The script creates `Awake.zip` alongside the app and prints its SHA-256 digest. It refuses to overwrite an existing archive. Packaging leaves the catalog unchanged and publishes nothing.
 
-After release, check that the files are available on GitHub. Download the release ZIPs into a separate directory and pass all of them to the script together, for example with `scripts/prepare-downloads.py table build/downloads/*.zip`. The script generates the Russian table. Match rows by application filename and use only the verified URLs from its output for the English table. Running `scripts/prepare-downloads.py table` without archives produces a list without links.
+After release, check that the files are available on GitHub. Download the release ZIPs into a separate directory and pass all of them to the script together, for example with `scripts/prepare-downloads.py table build/downloads/*.zip`. The default table is in Russian. Run `scripts/prepare-downloads.py table --language en build/downloads/*.zip` for the English table. Running `scripts/prepare-downloads.py table` without archives produces a list without links.
 
 The script runs locally. It checks each release URL and SHA-256 digest against the catalog and calls `install.sh <id> --check-standalone` with a local source. Verification covers the app and helper signatures, version and signed standalone launch flag. If any check fails, the script prints no table. Personal utilities are excluded.
