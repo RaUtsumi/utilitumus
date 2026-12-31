@@ -17,7 +17,7 @@ struct StopConfirmSheet<Model: LoadModel>: View {
             Text(plan.message + " Сначала SIGTERM, через 5 с — SIGKILL.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 
-            Text("Остановится:").font(.caption).foregroundStyle(.secondary)
+            Text(localizedUI("Остановится:")).font(.caption).foregroundStyle(.secondary)
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(plan.targets.sorted { $0.memMB > $1.memMB }) { t in
@@ -42,14 +42,14 @@ struct StopConfirmSheet<Model: LoadModel>: View {
             HStack {
                 if store.stopRunning {
                     ProgressView().controlSize(.small)
-                    Text("Останавливаю… до 5 с").font(.callout).foregroundStyle(.secondary)
+                    Text(localizedUI("Останавливаю… до 5 с")).font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
                 // Enter по умолчанию отменяет: случайное нажатие ничего не остановит.
-                Button("Отмена") { store.cancelStop() }
+                Button(localizedUI("Отмена")) { store.cancelStop() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(store.stopRunning)
-                Button("Остановить", role: .destructive) { store.confirmStop(plan.id) }
+                Button(localizedUI("Остановить"), role: .destructive) { store.confirmStop(plan.id) }
                     .disabled(store.stopRunning)
             }
         }

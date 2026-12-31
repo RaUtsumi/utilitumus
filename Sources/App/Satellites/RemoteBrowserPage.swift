@@ -26,10 +26,10 @@ enum BrowserOrphanOffer {
         guard let target = links.orphanOffer() else { return }
         let name = FileManager.default.displayName(atPath: target.url.path).replacingOccurrences(of: ".app", with: "")
         let alert = NSAlert()
-        alert.messageText = "Ссылки больше некому открывать"
-        alert.informativeText = "Модуль «Браузер» удалён не из Utilitumus, и ссылки остались за ним. Вернуть браузер по умолчанию: \(name)? macOS попросит подтвердить."
-        alert.addButton(withTitle: "Вернуть \(name)")
-        alert.addButton(withTitle: "Не сейчас")
+        alert.messageText = localizedUI("Ссылки больше некому открывать")
+        alert.informativeText = localizedFormat("Модуль «Браузер» удалён не из Utilitumus, и ссылки остались за ним. Вернуть браузер по умолчанию: %@? macOS попросит подтвердить.", "\(name)")
+        alert.addButton(withTitle: localizedFormat("Вернуть %@", "\(name)"))
+        alert.addButton(withTitle: localizedUI("Не сейчас"))
         // Не блокировать запуск: окно приходит после того, как центр показался.
         DispatchQueue.main.async {
             guard alert.runModal() == .alertFirstButtonReturn else { return }

@@ -245,7 +245,13 @@ check_helper() {
 
 DECLARED=""
 # Файлы и папки, от которых зависит бандл, сверх исходников самой утилиты: для UTILITUMUS_BUILD_CACHE.
-INPUTS=(scripts/build-app.sh "$MANIFEST" "Sources/Apps/$NAME/Info.plist" Info.plist ${EXTRA_SOURCES[@]+"${EXTRA_SOURCES[@]}"})
+INPUTS=(scripts/build-app.sh Resources/Translations "$MANIFEST" "Sources/Apps/$NAME/Info.plist" Info.plist ${EXTRA_SOURCES[@]+"${EXTRA_SOURCES[@]}"})
+NOTICE_PATH=""
+case "$NAME" in
+  Voice) NOTICE_PATH=docs/licenses/voice ;;
+  Load) NOTICE_PATH=docs/licenses/lambscape-MIT.txt ;;
+esac
+[ -z "$NOTICE_PATH" ] || INPUTS+=("$NOTICE_PATH")
 [ -z "${ENTITLEMENTS:-}" ] || INPUTS+=("$ENTITLEMENTS")
 [ ! -f Resources/AppIcon.icns ] || INPUTS+=(Resources/AppIcon.icns)
 i=0
@@ -331,7 +337,7 @@ fi
 
 OPT_FLAGS=(-O)
 # Предел компиляторов на одну сборку, когда сборок несколько разом (scripts/release-all.sh). На результат не влияет.
-SWIFT_JOBS="${UTILITUMUS_SWIFT_JOBS:-}"
+SWIFT_JOBS="${UTILITUMUS_SWIFT_JOBS:-2}"
 if [ -n "$SWIFT_JOBS" ]; then
   matches "$SWIFT_JOBS" '^[1-9][0-9]*$' || fail "UTILITUMUS_SWIFT_JOBS: нужно целое больше нуля"
   OPT_FLAGS+=("-j$SWIFT_JOBS")
@@ -348,7 +354,7 @@ for f in sys.argv[2:]:
     out[f] = {"object": b + ".o", "swift-dependencies": b + ".swiftdeps", "dependencies": b + ".d"}
 json.dump(out, open(cache + "/map.json", "w"))
 PY
-  OPT_FLAGS=(-Onone -incremental -enable-batch-mode -j8 -output-file-map "$DEV_CACHE/map.json" -module-name "$NAME")
+  OPT_FLAGS=(-Onone -incremental -enable-batch-mode "-j$SWIFT_JOBS" -output-file-map "$DEV_CACHE/map.json" -module-name "$NAME")
 fi
 swiftc ${OPT_FLAGS[@]+"${OPT_FLAGS[@]}"} -target "$TARGET" ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"} \
   -o "$APP/Contents/MacOS/$NAME" \
@@ -436,9 +442,18 @@ plutil -replace CFBundleShortVersionString -string "$VERSION" "$INFO"
 plutil -replace CFBundleVersion -string "$VERSION" "$INFO"
 plutil -replace LSMinimumSystemVersion -string "$MIN_SYSTEM" "$INFO"
 mark_seam "$INFO"
+# Подписанная метка отличает самостоятельную утилиту от старых выпусков, ждущих центр.
+if [ -z "$SEAM" ] && [ -z "$DEV_CACHE" ] && [ "$ID" != studio ]; then
+  plutil -replace UtilitumusStandalone -bool true "$INFO"
+fi
 if [ -n "$DEV_CACHE" ]; then plutil -replace UtilitumusDevBuild -bool true "$INFO"; fi
 # Копию видно в Dock и в списке программ.
 [ -z "$ALONE" ] || plutil -replace CFBundleName -string "$NAME dev" "$INFO"
+cp -R Resources/Translations "$APP/Contents/Resources/"
+if [ -n "$NOTICE_PATH" ]; then
+  mkdir -p "$APP/Contents/Resources/Licenses"
+  cp -R "$NOTICE_PATH" "$APP/Contents/Resources/Licenses/"
+fi
 if [ -f Resources/AppIcon.icns ]; then
   cp Resources/AppIcon.icns "$APP/Contents/Resources/"
   plutil -replace CFBundleIconFile -string AppIcon "$INFO"

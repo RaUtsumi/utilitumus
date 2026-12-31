@@ -22,7 +22,7 @@ private struct ChipView: View {
                     .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
                     .padding(.horizontal, 5)
                     .background(.white.opacity(0.2), in: Capsule())
-                    .help("Окон: \(chip.windows)")
+                    .help(localizedFormat("Окон: %@", "\(chip.windows)"))
             }
         }
         .padding(.leading, 4)
@@ -35,7 +35,7 @@ private struct ChipView: View {
 func memoryText(_ mb: Double) -> String {
     let text = mb >= 1024
         ? String(format: "%.1f ГБ", mb / 1024)
-        : "\(Int(mb.rounded())) МБ"
+        : localizedFormat("%@ МБ", "\(Int(mb.rounded()))")
     return text.replacingOccurrences(of: ".", with: ",")
 }
 
@@ -89,7 +89,7 @@ private struct StashAppRow: View {
                 }
             }
             Spacer(minLength: 6)
-            DSToggle(entry.name, isOn: isOn)
+            DSToggle(verbatim: entry.name, isOn: isOn)
         }
         .padding(.horizontal, 10).padding(.vertical, 7)
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
@@ -139,12 +139,12 @@ private struct RestoreCard: View {
                     .overlay(Image(systemName: "arrow.uturn.backward").font(.system(size: 12, weight: .bold))
                         .foregroundStyle(green))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Вернуть \(programs(apps.count))").font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
+                    Text(localizedFormat("Вернуть %@", "\(programs(apps.count))")).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
                     Text(windowsSummary).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.55))
                 }
                 Spacer(minLength: 10)
                 Button(action: action) {
-                    Text("Вернуть").font(.system(size: 13.5, weight: .semibold))
+                    Text(localizedUI("Вернуть")).font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(Color.black.opacity(0.78))
                         .padding(.horizontal, 17).padding(.vertical, 7)
                         .background(Capsule().fill(green))
@@ -199,7 +199,7 @@ private struct ScenarioCard: View {
                     Text(scenario.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     Spacer(minLength: 4)
                     // Сколько программ сценария запущено сейчас.
-                    Text("\(runningCount) из \(scenario.bundleIDs.count)")
+                    Text(localizedFormat("%@ из %@", "\(runningCount)", "\(scenario.bundleIDs.count)"))
                         .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.5))
                 }
                 HStack(spacing: -4) {
@@ -274,11 +274,11 @@ private struct FlowLayout: Layout {
 /// Число и слово «программа» в нужной форме; тот же текст и на дашборде в диалоге подтверждения.
 func programs(_ n: Int) -> String {
     let mod100 = n % 100, mod10 = n % 10
-    if (11...14).contains(mod100) { return "\(n) программ" }
+    if (11...14).contains(mod100) { return localizedFormat("%@ программ", "\(n)") }
     switch mod10 {
-    case 1: return "\(n) программу"
-    case 2...4: return "\(n) программы"
-    default: return "\(n) программ"
+    case 1: return localizedFormat("%@ программу", "\(n)")
+    case 2...4: return localizedFormat("%@ программы", "\(n)")
+    default: return localizedFormat("%@ программ", "\(n)")
     }
 }
 
@@ -329,8 +329,8 @@ struct StashView<Model: StashModel>: View {
         if let busy = store.busy { return busy }
         if store.runningPrograms.isEmpty { return "Нет запущенных программ" }
         let freed = store.selectedBundleIDs.reduce(0.0) { $0 + (store.usage[$1]?.memoryMB ?? 0) }
-        let tail = freed > 0 ? " · освободится ≈ \(memoryText(freed))" : ""
-        return "Выбрано \(selectedCount) из \(store.runningPrograms.count)\(tail)"
+        let tail = freed > 0 ? localizedFormat(" · освободится ≈ %@", "\(memoryText(freed))") : ""
+        return localizedFormat("Выбрано %@ из %@%@", "\(selectedCount)", "\(store.runningPrograms.count)", "\(tail)")
     }
 
     /// Плитки программ в две колонки (одна, если окно узкое). Длинный список прокручивается сам,
@@ -342,16 +342,16 @@ struct StashView<Model: StashModel>: View {
         let maxRows: CGFloat = store.stashedPrograms.isEmpty ? 7 : 4
         let rowStep: CGFloat = 48 + 6
         return StashBlock(title: "Программы") {
-            Text("Finder и Utilitumus не закрываются")
+            Text(localizedUI("Finder и Utilitumus не закрываются"))
                 .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.4))
                 .lineLimit(1)
             if hasHeavy {
                 DSButton("Только тяжёлые", icon: "flame", small: true) { store.selectOnlyHeavy() }
-                    .help("Оставить отмеченными только тяжёлые программы: от 1 ГБ памяти или 25 % процессора")
+                    .help(localizedUI("Оставить отмеченными только тяжёлые программы: от 1 ГБ памяти или 25 % процессора"))
             }
         } content: {
             if entries.isEmpty {
-                Text("Нет запущенных программ")
+                Text(localizedUI("Нет запущенных программ"))
                     .font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
                     .padding(14)
             } else {
@@ -388,7 +388,7 @@ struct StashView<Model: StashModel>: View {
                 .help(selectedCount == 0 ? "Сначала отметь программы выше" : "Запомнить отмеченные программы под именем")
         } content: {
             if store.scenarios.isEmpty {
-                Text("Сохрани набор программ и прячь его одним нажатием")
+                Text(localizedUI("Сохрани набор программ и прячь его одним нажатием"))
                     .font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.6))
                     .padding(.horizontal, 14).padding(.vertical, 12)
             } else {
@@ -404,12 +404,12 @@ struct StashView<Model: StashModel>: View {
                             pendingScenario = scenario
                         }
                         .contextMenu {
-                            Button("Выбрать эти программы") { store.select(scenario) }
-                            Button("Обновить из текущего выбора") { store.updateScenario(scenario.id) }
+                            Button(localizedUI("Выбрать эти программы")) { store.select(scenario) }
+                            Button(localizedUI("Обновить из текущего выбора")) { store.updateScenario(scenario.id) }
                                 .disabled(selectedCount == 0)
-                            Button("Переименовать…") { ask(.rename(scenario)) }
+                            Button(localizedUI("Переименовать…")) { ask(.rename(scenario)) }
                             Divider()
-                            Button("Удалить", role: .destructive) { store.deleteScenario(scenario.id) }
+                            Button(localizedUI("Удалить"), role: .destructive) { store.deleteScenario(scenario.id) }
                         }
                     }
                 }
@@ -459,20 +459,20 @@ struct StashView<Model: StashModel>: View {
 
             if let report = store.report {
                 DSSection("Результат возврата") {
-                    DSRow(icon: "checkmark.circle.fill", title: "Запущено: \(report.restored)")
+                    DSRow(icon: "checkmark.circle.fill", title: localizedFormat("Запущено: %@", "\(report.restored)"))
                     if report.hadAccess {
-                        DSRow(icon: "macwindow", title: "Окон возвращено на место: \(report.windowsPlaced)")
+                        DSRow(icon: "macwindow", title: localizedFormat("Окон возвращено на место: %@", "\(report.windowsPlaced)"))
                     } else {
                         DSRow(icon: "macwindow", title: "Окна на места не вернулись",
                               subtitle: "Нет «Универсального доступа»")
                     }
                     if !report.missing.isEmpty {
                         DSRow(icon: "questionmark.folder", title: "Нет на диске, пропущены",
-                              subtitle: report.missing.joined(separator: ", "))
+                              subtitle: report.missing.joined(separator: ", "), verbatim: .subtitle)
                     }
                     if !report.failed.isEmpty {
                         DSRow(icon: "xmark.octagon.fill", title: "Не удалось открыть",
-                              subtitle: report.failed.joined(separator: ", "))
+                              subtitle: report.failed.joined(separator: ", "), verbatim: .subtitle)
                     }
                 }
             }
@@ -482,32 +482,32 @@ struct StashView<Model: StashModel>: View {
             scenariosSection
         }
         // Один промах мышью закрыл бы терминалы с работой — сначала список.
-        .confirmationDialog("Закрыть \(programs(selectedCount))?", isPresented: $confirmStash) {
-            Button("Закрыть и спрятать", role: .destructive) {
+        .confirmationDialog(localizedFormat("Закрыть %@?", "\(programs(selectedCount))"), isPresented: $confirmStash) {
+            Button(localizedUI("Закрыть и спрятать"), role: .destructive) {
                 Task { await store.stashSelected() }
             }
-            Button("Отмена", role: .cancel) {}
+            Button(localizedUI("Отмена"), role: .cancel) {}
         } message: {
             Text(store.selectedNames.joined(separator: ", ")
                  + "\n\nНесохранённое программы спросят сами.")
         }
         .confirmationDialog(
-            "Закрыть \(programs(pendingScenario.map { store.runningPrograms(of: $0).count } ?? 0))?",
+            localizedFormat("Закрыть %@?", "\(programs(pendingScenario.map { store.runningPrograms(of: $0).count } ?? 0))"),
             isPresented: Binding(get: { pendingScenario != nil }, set: { if !$0 { pendingScenario = nil } }),
             presenting: pendingScenario
         ) { scenario in
-            Button("Закрыть и спрятать", role: .destructive) {
+            Button(localizedUI("Закрыть и спрятать"), role: .destructive) {
                 Task { await store.stash(scenario) }
             }
-            Button("Отмена", role: .cancel) {}
+            Button(localizedUI("Отмена"), role: .cancel) {}
         } message: { scenario in
             Text(store.runningPrograms(of: scenario).map(\.name).joined(separator: ", ")
                  + "\n\nНесохранённое программы спросят сами.")
         }
         .alert(namePromptTitle, isPresented: Binding(get: { namePrompt != nil }, set: { if !$0 { namePrompt = nil } })) {
-            TextField("Название", text: $nameText)
-            Button("Сохранить") { commitName() }
-            Button("Отмена", role: .cancel) {}
+            TextField(localizedUI("Название"), text: $nameText)
+            Button(localizedUI("Сохранить")) { commitName() }
+            Button(localizedUI("Отмена"), role: .cancel) {}
         }
         .onPageActive { if $0 { store.start() } }
         // Замеры — только пока страница показана.

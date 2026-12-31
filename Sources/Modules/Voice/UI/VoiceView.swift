@@ -125,7 +125,7 @@ struct VoiceView<Model: VoiceScreenModel>: View {
                 DSButton("Скачать", icon: "arrow.down.circle.fill", small: true) { voice.download(model) }
             case .failed:
                 DSButton("Повторить", icon: "arrow.clockwise", small: true) { voice.download(model) }
-                    .help("Ошибка загрузки: повторить")
+                    .help(localizedUI("Ошибка загрузки: повторить"))
             case let .downloading(progress):
                 TintedProgress(value: progress)
                 Text("\(Int(progress * 100)) %")
@@ -135,7 +135,7 @@ struct VoiceView<Model: VoiceScreenModel>: View {
                 CircleIconButton(icon: "xmark", help: "Отменить загрузку") { voice.cancel(model) }
             case .verifying:
                 ProgressView().controlSize(.small)
-                Text("Проверяю…").font(.caption).foregroundStyle(.white.opacity(0.5))
+                Text(localizedUI("Проверяю…")).font(.caption).foregroundStyle(.white.opacity(0.5))
             case .installed:
                 if voice.selected == model {
                     ActiveChip()
@@ -160,7 +160,7 @@ struct VoiceView<Model: VoiceScreenModel>: View {
                 DSButton(recorder.isRecording ? "Отмена" : "Изменить", small: true) {
                     if recorder.isRecording { recorder.stop() } else { recorder.start(voice) }
                 }
-                .help("Кликни и нажми новое сочетание. Esc — отмена, Delete — вернуть ⌃⌥Space")
+                .help(localizedUI("Кликни и нажми новое сочетание. Esc — отмена, Delete — вернуть ⌃⌥Space"))
             }
             if let error = voice.hotKeyError {
                 DSRow(icon: "exclamationmark.triangle.fill", title: error)
@@ -169,21 +169,21 @@ struct VoiceView<Model: VoiceScreenModel>: View {
                   subtitle: voice.mode == .toggle ? "Нажал, сказал, нажал ещё раз" : "Говорю, пока держу клавишу") {
                 DSSegmented(VoiceMode.allCases, selection: $voice.mode) { $0.title }
             }
-            DSRow(icon: "mic.fill", title: "Микрофон", subtitle: micName) {
+            DSRow(icon: "mic.fill", title: "Микрофон", subtitle: micName, verbatim: .subtitle) {
                 micMenu
             }
         }
     }
 
     private var micName: String {
-        guard let uid = voice.micUID else { return "Системный" }
-        return devices.first(where: { $0.uid == uid })?.name ?? "Отключён"
+        guard let uid = voice.micUID else { return localizedUI("Системный") }
+        return devices.first(where: { $0.uid == uid })?.name ?? localizedUI("Отключён")
     }
 
     private var micMenu: some View {
         Menu {
             Button { voice.micUID = nil } label: {
-                Label("Системный", systemImage: voice.micUID == nil ? "checkmark" : "")
+                Label(localizedUI("Системный"), systemImage: voice.micUID == nil ? "checkmark" : "")
             }
             ForEach(devices) { device in
                 Button { voice.micUID = device.uid } label: {
@@ -192,12 +192,12 @@ struct VoiceView<Model: VoiceScreenModel>: View {
             }
             // Выбранный микрофон сейчас отключён: оставляем его в списке, чтобы выбор не потерялся.
             if let uid = voice.micUID, !devices.contains(where: { $0.uid == uid }) {
-                Button { voice.micUID = uid } label: { Label("Отключён", systemImage: "checkmark") }
+                Button { voice.micUID = uid } label: { Label(localizedUI("Отключён"), systemImage: "checkmark") }
             }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .bold))
-                Text("Сменить").font(.system(size: 12, weight: .semibold))
+                Text(localizedUI("Сменить")).font(.system(size: 12, weight: .semibold))
             }
             .foregroundStyle(.white.opacity(0.9))
             .padding(.horizontal, 11).frame(height: 26)
@@ -259,7 +259,7 @@ struct VoiceView<Model: VoiceScreenModel>: View {
                     .focused($testFocused)
                     .padding(.horizontal, 10).padding(.vertical, 8)
                 if testText.isEmpty {
-                    Text("Кликни сюда и надиктуй.")
+                    Text(localizedUI("Кликни сюда и надиктуй."))
                         .font(.system(size: 13.5))
                         .foregroundStyle(.white.opacity(0.35))
                         .padding(.horizontal, 15).padding(.vertical, 8)
@@ -277,7 +277,7 @@ struct VoiceView<Model: VoiceScreenModel>: View {
     @ViewBuilder private var accessibilityHint: some View {
         if !voice.axTrusted {
             HStack(spacing: 10) {
-                Text("Без «Универсального доступа» текст только копируется, остаётся нажать ⌘V.")
+                Text(localizedUI("Без «Универсального доступа» текст только копируется, остаётся нажать ⌘V."))
                     .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.5))
                 Spacer()
                 DSButton("Разрешить…", small: true) { voice.requestAccessibility() }

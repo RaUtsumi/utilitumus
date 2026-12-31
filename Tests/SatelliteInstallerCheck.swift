@@ -30,7 +30,7 @@ func json(schema: Int = 1, ids: [String] = ["awake"], version: String = "1.0.0",
 }
 
 func catalogChecks() {
-    check(SatelliteCatalog.url.absoluteString == "https://raw.githubusercontent.com/IvanSSpace/utilitumus/main/Catalog/catalog.json", "адрес каталога")
+    check(SatelliteCatalog.url.absoluteString == "https://raw.githubusercontent.com/RaUtsumi/utilitumus/main/Catalog/catalog.json", "адрес каталога")
 
     let one = try? SatelliteCatalog.decode(json())
     check(one?.schema == 1, "хороший каталог: schema")
@@ -226,7 +226,7 @@ final class Stand {
     }
     /// Рядом с appsDir и agentsDir ничего постороннего, скачанный архив убран.
     var noLitter: Bool {
-        let extra = Set((try? fm.contentsOfDirectory(atPath: root.path)) ?? []).subtracting(["apps", "agents"])
+        let extra = Set((try? fm.contentsOfDirectory(atPath: root.path)) ?? []).subtracting(["apps", "agents", ".\(identifier).standalone.lock"])
         return extra.isEmpty && downloaded.allSatisfy { !fm.fileExists(atPath: $0.path) }
     }
     var plist: [String: Any]? {
@@ -246,6 +246,59 @@ func isSignatureError(_ error: Error?, _ reason: String) -> Bool {
 }
 
 // MARK: - Сценарии
+
+@MainActor final class PreparationProbe {
+    private let contender: SatelliteOwnership
+    private(set) var calls: [String] = []
+
+    init(root: URL) throws {
+        contender = try SatelliteOwnership.standalone(label: identifier, directory: root)
+    }
+
+    func prepare() -> SatelliteInstaller.UndoPreparation {
+        check((try? contender.acquire()) == false, "подготовка настроек под блокировкой")
+        calls.append("prepare")
+        return {
+            check((try? self.contender.acquire()) == false, "откат настроек под блокировкой")
+            self.calls.append("undo")
+        }
+    }
+}
+
+@MainActor func standaloneChecks() async throws {
+    let s = Stand("standalone")
+    var owner: SatelliteOwnership? = try SatelliteOwnership.standalone(label: identifier, directory: s.root)
+    check(try owner!.acquire(), "отдельная копия запущена")
+    let probe = try PreparationProbe(root: s.root)
+    let error: Error?
+    do {
+        try await s.installer.install(s.catalogApp("v1"), name: appName, prepareFresh: { probe.prepare() })
+        error = nil
+    } catch let failure { error = failure }
+    check(probe.calls.isEmpty, "при конфликте нет записи настроек")
+    guard case .busy(let reason) = error as? SatelliteInstallError else {
+        return check(false, "отдельная копия: ожидали busy, получили \(String(describing: error))")
+    }
+    check(reason.contains("⌘Q") && reason.contains(appName), "подсказка о выходе из отдельной копии")
+    check(s.nothingInstalled && s.events.isEmpty && s.noLitter, "нет замены, quit, bootout или bootstrap")
+    owner = nil
+    let contender = try SatelliteOwnership.standalone(label: identifier, directory: s.root)
+    s.onBootstrap = { check((try? contender.acquire()) == false, "во время bootstrap отдельный запуск исключён") }
+    try await s.installer.install(s.catalogApp("v1"), name: appName, prepareFresh: { probe.prepare() })
+    check(probe.calls == ["prepare"], "после выхода отдельной копии настройки применяются один раз")
+    try await s.installer.install(s.catalogApp("v1"), name: appName, prepareFresh: { probe.prepare() })
+    check(probe.calls == ["prepare"], "обновление не меняет настройки")
+    check(try contender.acquire(), "установщик отпустил блокировку")
+    let oldAgent = try Data(contentsOf: s.agent)
+    s.events.removeAll()
+    let conflict = await s.install("v2")
+    guard case .busy = conflict as? SatelliteInstallError else {
+        return check(false, "при конфликте обновление отклонено до остановки")
+    }
+    check(s.events.isEmpty && s.version == "1.0.0" && (try? Data(contentsOf: s.agent)) == oldAgent,
+          "при конфликте не тронуты работающая версия и агент")
+    withExtendedLifetime(contender) {}
+}
 
 func installChecks() async {
     do {
@@ -337,7 +390,13 @@ func installChecks() async {
     do {
         let s = Stand("bootstrap-fresh")
         s.failBootstraps = 1000
-        check(await s.install("v1") != nil, "первая установка, bootstrap не проходит: ошибка")
+        let probe = try! await PreparationProbe(root: s.root)
+        do {
+            try await s.installer.install(s.catalogApp("v1"), name: appName, prepareFresh: { probe.prepare() })
+            check(false, "первая установка, bootstrap не проходит: ожидалась ошибка")
+        } catch {
+            check(await probe.calls == ["prepare", "undo"], "при сбое первой установки настройки возвращены")
+        }
         check(s.nothingInstalled, "первая установка, bootstrap не проходит: откат, ничего не осталось")
         check(s.noLitter, "первая установка, bootstrap не проходит: мусора нет")
     }
@@ -665,6 +724,7 @@ func removeChecks() async {
 try! fm.createDirectory(at: workRoot, withIntermediateDirectories: true)
 catalogChecks()
 agentChecks()
+try await standaloneChecks()
 await installChecks()
 await updateChecks()
 await rollbackChecks()

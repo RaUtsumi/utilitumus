@@ -72,7 +72,9 @@ struct ClipSpaceNameEdit: Equatable {
 
 @MainActor
 final class ClipboardPanelModel: ObservableObject {
-    @Published var allItems: [ClipItem] = []
+    @Published var allItems: [ClipItem] = [] {
+        didSet { if allItems.isEmpty { captions.removeAllObjects() } }
+    }
     @Published var spaces: [ClipSpace] = []
     @Published var query = "" {
         didSet {
@@ -178,7 +180,22 @@ final class ClipboardPanelModel: ObservableObject {
     private var clicks = ClipClickTracker()
     private let images = NSCache<NSUUID, NSImage>()
 
-    init() { images.countLimit = 24 }
+    // Текст записи с тем же id неизменен. Храним только подпись со счётчиками, без исходного текста.
+    private let captions = NSCache<NSUUID, NSString>()
+
+    init() {
+        images.countLimit = 24
+        captions.countLimit = 100
+    }
+
+    /// Раскладка текста и подсчёт скрытых строк делаются при прогреве или первом появлении карточки.
+    func textCaption(_ item: ClipItem, measure: (String) -> String = ClipboardPreview.caption) -> String {
+        let key = item.id as NSUUID
+        if let hit = captions.object(forKey: key) { return hit as String }
+        let caption = measure(item.text ?? "")
+        captions.setObject(caption as NSString, forKey: key)
+        return caption
+    }
 
     /// В «Истории» видно всё, что есть; во вкладке пространства — только его записи.
     var visible: [ClipItem] { ClipboardStore.filter(allItems, space: tab, query: query, spaces: spaces) }
@@ -997,7 +1014,7 @@ struct ClipboardPanelView: View {
         .clipAnchor(space.id.uuidString)
     }
 
-    private static var untitledPlaceholder: String { ClipboardPanelModel.untitled }
+    private static var untitledPlaceholder: String { localizedUI(ClipboardPanelModel.untitled) }
 
     private var searchField: some View {
         HStack(spacing: 7) {
@@ -1008,8 +1025,8 @@ struct ClipboardPanelView: View {
                     .contentShape(Rectangle())
             }
             .clipPanelButton()
-            .help("Поиск")
-            TextField("Поиск", text: $model.query)
+            .help(localizedUI("Поиск"))
+            TextField(localizedUI("Поиск"), text: $model.query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 14))
                 .focused($searchFocused)
@@ -1030,7 +1047,7 @@ struct ClipboardPanelView: View {
             HStack(spacing: 7) {
                 Image(systemName: "clock").font(.system(size: 13.5))
                 if !model.searchOpen {
-                    Text("Буфер обмена").font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                    Text(localizedUI("Буфер обмена")).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
                 }
             }
             .foregroundStyle(ink.opacity(active ? 1 : 0.75))
@@ -1039,7 +1056,7 @@ struct ClipboardPanelView: View {
             .contentShape(Rectangle())
         }
         .clipPanelButton()
-        .help("Буфер обмена")
+        .help(localizedUI("Буфер обмена"))
     }
 
     /// Перенос категории принимает та вкладка, что под курсором: все приёмники SwiftUI регистрируют один и тот же `public.data`,
@@ -1112,11 +1129,11 @@ struct ClipboardPanelView: View {
     }
 
     @ViewBuilder private func spaceMenu(_ space: ClipSpace) -> some View {
-        Button("Переименовать") { model.beginRename(space) }
-        Button("Сменить цвет") { model.beginEdit(space) }
-        Button("Скрывать содержимое") { model.beginEdit(space) }
+        Button(localizedUI("Переименовать")) { model.beginRename(space) }
+        Button(localizedUI("Сменить цвет")) { model.beginEdit(space) }
+        Button(localizedUI("Скрывать содержимое")) { model.beginEdit(space) }
         Divider()
-        Button("Удалить", role: .destructive) { model.beginDelete(space) }
+        Button(localizedUI("Удалить"), role: .destructive) { model.beginDelete(space) }
     }
 
     private var plusButton: some View {
@@ -1128,13 +1145,13 @@ struct ClipboardPanelView: View {
         }
         .clipPanelButton()
         .disabled(!model.canAddSpace)
-        .help("Новое пространство")
+        .help(localizedUI("Новое пространство"))
     }
 
     private func speedMenu(_ title: String, current: ClipPanelSpeed, set: @escaping (ClipPanelSpeed) -> Void) -> some View {
         Menu(title) {
             ForEach(ClipPanelSpeed.allCases) { speed in
-                Toggle(speed.title, isOn: Binding(get: { current == speed }, set: { if $0 { set(speed) } }))
+                Toggle(localizedUI(speed.title), isOn: Binding(get: { current == speed }, set: { if $0 { set(speed) } }))
             }
         }
     }
@@ -1142,16 +1159,16 @@ struct ClipboardPanelView: View {
     private var moreMenu: some View {
         Menu {
             if let open = model.onOpenSettings {
-                Button("Настройки Буфера…", action: open)
+                Button(localizedUI("Настройки Буфера…"), action: open)
                 Divider()
             }
-            Toggle("Поверх окон (оверлей)", isOn: Binding(get: { model.isOverlayMode }, set: { model.setOverlayMode($0) }))
+            Toggle(localizedUI("Поверх окон (оверлей)"), isOn: Binding(get: { model.isOverlayMode }, set: { model.setOverlayMode($0) }))
             Divider()
-            speedMenu("Появление", current: model.showSpeed, set: model.setShowSpeed)
-            speedMenu("Закрытие", current: model.hideSpeed, set: model.setHideSpeed)
+            speedMenu(localizedUI("Появление"), current: model.showSpeed, set: model.setShowSpeed)
+            speedMenu(localizedUI("Закрытие"), current: model.hideSpeed, set: model.setHideSpeed)
             Divider()
             ForEach(ClipPanelText.hints, id: \.key) { hint in
-                Text("\(hint.key) — \(hint.text)")
+                Text("\(localizedUI(hint.key)) — \(localizedUI(hint.text))")
             }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 15, weight: .medium))
@@ -1163,7 +1180,7 @@ struct ClipboardPanelView: View {
         .menuIndicator(.hidden)
         .focusable(false)
         .fixedSize()
-        .help("Подсказки и настройки")
+        .help(localizedUI("Подсказки и настройки"))
     }
 
     // MARK: Окошко категории
@@ -1254,12 +1271,12 @@ struct ClipboardPanelView: View {
     }
 
     private var emptyText: String {
-        if let error = model.storeError { return error }
-        if !model.query.isEmpty { return "Ничего не нашлось" }
+        if let error = model.storeError { return localizedUI(error) }
+        if !model.query.isEmpty { return localizedUI("Ничего не нашлось") }
         if let tab = model.tab, let space = model.spaces.first(where: { $0.id == tab }) {
-            return "В «\(space.name)» пусто. Правый клик по карточке → «В пространство»"
+            return localizedFormat("В «%@» пусто. Правый клик по карточке → «В пространство»", space.name)
         }
-        return "История пуста. Скопируй что-нибудь"
+        return localizedUI("История пуста. Скопируй что-нибудь")
     }
 }
 
@@ -1297,15 +1314,15 @@ private struct ClipSpaceEditorView: View {
                         .contentShape(Rectangle())
                 }
                 .clipPanelButton()
-                .help(entry.name)
-                .accessibilityLabel(entry.name)
+                .help(localizedUI(entry.name))
+                .accessibilityLabel(localizedUI(entry.name))
             }
         }
         hidesContentRow
         HStack {
             Spacer()
-            actionButton("Отмена", prominent: false) { model.closeEditor() }
-            actionButton("Сохранить", prominent: true) { model.commitEditor() }
+            actionButton(localizedUI("Отмена"), prominent: false) { model.closeEditor() }
+            actionButton(localizedUI("Сохранить"), prominent: true) { model.commitEditor() }
         }
     }
 
@@ -1315,36 +1332,38 @@ private struct ClipSpaceEditorView: View {
             HStack(spacing: 8) {
                 Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 15))
                     .foregroundStyle(on ? model.theme.accent(.clipboard) : .white.opacity(0.6))
-                Text("Скрывать содержимое").font(.system(size: 13)).foregroundStyle(.white.opacity(0.9))
+                Text(localizedUI("Скрывать содержимое")).font(.system(size: 13)).foregroundStyle(.white.opacity(0.9))
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
         }
         .clipPanelButton()
-        .accessibilityValue(on ? "включено" : "выключено")
+        .accessibilityValue(localizedUI(on ? "включено" : "выключено"))
     }
 
     @ViewBuilder private func confirmation(_ id: UUID) -> some View {
-        Text("Удалить «\(model.editor?.name ?? "")»?").font(.system(size: 14, weight: .semibold))
+        Text(localizedFormat("Удалить «%@»?", model.editor?.name ?? "")).font(.system(size: 14, weight: .semibold))
             .foregroundStyle(.white).lineLimit(2)
         Text(ClipSpaceDeletion.summary(items: model.allItems, space: id, limit: model.limit))
             .font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.75))
             .fixedSize(horizontal: false, vertical: true)
         HStack {
             Spacer()
-            actionButton("Отмена", prominent: false) { model.closeEditor() }
-            actionButton("Удалить", prominent: true, destructive: true) { model.confirmDelete() }
+            actionButton(localizedUI("Отмена"), prominent: false) { model.closeEditor() }
+            actionButton(localizedUI("Удалить"), prominent: true, destructive: true) { model.confirmDelete() }
         }
     }
 
     @ViewBuilder private func recordsConfirmation(_ count: Int) -> some View {
-        Text("Удалить \(count) \(ClipboardPreview.word(count, "запись", "записи", "записей"))?").font(.system(size: 14, weight: .semibold))
+        let word = ClipboardPreview.word(count, "запись", "записи", "записей")
+        Text(InterfaceStrings.shared.language == .russian ? "Удалить \(count) \(word)?"
+             : localizedFormat("Удалить записей: %@?", String(count))).font(.system(size: 14, weight: .semibold))
             .foregroundStyle(.white).lineLimit(2)
-        Text("Удалятся навсегда, и из категорий тоже.").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.75))
+        Text(localizedUI("Удалятся навсегда, и из категорий тоже.")).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.75))
         HStack {
             Spacer()
-            actionButton("Отмена", prominent: false) { model.closeEditor() }
-            actionButton("Удалить", prominent: true, destructive: true) { model.confirmDelete() }
+            actionButton(localizedUI("Отмена"), prominent: false) { model.closeEditor() }
+            actionButton(localizedUI("Удалить"), prominent: true, destructive: true) { model.confirmDelete() }
         }
     }
 
@@ -1543,6 +1562,9 @@ final class ClipboardPanelHost {
     }
 
     func show(controller: ClipboardController) {
+        // Панель открывается по горячей клавише, даже когда окно утилиты закрыто.
+        let language = InterfaceLanguage(rawValue: Kit.defaults.string(forKey: InterfaceLanguage.key) ?? "") ?? .russian
+        if InterfaceStrings.shared.language != language { InterfaceStrings.shared.language = language }
         present(load(controller))
     }
 

@@ -4,6 +4,7 @@ import SwiftUI
 // раскладка под ней не меняется. Закрытие: крестик, клик по затемнению или Esc.
 
 struct StoreDetail: View {
+    @Environment(\.pageActive) private var pageActive
     let module: Module
     @ObservedObject private var store = StoreModel.shared
     @Environment(\.dsTheme) private var theme
@@ -14,6 +15,7 @@ struct StoreDetail: View {
         let isSatellite = store.satellites.hasBundle(module)
         // Шаги знает утилита. Пока её нет, остаётся описание того, что она попросит.
         let steps = isSatellite ? module.setupSteps : []
+        let permissions = store.missingPermissions(module)
         let needs = StoreCatalog.needs(module)
         let app = store.satellites.catalogApp(module)
         let notes = store.updateNotes(module)
@@ -36,7 +38,7 @@ struct StoreDetail: View {
                 }
                 Spacer(minLength: 4)
                 DSButton("", icon: "xmark", style: .plain, small: true) { store.close() }
-                    .help("Закрыть (Esc)")
+                    .help(localizedUI("Закрыть (Esc)"))
             }
 
             DSScroll(inset: DS.groupRadius) {
@@ -54,7 +56,7 @@ struct StoreDetail: View {
                     if let held = store.satellites.heldByHub[module], store.satellites.hasBundle(module) ? store.satellites.needsNewerHub(module) != nil : app == nil {
                         DSSection("Отдельное приложение") {
                             DSRow(icon: "arrow.up.circle", title: "Сначала обнови Utilitumus",
-                                  subtitle: "Ему нужна версия \(held.minHub) или новее", iconTint: .orange)
+                                  subtitle: localizedFormat("Ему нужна версия %@ или новее", "\(held.minHub)"), iconTint: .orange)
                         }
                     }
                     DSSection("Что делает") {
@@ -66,7 +68,16 @@ struct StoreDetail: View {
                     DSSection(steps.allSatisfy { $0.kind == .permission } ? "Разрешения" : "Разрешения и настройка",
                               trailing: steps.isEmpty && needs.isEmpty ? "не нужны" : nil) {
                         if !steps.isEmpty {
-                            ForEach(steps) { StoreNeedRow(step: $0, status: $0.status) }
+                            ForEach(steps) { step in
+                                if permissions.contains(where: { $0.id == step.id }) {
+                                    SetupStepRow(step: step, status: step.status, isNext: permissions.first?.id == step.id,
+                                                 compact: true) {
+                                        store.requestPermission(module, id: step.id)
+                                    }
+                                } else {
+                                    StoreNeedRow(step: step, status: step.status)
+                                }
+                            }
                         } else if !needs.isEmpty {
                             ForEach(needs) { DSRow(icon: $0.permission.icon, title: $0.permission.title, subtitle: $0.why, iconTint: cat) }
                         } else {
@@ -77,7 +88,7 @@ struct StoreDetail: View {
 
                     DSSection("Что скачается", trailing: app == nil ? nil : "хэш сверим") {
                         if let app {
-                            DSRow(icon: "arrow.down.circle.fill", title: "+\(app.sizeMB) МБ, приложение",
+                            DSRow(icon: "arrow.down.circle.fill", title: localizedFormat("+%@ МБ, приложение", "\(app.sizeMB)"),
                                   subtitle: "\(SatelliteRegistry.bundleName(module)) \(app.version)\n/Applications/Utilitumus/", iconTint: cat)
                         } else {
                             DSRow(icon: "questionmark.circle", title: "Пока неизвестно",
@@ -85,7 +96,7 @@ struct StoreDetail: View {
                         }
                         if module == .voice {
                             let model = VoiceModelFiles.selected
-                            DSRow(icon: "plus.circle", title: "+\(StoreCatalog.megabytes(model)) МБ, модель \(model.title)",
+                            DSRow(icon: "plus.circle", title: localizedFormat("+%@ МБ, модель %@", "\(StoreCatalog.megabytes(model))", "\(model.title)"),
                                   subtitle: "Скачивается в самой утилите", iconTint: cat)
                         }
                     }
@@ -107,6 +118,14 @@ struct StoreDetail: View {
         .overlay(RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous)
             .stroke(.white.opacity(0.12), lineWidth: 0.8))
         .environment(\.dsTint, theme.accent(module))
+        // Пока открыта карточка, подхватываем доступ, выданный в системных настройках.
+        .task(id: pageActive && !permissions.isEmpty ? module : nil) {
+            guard pageActive, !permissions.isEmpty else { return }
+            while !Task.isCancelled {
+                module.refreshSetupSources()
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            }
+        }
         // Esc закрывает панель.
         .background(Button("") { store.close() }.keyboardShortcut(.escape, modifiers: []).opacity(0).frame(width: 0, height: 0))
     }
@@ -126,8 +145,8 @@ struct StoreDetail: View {
         HStack(spacing: 10) {
             Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(tint)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.95))
-                Text(subtitle).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+                Text(localizedUI(title)).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.95))
+                Text(localizedUI(subtitle)).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
             DSButton(button, style: .secondary, small: true, action: action).fixedSize()
@@ -159,7 +178,7 @@ struct StoreUpdateNotes: View {
     let tint: Color
 
     var body: some View {
-        DSSection("Что нового", trailing: "версия \(version)") {
+        DSSection("Что нового", trailing: localizedFormat("версия %@", "\(version)")) {
             ForEach(Array(notes.enumerated()), id: \.offset) { _, note in
                 DSRow(icon: "sparkle", title: note, iconTint: tint)
             }
@@ -182,7 +201,7 @@ private struct StoreStages: View {
                 HStack(spacing: 8) {
                     Image(systemName: done ? "checkmark.circle.fill" : (current ? "circle.dotted" : "circle"))
                         .foregroundStyle(done ? Color.green : (current ? tint : .white.opacity(0.3)))
-                    Text(s.title).font(.system(size: 12, weight: current ? .semibold : .medium))
+                    Text(localizedUI(s.title)).font(.system(size: 12, weight: current ? .semibold : .medium))
                         .foregroundStyle(.white.opacity(done || current ? 0.95 : 0.4))
                         .frame(width: 118, alignment: .leading)
                     StoreProgressBar(value: done ? 1 : (current ? progress : 0), tint: done ? .green : tint)
@@ -204,19 +223,19 @@ private struct StoreNeedRow: View {
         case .done: return ("уже выдано", .green)
         case .onDemand: return ("спросит сама", .gray)
         case .optional: return ("необязательно", .gray)
-        case .needed: return (step.isAutomatic ? "сделаем сами" : "новое", .orange)
+        case .needed: return (step.isAutomatic ? "сделаем сами" : "нужно", .orange)
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                Text(step.title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.95))
+                Text(localizedUI(step.title)).font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.95))
                     .lineLimit(1).minimumScaleFactor(0.85)
                 Spacer(minLength: 4)
                 DSChip(chip.text, color: chip.color).fixedSize()
             }
-            Text(step.why).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
+            Text(localizedUI(step.why)).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 14).padding(.vertical, 9)

@@ -14,24 +14,24 @@ enum Module: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .sound: return "Звук"
-        case .load: return "Нагрузка"
-        case .power: return "Батарея"
-        case .stash: return "Стеш программ"
-        case .fans: return "Вентиляторы"
-        case .mixer: return "Микшер"
-        case .mouse: return "Мышь"
-        case .browser: return "Браузер"
-        case .voice: return "Голос"
-        case .clipboard: return "Буфер"
-        case .keyboard: return "Клавиатура"
-        case .brightness: return "Яркость"
-        case .menubar: return "Строка меню"
-        case .awake: return "Не спать"
-        case .bots: return "Боты"
-        case .speak: return "Озвучка"
-        case .windows: return "Окна"
-        case .studio: return "Студия"
+        case .sound: return localizedUI("Звук")
+        case .load: return localizedUI("Нагрузка")
+        case .power: return localizedUI("Батарея")
+        case .stash: return localizedUI("Стеш программ")
+        case .fans: return localizedUI("Вентиляторы")
+        case .mixer: return localizedUI("Микшер")
+        case .mouse: return localizedUI("Мышь")
+        case .browser: return localizedUI("Браузер")
+        case .voice: return localizedUI("Голос")
+        case .clipboard: return localizedUI("Буфер")
+        case .keyboard: return localizedUI("Клавиатура")
+        case .brightness: return localizedUI("Яркость")
+        case .menubar: return localizedUI("Строка меню")
+        case .awake: return localizedUI("Не спать")
+        case .bots: return localizedUI("Боты")
+        case .speak: return localizedUI("Озвучка")
+        case .windows: return localizedUI("Окна")
+        case .studio: return localizedUI("Студия")
         }
     }
 
@@ -86,24 +86,24 @@ enum Module: String, CaseIterable, Identifiable {
     /// Одна строка о модуле — для витрины Стора.
     var summary: String {
         switch self {
-        case .sound: return "Держит основной микрофон по приоритету, не даёт Bluetooth-наушникам стать входом"
-        case .load: return "Куда уходит память, сессии Claude Code, фоновые агенты"
-        case .power: return "Заряд, износ и история батарей Mac, iPhone и iPad"
-        case .stash: return "Закрывает отмеченные программы перед игрой и возвращает их с окнами на места"
-        case .fans: return "Режимы Авто, Константа и По датчику, температура процессора и видеокарты"
-        case .mixer: return "Громкость каждого приложения отдельно"
-        case .mouse: return "Своё направление прокрутки для мыши и плавная прокрутка колеса"
-        case .browser: return "Панель выбора браузера у курсора для каждой ссылки и правила «сайт или приложение — браузер»"
-        case .voice: return "Голосовой ввод по горячей клавише: надиктовал — текст вставился туда, где курсор. Всё распознаётся на этом Mac"
-        case .clipboard: return "История буфера обмена и цветные пространства для ссылок и текстов. Панель по горячей клавише, всё зашифровано на этом Mac"
-        case .keyboard: return "Фишки для клавиатуры: мгновенная смена языка по Fn, раскладка для каждого приложения"
-        case .brightness: return "Затемняет экраны вместе или по отдельности и запоминает яркость каждого монитора"
-        case .menubar: return "Меняет порядок значков справа в строке меню и скрывает выбранные за стрелкой"
-        case .awake: return "Mac не засыпает, пока ты работаешь: на час, на несколько или пока не выключишь"
-        case .bots: return "Боты на этом Mac одним списком: кто работает, сколько памяти, включить, выключить, перезапустить"
-        case .speak: return "Читает вслух выделенный текст по сочетанию клавиш, скорость и голос настраиваются. Всё на этом Mac"
-        case .windows: return "Размещает окна по краям и углам экрана, по сетке и на других мониторах"
-        case .studio: return "Локальная панель по заданной папке: включил — сервер запущен, выключил — остановлен, страница прямо в окне"
+        case .sound: return localizedUI("Держит основной микрофон по приоритету, не даёт Bluetooth-наушникам стать входом")
+        case .load: return localizedUI("Куда уходит память, сессии Claude Code, фоновые агенты")
+        case .power: return localizedUI("Заряд, износ и история батарей Mac, iPhone и iPad")
+        case .stash: return localizedUI("Закрывает отмеченные программы перед игрой и возвращает их с окнами на места")
+        case .fans: return localizedUI("Режимы Авто, Константа и По датчику, температура процессора и видеокарты")
+        case .mixer: return localizedUI("Громкость каждого приложения отдельно")
+        case .mouse: return localizedUI("Своё направление прокрутки для мыши и плавная прокрутка колеса")
+        case .browser: return localizedUI("Панель выбора браузера у курсора для каждой ссылки и правила «сайт или приложение — браузер»")
+        case .voice: return localizedUI("Голосовой ввод по горячей клавише: надиктовал — текст вставился туда, где курсор. Всё распознаётся на этом Mac")
+        case .clipboard: return localizedUI("История буфера обмена и цветные пространства для ссылок и текстов. Панель по горячей клавише, всё зашифровано на этом Mac")
+        case .keyboard: return localizedUI("Фишки для клавиатуры: мгновенная смена языка по Fn, раскладка для каждого приложения")
+        case .brightness: return localizedUI("Затемняет экраны вместе или по отдельности и запоминает яркость каждого монитора")
+        case .menubar: return localizedUI("Меняет порядок значков справа в строке меню и скрывает выбранные за стрелкой")
+        case .awake: return localizedUI("Mac не засыпает, пока ты работаешь: на час, на несколько или пока не выключишь")
+        case .bots: return localizedUI("Боты на этом Mac одним списком: кто работает, сколько памяти, включить, выключить, перезапустить")
+        case .speak: return localizedUI("Читает вслух выделенный текст по сочетанию клавиш, скорость и голос настраиваются. Всё на этом Mac")
+        case .windows: return localizedUI("Размещает окна по краям и углам экрана, по сетке и на других мониторах")
+        case .studio: return localizedUI("Локальная панель по заданной папке: включил — сервер запущен, выключил — остановлен, страница прямо в окне")
         }
     }
 

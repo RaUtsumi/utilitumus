@@ -32,6 +32,10 @@ security find-identity -p codesigning | grep -q "\"$SIGN_NAME\"" || { echo "ПР
 rm -rf "$OUT"
 mkdir -p "$FX/scripts" "$FX/Sources/Kit" "$FX/Sources/Apps" "$FX/Sources/Modules" "$FX/Sources/Modules/Browser/UI"
 cp scripts/build-app.sh scripts/fetch-sherpa.sh scripts/unlock-signing.sh scripts/check-no-seam.sh "$FX/scripts/"
+mkdir -p "$FX/Resources"
+cp -R Resources/Translations "$FX/Resources/"
+mkdir -p "$FX/docs"
+cp -R docs/licenses "$FX/docs/"
 cp install.sh Info.plist "$FX/"
 cp Sources/Kit/KitSigning.swift "$FX/Sources/Kit/"
 mkdir -p "$FX/Sources/Kit/Reports"
@@ -165,6 +169,7 @@ json.dump({"helpers": [{
 PY
 if build voice Voice; then
   APP="$OUT/built/Voice.app"
+  check "Voice содержит лицензии" diff -qr docs/licenses/voice "$APP/Contents/Resources/Licenses/voice"
   HELPER="$APP/Contents/MacOS/utilitumus-voice"
   check "голос: свой identifier и наш сертификат" identity "$HELPER" local.utilitumus.voice
   check "голос: hardened runtime" signed_with_runtime "$HELPER"

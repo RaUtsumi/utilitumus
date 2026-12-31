@@ -159,6 +159,18 @@ struct LinkSetupStep: Codable, Equatable, Sendable {
     }
 }
 
+extension LinkSetupStep {
+    /// В своём окне утилита предлагает по одному обязательному шагу в порядке объявления.
+    static func nextRequired(in steps: [Self]) -> Self? {
+        steps.first { $0.required && !$0.done }
+    }
+
+    /// Повторная проверка перед действием: между отрисовкой и нажатием статус мог измениться.
+    func canPerform(in steps: [Self]) -> Bool {
+        busy == nil && Self.nextRequired(in: steps) == self
+    }
+}
+
 struct LinkStatus: Codable, Equatable {
     let enabled: Bool
     let line: String

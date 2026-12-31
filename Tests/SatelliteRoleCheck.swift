@@ -15,9 +15,21 @@ let outdated = SatelliteRole.Mode.passive(reason: "Модуль уже рабо�
 
 func roleChecks() {
     func decide(_ launchd: Bool, _ running: Bool, _ version: String?, _ on: Bool, _ handed: Bool) -> SatelliteRole.Mode {
-        SatelliteRole.decide(launchedByLaunchd: launchd, hubRunning: running, hubVersion: version, hubModuleOn: on, handedOver: handed)
+        SatelliteRole.decide(launch: launchd ? .service : .forward, hubRunning: running, hubVersion: version, hubModuleOn: on, handedOver: handed)
     }
     let bools = [false, true]
+    for hasAgent in bools {
+        check(SatelliteRole.Launch.resolve(launchedByLaunchd: true, hasAgent: hasAgent) == .service,
+              "служба сохраняет XPC независимо от наличия plist")
+    }
+    check(SatelliteRole.Launch.resolve(launchedByLaunchd: false, hasAgent: true) == .forward,
+          "Finder при установленном агенте открывает его окно")
+    let standalone = SatelliteRole.Launch.resolve(launchedByLaunchd: false, hasAgent: false)
+    check(standalone == .standalone, "Finder без агента запускает самостоятельную утилиту")
+    check(SatelliteRole.decide(launch: standalone, hubRunning: false, hubVersion: nil, hubModuleOn: false, handedOver: false) == .active,
+          "отдельная утилита работает без центра")
+    check(SatelliteRole.decide(launch: standalone, hubRunning: true, hubVersion: "0.5.3", hubModuleOn: true, handedOver: false) == outdated,
+          "самостоятельный запуск также учитывает старый центр")
     for running in bools { for version in [nil, "0.5.3", "0.6.0"] as [String?] { for on in bools { for handed in bools {
         check(decide(false, running, version, on, handed) == .forwardAndExit, "не launchd, центр \(running), \(version ?? "нет"), модуль \(on), передано \(handed) — forwardAndExit")
     } } } }
@@ -42,6 +54,19 @@ func roleChecks() {
     check(decide(true, true, nil, false, false) == .active, "центр без версии, модуль выключен — active")
 }
 
+func ownershipChecks() throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("local.utilitumus.test.\(UUID()).lock")
+    defer { try? FileManager.default.removeItem(at: file) }
+    var standalone: SatelliteOwnership? = try SatelliteOwnership(at: file)
+    let service = try SatelliteOwnership(at: file)
+    check(try standalone!.acquire(), "скачанная копия получила модуль")
+    check(try !service.acquire(), "служба ждёт, пока самостоятельная копия работает")
+    standalone = nil
+    check(try service.acquire(), "служба получает модуль после завершения самостоятельной копии")
+    let next = try SatelliteOwnership(at: file)
+    check(try !next.acquire(), "вторая копия не может запустить модуль рядом со службой")
+}
+
 func releaseChecks() {
     let cases: [(SatelliteRole.Mode, Bool, String?, Bool, String)] = [
         (.active, true, nil, false, "центра нет, активна и включена — держать"),
@@ -58,7 +83,7 @@ func releaseChecks() {
     for (mode, enabled, version, release, name) in cases {
         check(SatelliteRole.mustRelease(mode: mode, enabled: enabled, hubVersion: version) == release, "блокировка: " + name)
     }
-    check(SatelliteRole.decide(launchedByLaunchd: true, hubRunning: true, hubVersion: nil, hubModuleOn: true, handedOver: false) == outdated,
+    check(SatelliteRole.decide(launch: .service, hubRunning: true, hubVersion: nil, hubModuleOn: true, handedOver: false) == outdated,
           "версию не прочитали: при старте остаётся пассивной")
 }
 
@@ -139,7 +164,7 @@ func hubVerificationChecks() {
     if running {
         check(!SatelliteHub.isRunning, "центр: запущенный процесс с этим id, но чужой подписью — не запущен")
         check(SatelliteHub.version == nil, "центр: версия подделки не читается")
-        let mode = SatelliteRole.decide(launchedByLaunchd: true, hubRunning: SatelliteHub.isRunning, hubVersion: SatelliteHub.version, hubModuleOn: true, handedOver: false)
+        let mode = SatelliteRole.decide(launch: .service, hubRunning: SatelliteHub.isRunning, hubVersion: SatelliteHub.version, hubModuleOn: true, handedOver: false)
         check(mode == .active, "центр: подделка не переводит утилиту в пассивный режим")
     }
 }
@@ -231,6 +256,7 @@ func watchStatus() -> Never {
 let args = Array(CommandLine.arguments.dropFirst())
 if args.isEmpty {
     roleChecks()
+    try ownershipChecks()
     releaseChecks()
     keyChecks()
     enabledChecks()

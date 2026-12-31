@@ -86,7 +86,7 @@ final class RemoteMixerModel: RemoteModuleModel<MixerState, MixerAction>, MixerM
         let apps = state.apps
         guard let first = apps.first else { return DashState(text: "сейчас ничего не играет") }
         let volume = abs(first.volume - 1) > 0.005 ? " · \(Int((first.volume * 100).rounded())) %" : ""
-        if apps.count == 1 { return DashState(text: "играет \(first.name)\(volume)") }
-        return DashState(text: "играют \(first.name) и ещё \(apps.count - 1)")
+        if apps.count == 1 { return DashState(text: localizedFormat("играет %@%@", "\(first.name)", "\(volume)")) }
+        return DashState(text: localizedFormat("играют %@ и ещё %@", "\(first.name)", "\(apps.count - 1)"))
     }
 }

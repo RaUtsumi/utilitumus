@@ -70,6 +70,17 @@ func pureChecks() {
         check(KitLink.isCompatible(hello) == accepted, "диапазон версий: \(name) (\(version), \(oldestOfPeer.map(String.init) ?? "нет")) — \(accepted ? "принят" : "отвергнут")")
         check(((try? LinkClient.decodeHello(JSONEncoder().encode(hello))) != nil) == accepted, "диапазон версий: decodeHello то же для «\(name)»")
     }
+    func setup(_ id: String, required: Bool = true, done: Bool = false, busy: String? = nil) -> LinkSetupStep {
+        LinkSetupStep(id: id, title: id, why: "", icon: "lock", required: required, done: done, busy: busy)
+    }
+    let permission = setup("mic"), download = setup("model"), loading = setup("model", busy: "…")
+    let pending = [setup("ax", required: false), setup("ready", done: true), permission, download]
+    check(LinkSetupStep.nextRequired(in: pending) == permission, "окно пропускает готовые и необязательные шаги")
+    check(permission.canPerform(in: pending) && !download.canPerform(in: pending), "доступен только текущий шаг")
+    check(!permission.canPerform(in: [download]) && !permission.canPerform(in: []), "устаревший шаг не выполняется")
+    check(!download.canPerform(in: [loading]) && !loading.canPerform(in: [loading]), "повторная загрузка запрещена")
+    check(LinkSetupStep.nextRequired(in: [setup("mic", done: true), setup("ax", required: false)]) == nil,
+          "полоса скрывается после обязательной настройки")
     let oldStatus = #"{"enabled":true,"line":"x","needsSetup":0}"#
     let tolerant = try? JSONDecoder().decode(LinkStatus.self, from: Data(oldStatus.utf8))
     check(tolerant?.attention == false && tolerant?.quickActions == [] && tolerant?.setupSteps == [], "статус без новых полей читается: они необязательны")

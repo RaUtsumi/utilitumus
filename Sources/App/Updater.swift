@@ -11,7 +11,7 @@ import AppKit
 final class Updater: ObservableObject {
     static let shared = Updater()
 
-    nonisolated static let repo = "IvanSSpace/utilitumus"
+    nonisolated static let repo = "RaUtsumi/utilitumus"
     nonisolated static let assetName = "Utilitumus.zip"
 
     enum State: Equatable {

@@ -10,7 +10,7 @@ struct SatellitePage: View {
         let status = entry?.status
         let needs = status?.needsSetup ?? 0
         DSPage(module: module,
-               subtitle: entry?.installedVersion.map { "Отдельное приложение · версия \($0)" },
+               subtitle: entry?.installedVersion.map { localizedFormat("Отдельное приложение · версия %@", "\($0)") },
                primary: DSAction("Открыть окно", icon: "macwindow") { registry.openWindow(module) },
                controls: false) {
             DSSection("Сейчас") {
@@ -31,7 +31,7 @@ struct SatellitePage: View {
                         .disabled(status == nil)
                 }
                 if needs > 0 {
-                    DSRow(icon: "exclamationmark.shield.fill", title: "Нужны доступы: \(needs)",
+                    DSRow(icon: "exclamationmark.shield.fill", title: localizedFormat("Нужны доступы: %@", "\(needs)"),
                           subtitle: "Выдаются в окне модуля", iconTint: .orange) { EmptyView() }
                 }
             }

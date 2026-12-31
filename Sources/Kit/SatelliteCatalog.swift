@@ -76,7 +76,7 @@ enum SatelliteCatalog {
     #if KIT_PILOT_CATALOG
     static let url = URL(fileURLWithPath: KitPilotCatalog.path)
     #else
-    static let url = URL(string: "https://raw.githubusercontent.com/IvanSSpace/utilitumus/main/Catalog/catalog.json")!
+    static let url = URL(string: "https://raw.githubusercontent.com/RaUtsumi/utilitumus/main/Catalog/catalog.json")!
     #endif
 
     /// Одно приложение с плохим `id` или версией отвергает весь каталог: см. `CatalogApp.init(from:)`.

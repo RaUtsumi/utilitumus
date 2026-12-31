@@ -452,6 +452,8 @@ final class ClipboardStore {
     /// История идёт по времени, как лежит в списке, пространство по своему порядку.
     static func filter(_ items: [ClipItem], space: UUID?, query: String, spaces: [ClipSpace]) -> [ClipItem] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        // При открытии нужна вся история в исходном порядке. Не копируем её для каждого обращения к visible.
+        if space == nil && q.isEmpty { return items }
         let found = items.filter { item in
             if let space, item.spaceID != space { return false }
             guard !q.isEmpty else { return true }

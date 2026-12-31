@@ -97,9 +97,9 @@ final class ModuleMenuIcons: ObservableObject {
     var notice: String? {
         let waiting = waitingForUpdate.map { "«\($0.title)»" }
         let update = waiting.isEmpty ? nil : waiting.count == 1
-            ? "Значок \(waiting[0]) появится после обновления этого модуля"
-            : "Значки \(waiting.joined(separator: ", ")) появятся после обновления этих модулей"
-        let lines = [limitNotice, update].compactMap { $0 }
+            ? localizedFormat("Значок %@ появится после обновления этого модуля", "\(waiting[0])")
+            : localizedFormat("Значки %@ появятся после обновления этих модулей", waiting.joined(separator: ", "))
+        let lines = [limitNotice.map(localizedUI), update].compactMap { $0 }
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 

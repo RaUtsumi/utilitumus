@@ -16,6 +16,14 @@ struct ModuleInfoPage {
 
 extension Module {
     var info: ModuleInfoPage {
+        let source = sourceInfo
+        return ModuleInfoPage(tagline: localizedUI(source.tagline), lead: localizedUI(source.lead),
+                              sections: source.sections.map { section in
+            .init(title: localizedUI(section.title), points: section.points.map(localizedUI))
+        })
+    }
+
+    private var sourceInfo: ModuleInfoPage {
         switch self {
         case .sound:
             return ModuleInfoPage(

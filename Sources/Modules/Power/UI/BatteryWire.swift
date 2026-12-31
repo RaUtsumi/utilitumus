@@ -115,6 +115,25 @@ struct BatteryLog: Codable, Equatable, Sendable {
     }
 }
 
+enum BatteryCalibrationPhase: String, Codable, Sendable {
+    case unavailable, ready, discharging, waitingForCharge, charging, stopped, restoreFailed, unconfirmed
+    static let floor = 20
+
+    var active: Bool { self == .discharging || self == .waitingForCharge || self == .restoreFailed }
+    var message: String {
+        switch self {
+        case .unavailable: return "В этой версии нет управления разрядом Mac при подключённом адаптере."
+        case .ready: return "Один раз разрядить Mac до \(Self.floor)% и вернуть управление зарядкой системе."
+        case .discharging: return "Разряд до \(Self.floor)% при подключённом адаптере."
+        case .waitingForCharge: return "Разряд выключен. Жду подтверждения зарядки."
+        case .charging: return "После разряда зарядка возобновилась."
+        case .stopped: return "Цикл остановлен. Управление зарядкой возвращено системе."
+        case .restoreFailed: return "Не удалось отключить разряд. Проверь питание Mac."
+        case .unconfirmed: return "Разряд выключен. Возобновление зарядки не подтверждено."
+        }
+    }
+}
+
 struct BatteryState: Codable, Equatable, Sendable {
     var devices = [BatteryDevice]()
     var history = [String: BatteryLog]()
@@ -122,8 +141,10 @@ struct BatteryState: Codable, Equatable, Sendable {
     var notice: String?
     var mobileStatus = ""
     var scanned = false
+    var calibration: BatteryCalibrationPhase?
 }
 
 enum BatteryAction: Codable, Sendable {
+    case startCalibration, stopCalibration
     case refresh, save(String), clear(String), automatic(Bool), mobile(Bool), menu(BatteryMenu), alerts(String, BatteryAlerts)
 }

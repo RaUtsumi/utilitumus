@@ -120,12 +120,12 @@ struct BackgroundCompactSection<Background: LoadBackgroundModel>: View {
                     LoadLine {
                         HStack(spacing: 8) {
                             Circle().fill(live.isEmpty ? Color.secondary.opacity(0.4) : Color.green).frame(width: 9, height: 9)
-                            Text("Фоновые агенты").font(DS.rowTitle)
+                            Text(localizedUI("Фоновые агенты")).font(DS.rowTitle)
                             Spacer(minLength: 8)
-                            Text("работают \(live.count) из \(agents.count)").foregroundStyle(.secondary).monospacedDigit()
+                            Text(localizedFormat("работают %@ из %@", "\(live.count)", "\(agents.count)")).foregroundStyle(.secondary).monospacedDigit()
                             Text(Fmt.mb(agents.filter { !$0.verbs.isEmpty }.reduce(0) { $0 + $1.memMB }))
                                 .foregroundStyle(.secondary).monospacedDigit()
-                                .help("Память агентов, которые можно остановить отсюда")
+                                .help(localizedUI("Память агентов, которые можно остановить отсюда"))
                             DSButton("Разобрать", small: true, action: open)
                         }
                     }

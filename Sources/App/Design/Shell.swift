@@ -174,7 +174,7 @@ struct DSSidebar: View {
             }
             // Ничего не установлено: подсказка ведёт в Стор.
             if layout.flattened.isEmpty {
-                Text(ModuleScope.emptyNote ?? "Выбери модули в Сторе")
+                Text(localizedUI(ModuleScope.emptyNote ?? "Выбери модули в Сторе"))
                     .font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.6))
                     .padding(.horizontal, 12).padding(.bottom, 8)
             }
@@ -222,7 +222,7 @@ private struct DSDashboardRow: View {
             Image(systemName: icon)
                 .font(.system(size: 13.5, weight: .semibold)).frame(width: 24)
                 .foregroundStyle(.white.opacity(selected ? 0.95 : 0.6))
-            Text(title).font(.system(size: 13.5, weight: selected ? .semibold : .medium))
+            Text(localizedUI(title)).font(.system(size: 13.5, weight: selected ? .semibold : .medium))
                 .foregroundStyle(.white.opacity(selected ? 1 : 0.8))
             Spacer(minLength: 0)
         }
@@ -232,7 +232,7 @@ private struct DSDashboardRow: View {
                    normal: selected ? .white.opacity(0.13) : .clear,
                    hovered: selected ? .white.opacity(0.13) : .white.opacity(0.06))
         .onTapGesture(perform: action)
-        .help(help)
+        .help(localizedUI(help))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -267,7 +267,7 @@ struct DSSidebarToggle: View {
         .buttonStyle(.plain)
         .focusable(false)
         .onHover { hover = $0 }
-        .help(hidden ? "Показать боковую панель (⌃⌘S)" : "Скрыть боковую панель (⌃⌘S)")
+        .help(localizedUI(hidden ? "Показать боковую панель (⌃⌘S)" : "Скрыть боковую панель (⌃⌘S)"))
         .background(TrafficLightProbe(anchor: $anchor))
         // Левый край кнопки — правее «зелёной» на 8 pt, центр по вертикали — на её середине.
         .padding(.leading, anchor.x).padding(.top, anchor.y - 12)
@@ -332,18 +332,18 @@ struct DSSidebarFooter: View {
         VStack(alignment: .leading, spacing: 2) {
             switch updater.state {
             case let .available(version, _, _):
-                DSButton("Обновить до \(version)", icon: "arrow.down.circle.fill", style: .primary, small: true) {
+                DSButton(localizedFormat("Обновить до %@", "\(version)"), icon: "arrow.down.circle.fill", style: .primary, small: true) {
                     updater.install()
                 }
                 .frame(maxWidth: .infinity)
                 // Перезапуск центра оборвал бы очередь обновлений утилит.
                 .disabled(updates.running)
-                .help(updates.running ? "Сначала закончится обновление утилит" : "")
+                .help(localizedUI(updates.running ? "Сначала закончится обновление утилит" : ""))
                 .padding(.bottom, 6)
             case .installing:
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text("Устанавливаю…").font(.caption)
+                    Text(localizedUI("Устанавливаю…")).font(.caption)
                 }
                 .padding(.horizontal, 10).padding(.bottom, 6)
             case .failed(let message):
@@ -353,7 +353,7 @@ struct DSSidebarFooter: View {
                     .lineLimit(3)
                     .padding(.horizontal, 10).padding(.bottom, 6)
             case .upToDate:
-                Text("Обновлений нет")
+                Text(localizedUI("Обновлений нет"))
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.4))
                     .padding(.horizontal, 10).padding(.bottom, 4)
@@ -376,7 +376,7 @@ struct DSSidebarFooter: View {
                 showSettings = true
             }
             FooterLink(icon: "exclamationmark.bubble",
-                       title: reports.totalHistoryCount > 0 ? "Репорты (\(reports.totalHistoryCount))" : "Репорты",
+                       title: reports.totalHistoryCount > 0 ? localizedFormat("Репорты (%@)", "\(reports.totalHistoryCount)") : "Репорты",
                        selected: reports.isHistoryPresented) {
                 reports.openHistory()
             }
@@ -388,10 +388,10 @@ struct DSSidebarFooter: View {
             }
             HStack {
                 // Клик по версии — «Обновление стороннего программного обеспечения»: что нового.
-                Button("Версия \(updater.currentVersion)") { WhatsNew.shared.isShown = true }
+                Button(localizedFormat("Версия %@", "\(updater.currentVersion)")) { WhatsNew.shared.isShown = true }
                     .buttonStyle(.plain)
                     .focusable(false)
-                    .help("Что изменилось в последних версиях")
+                    .help(localizedUI("Что изменилось в последних версиях"))
                 Spacer()
                 Button {
                     updater.check()
@@ -406,7 +406,7 @@ struct DSSidebarFooter: View {
                 }
                 .buttonStyle(.borderless)
                 .focusable(false)
-                .help(updater.state == .upToDate ? "Установлена последняя версия" : "Проверить обновления")
+                .help(localizedUI(updater.state == .upToDate ? "Установлена последняя версия" : "Проверить обновления"))
                 .disabled(updater.state == .checking || updater.state == .installing)
             }
             .font(.caption)
@@ -448,7 +448,7 @@ private struct FooterLink: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: icon).font(.system(size: 12.5)).frame(width: 24)
-            Text(title).font(.system(size: 13))
+            Text(localizedUI(title)).font(.system(size: 13))
             Spacer(minLength: 0)
             if let chevron {
                 Image(systemName: chevron ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))

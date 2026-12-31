@@ -106,6 +106,17 @@ func disabledChecks() {
     check(!disabled { $0.set(true, forKey: "App.browser.Enabled") }, "утилита отдельно, без центра: её выключатель")
     check(disabled { $0.set(false, forKey: "App.browser.Enabled") }, "утилита отдельно, выключена")
     check(disabled { $0.set(true, forKey: "App.browser.Enabled"); $0.set(false, forKey: "ModuleOn.browser") }, "не передан: тумблер центра главнее залежавшегося ключа утилиты")
+    let conflict = freshDefaults()
+    conflict.set(false, forKey: BrowserHelper.moduleOnKey)
+    conflict.set(true, forKey: BrowserHelper.enabledKey)
+    check(!BrowserHelper.moduleDisabled(in: conflict, standaloneOwner: true), "работающая автономная копия перекрывает прежнее выключение в центре")
+    check(BrowserHelper.moduleDisabled(in: conflict, standaloneOwner: false), "после выхода или сбоя автономной копии снова действует выбор центра")
+    check(!conflict.bool(forKey: BrowserHelper.moduleOnKey) && conflict.bool(forKey: BrowserHelper.enabledKey)
+          && conflict.object(forKey: BrowserHelper.handedOverKey) == nil, "проверка не меняет настройки или передачу")
+    conflict.set(true, forKey: BrowserHelper.moduleOnKey)
+    conflict.set(false, forKey: BrowserHelper.enabledKey)
+    check(BrowserHelper.moduleDisabled(in: conflict, standaloneOwner: true), "автономное выключение перекрывает старое включение")
+    check(!BrowserHelper.moduleDisabled(in: conflict, standaloneOwner: false), "без автономной копии включение центра сохраняется")
     // Утилиту удалили: центр снимает передачу, и тумблер снова читает общий ключ.
     check(disabled { $0.set(false, forKey: "ModuleOn.browser"); $0.removeObject(forKey: "App.browser.HandedOver"); $0.set(true, forKey: "App.browser.Enabled") }, "после удаления утилиты тумблер центра главный")
 }

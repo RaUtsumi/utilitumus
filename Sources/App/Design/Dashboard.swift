@@ -203,8 +203,8 @@ enum DashboardLive {
             return c.canStart ? DashState(text: "можно спать", actionTitle: "Не спать", actionIcon: "cup.and.saucer")
                               : DashState(text: "можно спать")
         }
-        let tail = c.endDate.map { " · ещё \(AwakeKeys.remainingText(until: $0))" } ?? ""
-        return DashState(text: "не спит\(tail)", actionTitle: "Можно спать", actionIcon: "moon.zzz")
+        let tail = c.endDate.map { localizedFormat(" · ещё %@", "\(AwakeKeys.remainingText(until: $0))") } ?? ""
+        return DashState(text: localizedFormat("не спит%@", "\(tail)"), actionTitle: "Можно спать", actionIcon: "moon.zzz")
     }
 }
 
@@ -226,12 +226,12 @@ struct DashboardPage: View, Equatable {
         // В обычном окне всё помещается без прокрутки; в самом маленьком — прокручивается.
         ScrollView(showsIndicators: false) { content }
             .scrollBounceBehavior(.basedOnSize)
-        .confirmationDialog(confirmation?.title ?? "", isPresented: Binding(
+        .confirmationDialog(QuickActionText.botTitle(confirmation?.title ?? ""), isPresented: Binding(
             get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }), presenting: confirmation) { item in
-            Button(item.button, role: .destructive) { item.run() }
-            Button("Отмена", role: .cancel) {}
+            Button(localizedUI(item.button), role: .destructive) { item.run() }
+            Button(localizedUI("Отмена"), role: .cancel) {}
         } message: { item in
-            Text(item.message)
+            Text(item.button == "Закрыть и спрятать" ? item.message : QuickActionText.message(item.message))
         }
     }
 
@@ -264,7 +264,7 @@ struct DashboardPage: View, Equatable {
                 .overlay(Image(systemName: "square.grid.2x2").font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.85)))
             VStack(alignment: .leading, spacing: 4) {
-                Text("Дашборд").font(DS.pageTitle)
+                Text(localizedUI("Дашборд")).font(DS.pageTitle)
                 HStack(spacing: 6) {
                     Circle().fill(needAccess.isEmpty && missing.isEmpty ? Color(red: 0.50, green: 0.78, blue: 0.58) : .orange)
                         .frame(width: 7, height: 7)
@@ -277,12 +277,20 @@ struct DashboardPage: View, Equatable {
     }
 
     static func summary(on: Int, of total: Int, needAccess: [Module], missing: [Module]) -> String {
+        if InterfaceStrings.shared.language != .russian {
+            let count = localizedFormat("Включено %@ из %@", String(on), String(total))
+            var parts: [String] = []
+            if !needAccess.isEmpty { parts.append(localizedFormat("Нужен доступ: %@", needAccess.map(\.title).joined(separator: ", "))) }
+            if !missing.isEmpty { parts.append(localizedFormat("Нет утилиты: %@", missing.map(\.title).joined(separator: ", "))) }
+            if parts.isEmpty { parts.append(localizedUI(on == 0 ? "Ничего не включено" : "Всё работает")) }
+            return (parts + [count]).joined(separator: " · ")
+        }
         let count = "\(on) из \(total) \(Fmt.word(total, "модуля", "модулей", "модулей")) \(on == 1 ? "включён" : "включены")"
-        let access = needAccess.isEmpty ? nil : "Нужен доступ: \(needAccess.map(\.title).joined(separator: ", "))"
-        let utility = missing.isEmpty ? nil : "Нет утилиты: \(missing.map(\.title).joined(separator: ", "))"
+        let access = needAccess.isEmpty ? nil : localizedFormat("Нужен доступ: %@", "\(needAccess.map(\.title).joined(separator: ", "))")
+        let utility = missing.isEmpty ? nil : localizedFormat("Нет утилиты: %@", "\(missing.map(\.title).joined(separator: ", "))")
         let problems = [access, utility].compactMap { $0 }
         if !problems.isEmpty { return (problems + [count]).joined(separator: " · ") }
-        return on == 0 ? "Ничего не включено · \(count)" : "Всё работает · \(count)"
+        return on == 0 ? localizedFormat("Ничего не включено · %@", "\(count)") : localizedFormat("Всё работает · %@", "\(count)")
     }
 
     // MARK: Секции
@@ -351,7 +359,7 @@ private struct DashCard: View {
                 ModuleIconBadge(module: module, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(module.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
-                    Text(state.text)
+                    Text(localizedUI(state.text))
                         .font(.system(size: 12))
                         .foregroundStyle(state.attention ? Color.orange : .white.opacity(0.55))
                         .lineLimit(1).minimumScaleFactor(0.85)
@@ -362,7 +370,7 @@ private struct DashCard: View {
             if !on {
                 DashButton(title: "Включить", solid: true, tint: tint) { DashboardLive.setOn(module, true) }
             } else if let title = state.actionTitle {
-                DashButton(title: title, icon: state.actionIcon, tint: tint) {
+                DashButton(title: QuickActionText.title(title, module: module), icon: state.actionIcon, tint: tint) {
                     DashboardLive.perform(module, ask: ask)
                 }
             }
@@ -375,9 +383,9 @@ private struct DashCard: View {
         .onTapGesture(perform: open)
         .contextMenu {
             if ModuleManager.shared.isExternal(module) {
-                Button(on ? "Выключить модуль" : "Включить модуль") { DashboardLive.setOn(module, !on) }
+                Button(localizedUI(on ? "Выключить модуль" : "Включить модуль")) { DashboardLive.setOn(module, !on) }
             }
-            Button("Открыть", action: open)
+            Button(localizedUI("Открыть"), action: open)
         }
         .accessibilityElement(children: .contain)
         .onPageActive { if $0 { slot.attach() } else { slot.detach() } }
@@ -397,7 +405,7 @@ private struct DashButton: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 if let icon { Image(systemName: icon).font(.system(size: 11, weight: .bold)) }
-                Text(title).font(.system(size: 12.5, weight: .semibold))
+                Text(localizedUI(title)).font(.system(size: 12.5, weight: .semibold))
             }
             .foregroundStyle(solid ? theme.onAccent : tint)
             .padding(.horizontal, 12).padding(.vertical, 6)

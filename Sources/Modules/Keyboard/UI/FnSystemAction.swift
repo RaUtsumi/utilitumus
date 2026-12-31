@@ -11,6 +11,7 @@ enum FnSystemAction {
     /// Пользователь просил отключить системное действие 🌐 и не отменял. Сбрасывается только
     /// выключением модуля, удалением утилиты, передачей без разрешения и когда утилиты нет и поставить её не вышло (`restore`).
     private static let keepOffKey = "Keyboard.KeepSystemFnOff"
+    private static let resumeKey = "Keyboard.ResumeAfterStandaloneExit"
 
     /// Текущее значение; nil — ключа нет (система действует по умолчанию, это не «ничего»).
     static var usage: Int? {
@@ -45,6 +46,18 @@ enum FnSystemAction {
     /// запомненное прежнее значение) — значит, пользователь просил отключить. Зовётся при запуске модуля.
     static func migrateKeepOff() {
         let defaults = Kit.defaults
+        if let resume = defaults.dictionary(forKey: resumeKey) as? [String: Bool] {
+            // Система могла измениться между запусками. Повторно запоминаем текущее
+            // действие, в том числе «ничего», только когда снова берём Fn под управление.
+            if resume["usage"] == true {
+                rememberUserZero()
+                defaults.set(true, forKey: keepOffKey)
+            }
+            if resume["dictation"] == true && dictationOnDoubleFn {
+                defaults.set(true, forKey: savedDictationKey)
+            }
+            defaults.removeObject(forKey: resumeKey)
+        }
         if defaults.object(forKey: keepOffKey) == nil { rememberUserZero() }
         if usage == 0 || defaults.object(forKey: savedKey) != nil { defaults.set(true, forKey: keepOffKey) }
     }
@@ -144,12 +157,19 @@ enum FnSystemAction {
         return keptOff && usage == 0 ? .write(nil) : .leave
     }
 
-    /// Вернуть значение, если его меняли мы. Зовут утилита, когда её выключили или удаляют (при выходе и обновлении она
-    /// зовёт `quit`), и центр, когда утилиты уже нет или она ещё не может слушать Fn. Повторный вызов ничего не меняет.
+    /// Отдельная утилита завершилась. Пока она не слушает Fn, системные действия нужны macOS.
+    static func suspendUntilNextStart() {
+        let intent = ["usage": keepsOff, "dictation": dictationOverridden]
+        restore(waitForSystem: true)
+        if intent.values.contains(true) { Kit.defaults.set(intent, forKey: resumeKey) }
+    }
+
+    /// Вернуть значение, если его меняли мы. Вызывают утилита и центр. Повторный вызов ничего не меняет.
     /// `waitForSystem` — процесс сейчас выйдет: применение настроек и перезапуск переключателя идут здесь, а не в фоне.
     static func restore(waitForSystem: Bool = false) {
         let dictationRestored = restoreDictation()
         let defaults = Kit.defaults
+        defaults.removeObject(forKey: resumeKey)
         var usageRestored = false
         if case .write(let value) = restoreStep(saved: defaults.object(forKey: savedKey), keptOff: keepsOff, usage: usage) {
             writeUsage(value)

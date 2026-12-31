@@ -42,7 +42,7 @@ struct BotsView<Model: BotsModel>: View {
     }
 
     private var unsafeBanner: some View {
-        Label("Кнопки отключены: \(model.state.file.detail). Пока права не исправлены, команды из файла не запускаются.",
+        Label(localizedFormat("Кнопки отключены: %@. Пока права не исправлены, команды из файла не запускаются.", "\(model.state.file.detail)"),
               systemImage: "lock.trianglebadge.exclamationmark.fill")
             .font(.callout).foregroundStyle(.orange)
             .fixedSize(horizontal: false, vertical: true)
@@ -57,7 +57,7 @@ struct BotsView<Model: BotsModel>: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             DSButton(scanning ? "Ищу…" : "Найти ботов", icon: "magnifyingglass", small: true) { model.findBots() }
                 .disabled(scanning)
-            Text("Смотрит LaunchAgents, процессы и папки проектов: токены не читает, в сеть не ходит. На папки в «Документах» macOS может спросить доступ.")
+            Text(localizedUI("Смотрит LaunchAgents, процессы и папки проектов: токены не читает, в сеть не ходит. На папки в «Документах» macOS может спросить доступ."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -67,18 +67,18 @@ struct BotsView<Model: BotsModel>: View {
         DSSection("Найденные боты", trailing: found.scanning ? "ищу…" : nil) {
             VStack(alignment: .leading, spacing: 10) {
                 if found.scanning {
-                    HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Смотрю LaunchAgents и процессы…").font(.callout).foregroundStyle(.secondary) }
+                    HStack(spacing: 8) { ProgressView().controlSize(.small); Text(localizedUI("Смотрю LaunchAgents и процессы…")).font(.callout).foregroundStyle(.secondary) }
                 } else if found.found.isEmpty {
-                    Text("Ничего не нашлось. Новых ботов нет, или проекты лежат там, куда поиск не заглядывает (только LaunchAgents и процессы вашего пользователя).")
+                    Text(localizedUI("Ничего не нашлось. Новых ботов нет, или проекты лежат там, куда поиск не заглядывает (только LaunchAgents и процессы вашего пользователя)."))
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(sure) { bot in BotFoundRow(bot: bot, busy: model.state.running) { model.addFound(bot.id) } }
                 if !maybe.isEmpty {
-                    Text("Возможно, это боты").font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 4)
+                    Text(localizedUI("Возможно, это боты")).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 4)
                     ForEach(maybe) { bot in BotFoundRow(bot: bot, busy: model.state.running) { model.addFound(bot.id) } }
                 }
                 if found.skipped > 0 {
-                    Text("Пропущено из-за необычного имени метки: \(found.skipped).").font(.caption).foregroundStyle(.secondary)
+                    Text(localizedFormat("Пропущено из-за необычного имени метки: %@.", "\(found.skipped)")).font(.caption).foregroundStyle(.secondary)
                 }
                 if !found.scanning {
                     HStack { Spacer(); DSButton("Закрыть", style: .plain, small: true) { model.dismissFound() } }
@@ -91,8 +91,8 @@ struct BotsView<Model: BotsModel>: View {
     @ViewBuilder private var emptyState: some View {
         DSSection("Как добавить бота") {
             VStack(alignment: .leading, spacing: 10) {
-                Text(emptyLead).font(.callout).fixedSize(horizontal: false, vertical: true)
-                Text("Файл: ~/Library/Application Support/Utilitumus/bots.toml. Команды запускаются как есть, без shell; кнопка появляется только у тех, что описаны. Токены в файл не пиши: «requires_env» проверяет лишь, что переменная задана.")
+                Text(localizedUI(emptyLead)).font(.callout).fixedSize(horizontal: false, vertical: true)
+                Text(localizedUI("Файл: ~/Library/Application Support/Utilitumus/bots.toml. Команды запускаются как есть, без shell; кнопка появляется только у тех, что описаны. Токены в файл не пиши: «requires_env» проверяет лишь, что переменная задана."))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Text(BotsText.example).font(.caption.monospaced()).textSelection(.enabled)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -104,7 +104,7 @@ struct BotsView<Model: BotsModel>: View {
 
     private var emptyLead: String {
         switch model.state.file.kind {
-        case .unsafe: return "Файл найден, но ему нельзя доверять: \(model.state.file.detail)."
+        case .unsafe: return localizedFormat("Файл найден, но ему нельзя доверять: %@.", "\(model.state.file.detail)")
         case .invalid: return "Файл найден, но не разобрался. Проверь кавычки и скобки: каждый бот начинается с [[bot]]."
         case .ok: return "В файле нет ни одного бота с id, name и project."
         case .missing: return "Ботов пока нет. Опиши их в файле, и они появятся здесь: статус, память, кнопки включить и выключить."
@@ -146,7 +146,7 @@ struct BotCardView: View {
                 Text(bot.name).font(DS.rowTitle).lineLimit(1).truncationMode(.middle)
                 Text(bot.project).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 8)
-                Text(bot.state.title).foregroundStyle(.secondary)
+                Text(localizedUI(bot.state.title)).foregroundStyle(.secondary)
             }
             if bot.state == .noConfig {
                 Label(bot.note, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
@@ -162,7 +162,7 @@ struct BotCardView: View {
                             Label(link.absoluteString.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""),
                                   systemImage: "arrow.up.right.square")
                         }
-                        .font(.caption).help("Панель бота — в браузере")
+                        .font(.caption).help(localizedUI("Панель бота — в браузере"))
                     }
                 }
                 if !bot.note.isEmpty {
@@ -187,7 +187,7 @@ struct BotCardView: View {
 
     private func fact(_ title: String, _ value: String) -> some View {
         HStack(spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(localizedUI(title)).font(.caption).foregroundStyle(.secondary)
             Text(value).font(.caption.weight(.semibold)).monospacedDigit()
         }
     }
@@ -207,7 +207,7 @@ struct BotFoundRow: View {
                 Text(bot.place).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Text(bot.why).font(.caption).fixedSize(horizontal: false, vertical: true)
                 if bot.monitorOnly {
-                    Label("Без launchd: бот только наблюдается, включить и выключить отсюда нельзя", systemImage: "eye")
+                    Label(localizedUI("Без launchd: бот только наблюдается, включить и выключить отсюда нельзя"), systemImage: "eye")
                         .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -238,16 +238,16 @@ struct BotsConfirmSheet<Model: BotsModel>: View {
             }
             Text(prompt.message).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if !prompt.command.isEmpty {
-                Text("Команда:").font(.caption).foregroundStyle(.secondary)
+                Text(localizedUI("Команда:")).font(.caption).foregroundStyle(.secondary)
                 Text(prompt.command).font(.caption.monospaced()).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 if model.state.running {
                     ProgressView().controlSize(.small)
-                    Text("Выполняю…").font(.callout).foregroundStyle(.secondary)
+                    Text(localizedUI("Выполняю…")).font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Отмена") { model.cancel() }.keyboardShortcut(.defaultAction).disabled(model.state.running)
+                Button(localizedUI("Отмена")) { model.cancel() }.keyboardShortcut(.defaultAction).disabled(model.state.running)
                 Button(prompt.confirmTitle, role: prompt.destructive ? .destructive : nil) { model.confirm(prompt.id) }
                     .disabled(model.state.running)
             }

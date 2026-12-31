@@ -30,7 +30,7 @@ struct AdviceSection: View {
                         if let stopID = item.stopID {
                             if item.savesMB > 0 {
                                 Text("−\(Fmt.mb(item.savesMB))").font(.callout).foregroundStyle(.secondary).monospacedDigit()
-                                    .help("Освободит \(Fmt.mb(item.savesMB))")
+                                    .help(localizedFormat("Освободит %@", "\(Fmt.mb(item.savesMB))"))
                             }
                             DSButton("Остановить…", small: true) { onStop(stopID) }
                         }
@@ -39,7 +39,7 @@ struct AdviceSection: View {
             }
             if let limit, items.count > limit, let onMore {
                 LoadLine {
-                    DSButton("ещё \(items.count - limit) — \(moreTitle)", icon: "chevron.right", style: .plain, small: true, action: onMore)
+                    DSButton(localizedFormat("ещё %@ — %@", "\(items.count - limit)", "\(moreTitle)"), icon: "chevron.right", style: .plain, small: true, action: onMore)
                 }
             }
         }
@@ -56,7 +56,7 @@ struct TopProgramsSection: View {
         DSSection("Кто больше всех", trailing: "RAM + сжато") {
             if list.isEmpty { LoadEmpty(text: "Пока нет данных.") }
             ForEach(Array(list)) { c in
-                DSRow(title: c.name) {
+                DSRow(title: c.name, verbatim: .title) {
                     Text(Fmt.mb(c.totalMB)).monospacedDigit()
                     ShareBar(values: [Double(c.totalMB)], maximum: maxV, width: 80)
                 }
@@ -91,7 +91,7 @@ struct FreeCandidatesSection: View {
                         }
                         if let gid = c.stoppableGroup {
                             DSButton("Остановить…", small: true) { onStopGroup(gid) }
-                                .help("Остановить группу")
+                                .help(localizedUI("Остановить группу"))
                         }
                     }
                 }
@@ -111,27 +111,27 @@ struct DiskSection: View {
         DSSection("Диск", trailing: model.isEmpty ? nil : model) {
             if disk.hasSmart {
                 DSRow(icon: "internaldrive.fill", title: "Износ SSD") {
-                    Text("\(pct(disk.wearPct)) · записано \(disk.writtenTB.map { Fmt.compact($0) + " TB" } ?? "—") · запас \(pct(disk.sparePct))")
+                    Text(localizedFormat("%@ · записано %@ · запас %@", "\(pct(disk.wearPct))", "\(disk.writtenTB.map { Fmt.compact($0) + " TB" } ?? "—")", "\(pct(disk.sparePct))"))
                         .font(.callout).foregroundStyle(.secondary).monospacedDigit()
                 }
                 if let errors = disk.mediaErrors, errors > 0 {
                     LoadLine {
-                        Label("Ошибок чтения/записи: \(errors) — сделай резервную копию", systemImage: "exclamationmark.triangle.fill")
+                        Label(localizedFormat("Ошибок чтения/записи: %@ — сделай резервную копию", "\(errors)"), systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
                     }
                 }
             }
             DSRow(icon: disk.hasSmart ? nil : "internaldrive.fill", title: "Запись в своп") {
-                let day = "≈\(Fmt.compact(disk.swapGBPerDay)) GB/день"
-                let share = disk.swapSharePct.map { " (\($0) % всей записи)" } ?? ""
+                let day = localizedFormat("≈%@ GB/день", "\(Fmt.compact(disk.swapGBPerDay))")
+                let share = disk.swapSharePct.map { localizedFormat(" (%@ % всей записи)", "\($0)") } ?? ""
                 Text(day + share).font(.callout).foregroundStyle(.secondary).monospacedDigit()
             }
-            DSRow(title: disk.swap24SpanHours.map { "За последние \(Int(min(24, $0.rounded()))) ч" } ?? "За сутки") {
+            DSRow(title: disk.swap24SpanHours.map { localizedFormat("За последние %@ ч", "\(Int(min(24, $0.rounded())))") } ?? "За сутки") {
                 if let gb = disk.swapWritten24hGB, let span = disk.swap24SpanHours {
                     // История короче суток: число — за то, что накоплено, а не пересчёт на сутки.
                     Text(Fmt.compact(span < 23 ? gb * span / 24 : gb) + " GB").font(.callout).foregroundStyle(.secondary).monospacedDigit()
                 } else {
-                    Text("копится").font(.callout).foregroundStyle(.secondary)
+                    Text(localizedUI("копится")).font(.callout).foregroundStyle(.secondary)
                 }
             }
             LoadNote(text: "Своп опасен не износом диска, а тормозами.")
@@ -142,8 +142,8 @@ struct DiskSection: View {
 /// Одна строка про диск для «Просто».
 func simpleDiskLine(_ d: DiskCard) -> String {
     var parts: [String] = []
-    if let wear = d.wearPct { parts.append("износ \(wear) %") }
-    parts.append("своп ≈\(Fmt.compact(d.swapGBPerDay)) GB/день")
+    if let wear = d.wearPct { parts.append(localizedFormat("износ %@ %", "\(wear)")) }
+    parts.append(localizedFormat("своп ≈%@ GB/день", "\(Fmt.compact(d.swapGBPerDay))"))
     return "Диск: " + parts.joined(separator: " · ")
 }
 
@@ -190,7 +190,7 @@ struct GroupsSection: View {
             }
             if groups.count > Self.initialLimit {
                 LoadLine {
-                    DSButton(all ? "свернуть до \(Self.initialLimit)" : "ещё \(groups.count - shown.count) — показать все",
+                    DSButton(all ? localizedFormat("свернуть до %@", "\(Self.initialLimit)") : localizedFormat("ещё %@ — показать все", "\(groups.count - shown.count)"),
                              icon: all ? "chevron.up" : "chevron.down", style: .plain, small: true) {
                         if all { fullKinds.remove(kind) } else { fullKinds.insert(kind) }
                     }
@@ -213,7 +213,7 @@ private struct GroupHeader: View {
         Button(action: toggle) {
             HStack(spacing: 8) {
                 Text(g.name).font(DS.rowTitle).lineLimit(1).help(g.path ?? "")
-                Text("\(g.count) проц.").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                Text(localizedFormat("%@ проц.", "\(g.count)")).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 Spacer()
                 Text(Fmt.mb(g.memMB)).monospacedDigit()
                 Text(Fmt.percent(Double(g.memMB), of: Double(totalRAM)))
@@ -243,8 +243,8 @@ private struct GroupBody: View {
             }
             if group.restCount > 0 || showAll {
                 HStack {
-                    Text(showAll ? "всего \(Fmt.plural(group.count, "процесс", "процесса", "процессов"))"
-                         : "ещё \(Fmt.plural(group.restCount, "процесс", "процесса", "процессов")) — \(Fmt.mb(group.restMB))")
+                    Text(showAll ? localizedFormat("всего %@", "\(Fmt.plural(group.count, "процесс", "процесса", "процессов"))")
+                         : localizedFormat("ещё %@ — %@", "\(Fmt.plural(group.restCount, "процесс", "процесса", "процессов"))", "\(Fmt.mb(group.restMB))"))
                         .font(.caption).foregroundStyle(.secondary)
                     DSButton(showAll ? "свернуть" : "показать все", style: .plain, small: true) { showAll.toggle() }
                 }
@@ -256,7 +256,7 @@ private struct GroupBody: View {
             }
             if !group.hints.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Что можно сделать").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(localizedUI("Что можно сделать")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     ForEach(group.hints) { h in
                         (Text(h.title).fontWeight(.semibold) + Text(" — \(h.how)") + Text(h.savesMB > 0 ? " ≈ \(Fmt.mb(h.savesMB))" : ""))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -285,7 +285,7 @@ private struct ProcessRow: View {
             Spacer()
             if let cpu = member.cpuPercent, cpu >= 1 {
                 Text("\(Int(cpu.rounded()))%").font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                    .help("Загрузка процессора (100% = одно ядро)")
+                    .help(localizedUI("Загрузка процессора (100% = одно ядро)"))
             }
             Text(mb.map { Fmt.mb($0) } ?? "—").monospacedDigit().frame(width: 76, alignment: .trailing)
             if member.stoppable {

@@ -124,7 +124,7 @@ private struct HistoryChartBody: View {
         VStack(alignment: .leading, spacing: 8) {
             legend
             stack
-            Text("своп").font(.caption).foregroundStyle(.secondary)
+            Text(localizedUI("своп")).font(.caption).foregroundStyle(.secondary)
             swap
         }
     }
@@ -279,8 +279,8 @@ private struct HoverMark: View {
                 }
             }
             Divider()
-            Text("своп \(Fmt.mb(p.swapMB)) · занято \(Fmt.mb(p.usedMB))").monospacedDigit()
-            if p.pressure > 1 { Text("давление \(p.pressure >= 4 ? "критическое" : "высокое")") }
+            Text(localizedFormat("своп %@ · занято %@", "\(Fmt.mb(p.swapMB))", "\(Fmt.mb(p.usedMB))")).monospacedDigit()
+            if p.pressure > 1 { Text(localizedFormat("давление %@", "\(p.pressure >= 4 ? "критическое" : "высокое")")) }
         }
         .font(.caption2)
         .padding(6)
@@ -306,12 +306,12 @@ struct HistorySpark: View, Equatable {
 
     var body: some View {
         if points.count < 2 {
-            Text("История ещё копится.").font(.caption).foregroundStyle(.secondary)
+            Text(localizedUI("История ещё копится.")).font(.caption).foregroundStyle(.secondary)
         } else {
             let used = range({ $0.usedMB }, minSpan: 2048), swap = range({ $0.swapMB }, minSpan: 1024)
             let hours = Double((points.last?.ts ?? 0) - (points.first?.ts ?? 0)) / 3600
             VStack(alignment: .leading, spacing: 4) {
-                Text("За \(hours >= 1 ? "\(Int(hours.rounded())) ч" : Fmt.duration(hours * 3600)): занято \(Fmt.gb(used.lowerBound + 1))–\(Fmt.gb(used.upperBound)) GB · своп \(Fmt.gb(max(0, swap.lowerBound)))–\(Fmt.gb(swap.upperBound)) GB")
+                Text(localizedFormat("За %@: занято %@–%@ GB · своп %@–%@ GB", "\(hours >= 1 ? "\(Int(hours.rounded())) ч" : Fmt.duration(hours * 3600))", "\(Fmt.gb(used.lowerBound + 1))", "\(Fmt.gb(used.upperBound))", "\(Fmt.gb(max(0, swap.lowerBound)))", "\(Fmt.gb(swap.upperBound))"))
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 Chart(points) { p in
                     AreaMark(x: .value("t", Date(timeIntervalSince1970: TimeInterval(p.ts))), yStart: .value("низ", used.lowerBound),

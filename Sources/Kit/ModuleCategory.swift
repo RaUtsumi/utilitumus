@@ -8,8 +8,10 @@ import Foundation
 /// Модуль, которого нет в таблице, попадает в последнюю группу.
 struct ModuleCategory: Identifiable, Hashable {
     let id: String
-    let title: String
-    let subtitle: String
+    var title: String { localizedUI(titleKey) }
+    var subtitle: String { localizedUI(subtitleKey) }
+    private let titleKey: String
+    private let subtitleKey: String
     /// Значок секции дашборда.
     let icon: String
     /// Средний оттенок гаммы (0…1).
@@ -19,16 +21,16 @@ struct ModuleCategory: Identifiable, Hashable {
     let modules: [Module]
 
     static let all: [ModuleCategory] = [
-        ModuleCategory(id: "background", title: "Фоном",
-                       subtitle: "Настроил и забыл — работает само",
+        ModuleCategory(id: "background", titleKey: "Фоном",
+                       subtitleKey: "Настроил и забыл — работает само",
                        icon: "moon.zzz.fill",
                        hue: 0.55, spread: 0.03, modules: [.sound, .mouse, .fans, .browser, .keyboard, .power, .brightness, .menubar]),
-        ModuleCategory(id: "handy", title: "Под рукой",
-                       subtitle: "Пользуешься каждый день",
+        ModuleCategory(id: "handy", titleKey: "Под рукой",
+                       subtitleKey: "Пользуешься каждый день",
                        icon: "hand.point.up.fill",
                        hue: 0.83, spread: 0.06, modules: [.stash, .voice, .clipboard, .mixer, .awake, .windows, .speak]),
-        ModuleCategory(id: "ai", title: "С ИИ",
-                       subtitle: "Когда агенты съедают память",
+        ModuleCategory(id: "ai", titleKey: "С ИИ",
+                       subtitleKey: "Когда агенты съедают память",
                        icon: "sparkles",
                        hue: 0.125, spread: 0.03, modules: [.load, .bots, .studio]),
     ]

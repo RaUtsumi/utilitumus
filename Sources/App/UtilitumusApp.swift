@@ -398,8 +398,8 @@ struct NoShownModules: View {
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: "square.grid.2x2").font(.system(size: 34)).foregroundStyle(.white.opacity(0.4))
-            Text("Панель пуста").font(.title3.weight(.semibold))
-            Text("Нет модулей в панели — верни нужные в Настройках")
+            Text(localizedUI("Панель пуста")).font(.title3.weight(.semibold))
+            Text(localizedUI("Нет модулей в панели — верни нужные в Настройках"))
                 .foregroundStyle(.white.opacity(0.55))
             DSButton("Открыть настройки", style: .primary) { ModuleManager.shared.settingsShown = true }
                 .padding(.top, 4)
@@ -497,11 +497,11 @@ struct AppCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .newItem) {}
         CommandGroup(after: .appInfo) {
-            Button("Проверить обновления…") { Updater.shared.check() }
-            Button("Что нового…") { WhatsNew.shared.isShown = true }
+            Button(localizedUI("Проверить обновления…")) { Updater.shared.check() }
+            Button(localizedUI("Что нового…")) { WhatsNew.shared.isShown = true }
             Divider()
-            Button("Создать репорт…") { NotificationCenter.default.post(name: .openReportEditor, object: nil) }
-            Button("Репорты…") { ReportService.shared.openHistory() }
+            Button(localizedUI("Создать репорт…")) { NotificationCenter.default.post(name: .openReportEditor, object: nil) }
+            Button(localizedUI("Репорты…")) { ReportService.shared.openHistory() }
         }
         // Свой пункт: системный «Settings…» без локализации в Info.plist был бы английским.
         CommandGroup(replacing: .appSettings) {
@@ -515,7 +515,7 @@ private struct SidebarCommand: View {
     @AppStorage(DS.sidebarHiddenKey) private var hidden = false
 
     var body: some View {
-        Button(hidden ? "Показать боковую панель" : "Скрыть боковую панель") {
+        Button(localizedUI(hidden ? "Показать боковую панель" : "Скрыть боковую панель")) {
             hidden.toggle()
         }
         .keyboardShortcut("s", modifiers: [.control, .command])
@@ -527,7 +527,7 @@ struct SettingsCommand: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button("Настройки…") {
+        Button(localizedUI("Настройки…")) {
             openWindow(id: "main")
             ModuleManager.shared.settingsShown = true
         }

@@ -75,7 +75,7 @@ struct ModuleCentered<Body: View, Actions: View>: View {
                 ModuleIconBadge(module: module, size: 84)
                     VStack(spacing: 6) {
                     Text(title).font(DS.pageTitle)
-                    Text(lead)
+                    Text(localizedUI(lead))
                         .font(.system(size: 13.5))
                         .foregroundStyle(.white.opacity(0.62))
                         .multilineTextAlignment(.center)

@@ -74,7 +74,7 @@ struct KeyboardView<Model: KeyboardModel>: View {
             DSRow(title: "Какой язык следующий", subtitle: "Порядок раскладок — как в системе") {
                 DSSegmented(LayoutMode.allCases, selection: $model.mode) { $0.title }
             }
-            DSRow(title: status.text, subtitle: "Сейчас включена: \(model.currentName)") {
+            DSRow(title: status.text, subtitle: localizedFormat("Сейчас включена: %@", "\(model.currentName)")) {
                 Image(systemName: status.icon).foregroundStyle(status.color)
             }
             // Отключить действие можно в чек-листе настройки (плашка сверху).
@@ -102,7 +102,7 @@ struct KeyboardView<Model: KeyboardModel>: View {
         DSSection("Конфликты с системой") {
             if let app = model.secureInputApp {
                 DSRow(icon: "lock.fill", title: "Сейчас Fn не слышно",
-                      subtitle: "Защищённый ввод в «\(app)»: пока он включён, macOS не отдаёт нажатия. Выйди из поля пароля или отключи Secure Keyboard Entry.",
+                      subtitle: localizedFormat("Защищённый ввод в «%@»: пока он включён, macOS не отдаёт нажатия. Выйди из поля пароля или отключи Secure Keyboard Entry.", "\(app)"),
                       iconTint: .orange) { EmptyView() }
             }
         }
@@ -132,7 +132,7 @@ struct KeyboardView<Model: KeyboardModel>: View {
     private var newAppMenu: some View {
         Menu {
             Button { model.newAppLayout = nil } label: {
-                Label("Как было", systemImage: model.newAppLayout == nil ? "checkmark" : "")
+                Label(localizedUI("Как было"), systemImage: model.newAppLayout == nil ? "checkmark" : "")
             }
             ForEach(model.layouts) { layout in
                 Button { model.newAppLayout = layout.id } label: {
@@ -188,7 +188,7 @@ struct KeyboardView<Model: KeyboardModel>: View {
                   subtitle: model.repairResult ?? "Если «Язык по Fn» не работает: сбросит системное действие и пересоздаст прослушивание") {
                 DSButton("Починить", small: true) { model.repair() }
             }
-            DSRow(icon: "doc.text", title: "Журнал (\(model.logCount))",
+            DSRow(icon: "doc.text", title: localizedFormat("Журнал (%@)", "\(model.logCount)"),
                   subtitle: "Пришли его, если что-то перестало работать") {
                 HStack(spacing: 8) {
                     DSButton("Скопировать журнал", icon: "doc.on.doc", small: true) { model.copyLog() }

@@ -123,10 +123,15 @@ final class SatelliteInstaller {
         self.hooks = hooks
     }
 
+    /// Реестр готовит настройки только при первой установке и возвращает действие для отката.
+    /// Оба вызова проходят под блокировкой автономной копии.
+    typealias UndoPreparation = @MainActor @Sendable () -> Void
+
     /// `beforeQuit` — последний шаг перед остановкой работающей утилиты: скачивание долгое, за это время она могла занять себя.
     /// Ошибка отсюда оставляет всё как было. `checkStaged` получает проверенный новый бандл и путь установленного:
     /// автообновление добавляет здесь свои отказы, обойти проверки выше оно не может.
     func install(_ app: CatalogApp, name: String, beforeQuit: @Sendable () async throws -> Void = {},
+                 prepareFresh: @MainActor @Sendable () -> UndoPreparation? = { nil },
                  checkStaged: @Sendable (URL, URL) throws -> Void = { _, _ in }) async throws {
         try Self.check(id: app.id)
         try Self.check(name: name)
@@ -148,6 +153,14 @@ final class SatelliteInstaller {
 
         let bundle = bundleURL(name)
         try checkStaged(staged, bundle)
+        // В старом архиве служба ещё не знает о блокировке владельца. До замены,
+        // остановки или bootstrap исключаем автономный запуск на всё время установки и отката.
+        let gate = try SatelliteOwnership.standalone(label: KitLink.bundleID(app.id),
+                                                      directory: paths.agentsDir.deletingLastPathComponent())
+        guard try gate.acquire() else {
+            throw SatelliteInstallError.busy("заверши отдельное приложение «\(name)» через ⌘Q и повтори установку")
+        }
+        defer { withExtendedLifetime(gate) {} }
         let agent = agentURL(app.id)
         let hadBundle = fm.fileExists(atPath: bundle.path)
         let oldAgent = try? Data(contentsOf: agent)
@@ -165,6 +178,7 @@ final class SatelliteInstaller {
         }
         if updating { hooks[app.id]?.beforeReplace(bundle) }
         var replaced = false
+        let undoPreparation = hadBundle ? nil : await prepareFresh()
         do {
             try fm.createDirectory(at: paths.appsDir, withIntermediateDirectories: true)
             try fm.createDirectory(at: paths.agentsDir, withIntermediateDirectories: true)
@@ -189,6 +203,7 @@ final class SatelliteInstaller {
             // Своя задача: отмена install не должна оборвать откат, иначе `Task.sleep` между
             // попытками `bootstrap` бросит сразу и старая версия останется не загруженной.
             let problems = await Task { await self.rollback(undo) }.value
+            await undoPreparation?()
             guard problems.isEmpty else {
                 throw SatelliteInstallError.rollbackFailed(cause: error.localizedDescription, problems: problems)
             }

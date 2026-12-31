@@ -18,6 +18,21 @@ struct MenubarView<Model: MenubarModel>: View {
                     DSButton(state.collapsed ? "Показать все" : "Свернуть", icon: state.collapsed ? "chevron.left" : "chevron.right",
                              style: .primary) { model.send(.toggle) }
                 }
+                if let delay = state.autoCollapse {
+                    DSRow(icon: "timer", title: "Сворачивать группу",
+                          subtitle: delay == .manual
+                            ? "Группа остаётся открытой, пока ты не свернёшь её."
+                            : "После раскрытия значки слева от черты снова скроются через выбранное время.") {
+                        Picker(localizedUI("Сворачивать группу"), selection: Binding(get: { delay }, set: {
+                            model.send(.setAutoCollapse(delay: $0))
+                        })) {
+                            ForEach(MenubarDelay.allCases, id: \.self) { option in
+                                Text(option == .manual ? localizedUI("Вручную") : String(format: localizedUI("Через %d с"), option.rawValue)).tag(option)
+                            }
+                        }
+                        .labelsHidden().frame(width: 132)
+                    }
+                }
             }
             DSSection("Значки слева направо") {
                 if !state.trusted {
@@ -32,7 +47,7 @@ struct MenubarView<Model: MenubarModel>: View {
                 }
                 ForEach(state.entries) { item in
                     DSRow(icon: item.hidden ? "eye.slash" : "eye", title: item.name,
-                          subtitle: item.hidden ? "В скрытой группе" : "Всегда на виду") {
+                          subtitle: item.hidden ? "В скрытой группе" : "Всегда на виду", verbatim: .title) {
                         HStack(spacing: 8) {
                             arrow(item, .left)
                             arrow(item, .right)
@@ -44,7 +59,7 @@ struct MenubarView<Model: MenubarModel>: View {
                     }
                 }
             }
-            Text("Вручную держи ⌘ и перетаскивай значки в строке меню. Оставь стрелку справа от черты. Некоторые системные значки закреплены или недоступны в списке. Если значок за вырезом камеры, сначала освободи место справа.")
+            Text(localizedUI("Вручную держи ⌘ и перетаскивай значки в строке меню. Оставь стрелку справа от черты. Некоторые системные значки закреплены или недоступны в списке. Если значок за вырезом камеры, сначала освободи место справа."))
                 .font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.6)).padding(.horizontal, 6)
         }
         .disabled(state.busy)

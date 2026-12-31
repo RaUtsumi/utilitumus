@@ -14,7 +14,7 @@ let saved = "Keyboard.SavedFnUsage", keepOff = "Keyboard.KeepSystemFnOff"
 
 /// Чистое состояние: система держит `usage` (nil — ключа нет), больше ничего не запомнено.
 func reset(usage: Int?) {
-    for key in [saved, keepOff, "Keyboard.SavedDictationEnabled", "Test.HotKeys", "Test.ApplyCount", "Test.ApplyWaited", "Test.ApplyRestart"] {
+    for key in [saved, keepOff, "Keyboard.ResumeAfterStandaloneExit", "Keyboard.SavedDictationEnabled", "Test.HotKeys", "Test.ApplyCount", "Test.ApplyWaited", "Test.ApplyRestart"] {
         d.removeObject(forKey: key)
     }
     if let usage { d.set(usage, forKey: "Test.FnUsage") } else { d.removeObject(forKey: "Test.FnUsage") }
@@ -117,6 +117,29 @@ FnSystemAction.disableDictation()
 check(!FnSystemAction.dictationOnDoubleFn && FnSystemAction.dictationOverridden, "диктовка снята, метка стоит")
 FnSystemAction.restore()
 check(FnSystemAction.dictationOnDoubleFn && !FnSystemAction.dictationOverridden, "диктовка возвращена, метка снята")
+
+// Самостоятельный запуск: системные действия возвращаются между сессиями.
+for changed in [0, 2] {
+    reset(usage: 1)
+    d.set(hot, forKey: "Test.HotKeys")
+    FnSystemAction.disableAll()
+    FnSystemAction.suspendUntilNextStart()
+    check(FnSystemAction.usage == 1 && FnSystemAction.dictationOnDoubleFn && d.bool(forKey: "Test.ApplyWaited"),
+          "⌘Q: 🌐 и диктовка восстановлены синхронно")
+    d.set(changed, forKey: "Test.FnUsage")
+    FnSystemAction.migrateKeepOff()
+    _ = FnSystemAction.reapplyAll()
+    check(FnSystemAction.usage == 0 && !FnSystemAction.dictationOnDoubleFn, "повторный запуск применил настройку пользователя")
+    FnSystemAction.restore()
+    check(FnSystemAction.usage == changed && FnSystemAction.dictationOnDoubleFn, "выключение вернуло новое значение \(changed)")
+}
+reset(usage: 2)
+FnSystemAction.disable()
+FnSystemAction.suspendUntilNextStart()
+FnSystemAction.restore()
+FnSystemAction.migrateKeepOff()
+_ = FnSystemAction.reapplyAll()
+check(FnSystemAction.usage == 2, "выключение между сеансами отменяет повторное применение")
 
 // Выход сразу после возврата (удаление): применение ждёт, а не уходит в фон.
 reset(usage: 1)

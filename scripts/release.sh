@@ -129,5 +129,5 @@ if [ -n "$DRY_RUN" ]; then
   echo "Архив: build/Utilitumus.zip"
   echo "Ничего не выложено (--dry-run)."
 else
-  echo "Выложено: https://github.com/$REPO/releases/tag/$TAG"
+  echo "Выложено: https://github.com/RaUtsumi/utilitumus/releases/tag/$TAG"
 fi

@@ -84,11 +84,12 @@ struct AutoUpdateRecord: Codable, Equatable {
             "\(Module(rawValue: item.id)?.title ?? item.id) \(item.from) → \(item.to)"
         }
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ru_RU")
+        let language = InterfaceStrings.shared.language
+        formatter.locale = Locale(identifier: language == .russian ? "ru_RU" : language.rawValue)
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         formatter.doesRelativeDateFormatting = true
-        return "Обновилось само: \(names.joined(separator: ", ")). \(formatter.string(from: at))"
+        return localizedFormat("Обновилось само: %@. %@", names.joined(separator: ", "), formatter.string(from: at))
     }
 }
 

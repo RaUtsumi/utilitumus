@@ -364,6 +364,14 @@ func spin(_ seconds: Double, until condition: () -> Bool) {
 func received(_ reply: Data) -> Bool? { (try? JSONDecoder().decode(ClipboardKeyReply.self, from: reply))?.received }
 
 MainActor.assumeIsolated {
+    do {
+        let module: SatelliteModule = ClipboardModule(keyring: FakeKeyring(), directory: makeDir(index: history))
+        var opened = 0
+        module.bindOpenWindow { opened += 1 }
+        ClipboardPanelHost.shared.settingsOpener?()
+        check(opened == 1, "панель открывает локальное окно настроек без XPC")
+        ClipboardPanelHost.shared.settingsOpener = nil
+    }
     check(!LinkCaller.isHub, "затвор: вне вызова по связи центром никто не считается")
     check(LinkCaller.run(fromHub: true) { LinkCaller.isHub }, "затвор: в вызове от центра isHub истинно")
     check(!LinkCaller.run(fromHub: false) { LinkCaller.isHub }, "затвор: в вызове от не-центра isHub ложно")

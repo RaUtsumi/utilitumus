@@ -368,8 +368,8 @@ struct MemoryCard: View {
             if mode == .full, let part = drill { DrillPanel(snapshot: snapshot, part: part, palette: palette, onStop: onStop) }
             if mode == .full, big { programsLegend }
             if mode == .full, big, map.heldMB > 0 {
-                Text("Программы держат \(Fmt.mb(map.heldMB)), из них \(Fmt.mb(map.swappedMB)) сжато или в свопе"
-                     + (map.heldMB > m.totalMB ? " — поэтому сумма больше \(Fmt.gb(Double(m.totalMB))) GB." : "."))
+                Text(localizedFormat("Программы держат %@, из них %@ сжато или в свопе", "\(Fmt.mb(map.heldMB))", "\(Fmt.mb(map.swappedMB))")
+                     + (map.heldMB > m.totalMB ? localizedFormat(" — поэтому сумма больше %@ GB.", "\(Fmt.gb(Double(m.totalMB)))") : "."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -378,7 +378,7 @@ struct MemoryCard: View {
 
     private var simpleHeader: some View {
         VStack(alignment: .leading, spacing: 4) {
-            (Text("Занято ") + Text(Fmt.gb(Double(m.usedMB))).fontWeight(.semibold) + Text(" из \(Fmt.gb(Double(m.totalMB))) GB · давление ")
+            (Text(localizedUI("Занято ")) + Text(Fmt.gb(Double(m.usedMB))).fontWeight(.semibold) + Text(localizedFormat(" из %@ GB · давление ", "\(Fmt.gb(Double(m.totalMB)))"))
                 + Text(LoadText.pressureWord(m.pressure)).fontWeight(.semibold))
                 .font(.title3).monospacedDigit()
             summaryLine(simple: true)
@@ -388,10 +388,10 @@ struct MemoryCard: View {
     private var fullHeader: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Занято \(Fmt.gb(Double(m.usedMB))) GB · \(Fmt.percent(Double(m.usedMB), of: Double(m.totalMB)))")
+                Text(localizedFormat("Занято %@ GB · %@", "\(Fmt.gb(Double(m.usedMB)))", "\(Fmt.percent(Double(m.usedMB), of: Double(m.totalMB)))"))
                     .font(.headline).monospacedDigit()
                 Spacer()
-                Text("из \(Fmt.gb(Double(m.totalMB))) GB").foregroundStyle(.secondary).monospacedDigit()
+                Text(localizedFormat("из %@ GB", "\(Fmt.gb(Double(m.totalMB)))")).foregroundStyle(.secondary).monospacedDigit()
             }
             summaryLine(simple: false)
         }
@@ -405,10 +405,10 @@ struct MemoryCard: View {
             // macOS вместе с ядром — с программами сходится с «занято».
             parts.append("macOS ≈ \(Fmt.mb(map.macosMB + m.wiredMB))")
         } else {
-            parts.append("macOS ≈ \(Fmt.mb(map.macosMB))" + (kern > 0 ? " + ядро \(Fmt.mb(kern))" : ""))
+            parts.append("macOS ≈ \(Fmt.mb(map.macosMB))" + (kern > 0 ? localizedFormat(" + ядро %@", "\(Fmt.mb(kern))") : ""))
         }
-        parts.append("твои программы ≈ \(Fmt.mb(map.programsMB))")
-        parts.append("кэш \(Fmt.mb(map.cacheMB)) (освобождается сам)")
+        parts.append(localizedFormat("твои программы ≈ %@", "\(Fmt.mb(map.programsMB))"))
+        parts.append(localizedFormat("кэш %@ (освобождается сам)", "\(Fmt.mb(map.cacheMB))"))
         return Text(parts.joined(separator: " · ")).font(.callout).foregroundStyle(.secondary).monospacedDigit()
     }
 
@@ -439,7 +439,7 @@ struct MemoryCard: View {
     private var programsLegend: some View {
         let entries = palette.legend(for: map).filter { $0.mb > 0 }
         return VStack(alignment: .leading, spacing: 4) {
-            Text("кто держит:").font(.caption).foregroundStyle(.secondary)
+            Text(localizedUI("кто держит:")).font(.caption).foregroundStyle(.secondary)
             FlowGrid(minWidth: 170, spacing: 8, rowSpacing: 4) {
                 ForEach(entries) { e in
                     HStack(spacing: 6) {
@@ -467,7 +467,7 @@ struct DrillPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Разбор: \(part.title)").font(.subheadline.weight(.semibold))
+                Text(localizedFormat("Разбор: %@", "\(part.title)")).font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(Fmt.mb(part.mb(snapshot.memory))).monospacedDigit().foregroundStyle(.secondary)
             }
@@ -484,7 +484,7 @@ struct DrillPanel: View {
                             Text(r.name).lineLimit(1)
                             Text(kindName(r.kind)).font(.caption).foregroundStyle(.secondary)
                             Spacer()
-                            (Text("в RAM ") + Text(Fmt.mb(r.ramMB)).fontWeight(.semibold) + Text(" · сжато/своп ")
+                            (Text(localizedUI("в RAM ")) + Text(Fmt.mb(r.ramMB)).fontWeight(.semibold) + Text(localizedUI(" · сжато/своп "))
                                 + Text(Fmt.mb(r.swappedMB)).fontWeight(.semibold))
                                 .font(.callout).monospacedDigit().foregroundStyle(.secondary)
                             ShareBar(values: [Double(r.ramMB), Double(r.swappedMB)], maximum: maxV, colors: [.blue, .orange], width: 60)
@@ -504,7 +504,7 @@ struct DrillPanel: View {
                         Spacer()
                         Text(Fmt.mb(r.mb)).monospacedDigit()
                         if r.stoppable {
-                            StopButton(help: "Остановить \(r.name)") { onStop(r.rowID) }
+                            StopButton(help: localizedFormat("Остановить %@", "\(r.name)")) { onStop(r.rowID) }
                         }
                     }
                 }

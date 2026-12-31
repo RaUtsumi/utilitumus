@@ -7,6 +7,8 @@ import Combine
     private var toggleItem: NSStatusItem?
     private var divider: NSStatusItem?
     private var operation: Task<Void, Never>?
+    private var collapseTimer: Timer? { didSet { oldValue?.invalidate() } }
+    private static let delayKey = "MenubarAutoCollapseSeconds"
     private static let key = "MenubarCollapsed"
 
     func start() {
@@ -22,7 +24,9 @@ import Combine
         edge.button?.toolTip = "Перетащи с ⌘ значки влево от этой черты, чтобы скрыть их"
         divider = edge
         state.trusted = AXIsProcessTrusted()
+        state.autoCollapse = MenubarDelay(rawValue: Kit.defaults.integer(forKey: Self.delayKey)) ?? .manual
         display(false)
+        scheduleCollapse()
         if Kit.defaults.bool(forKey: Self.key) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 guard let self, self.divider != nil, !self.state.busy, !self.state.collapsed,
@@ -33,6 +37,7 @@ import Combine
     }
 
     func stop() {
+        collapseTimer = nil
         operation?.cancel()
         operation = nil
         for item in [divider, toggleItem].compactMap({ $0 }) { NSStatusBar.system.removeStatusItem(item) }
@@ -57,12 +62,25 @@ import Combine
                                            accessibilityDescription: collapsed ? "Показать значки" : "Свернуть группу")
     }
 
+    private func scheduleCollapse() {
+        collapseTimer = nil
+        guard let interval = state.collapseInterval else { return }
+        // Используем обычный режим RunLoop, без событий отслеживания меню.
+        collapseTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.state.collapseInterval != nil else { return }
+                self.changeVisibility()
+            }
+        }
+    }
+
     @objc private func toggle() {
         guard !state.busy else { return }
         changeVisibility()
     }
 
     private func changeVisibility() {
+        collapseTimer = nil
         if !state.collapsed {
             guard let edge = divider?.button?.window, let button = toggleItem?.button?.window,
                   let screen = edge.screen, button.screen == screen,
@@ -75,6 +93,7 @@ import Combine
         state.collapsed.toggle()
         Kit.defaults.set(state.collapsed, forKey: Self.key)
         display(state.collapsed)
+        scheduleCollapse()
         state.notice = nil
     }
 
@@ -90,9 +109,14 @@ import Combine
                 NSWorkspace.shared.open(url)
             }
         case .toggle: toggle()
+        case let .setAutoCollapse(delay):
+            Kit.defaults.set(delay.rawValue, forKey: Self.delayKey)
+            state.autoCollapse = delay
+            scheduleCollapse()
         case .refresh, .move:
             guard state.trusted else { state.entries = []; state.notice = "Разреши универсальный доступ."; return }
             state.busy = true
+            scheduleCollapse()
             state.notice = nil
             if state.collapsed { display(false) }
             operation = Task { [weak self] in await self?.update(action) }
@@ -118,6 +142,7 @@ import Combine
             if !Task.isCancelled {
                 display(state.collapsed)
                 state.busy = false
+                scheduleCollapse()
                 operation = nil
             }
         }

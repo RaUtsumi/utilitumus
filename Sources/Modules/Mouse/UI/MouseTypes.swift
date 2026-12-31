@@ -32,7 +32,7 @@ struct MouseSettings: Equatable, Codable, Sendable {
         guard needsTap else { return "всё как в системе" }
         var parts: [String] = []
         if mouseDirection == .reversed || magicMouseDirection == .reversed { parts.append("прокрутка обратная") }
-        if smoothEnabled { parts.append("плавность \(Int((smoothness * 100).rounded())) %") }
+        if smoothEnabled { parts.append(localizedFormat("плавность %@ %", "\(Int((smoothness * 100).rounded()))")) }
         return parts.joined(separator: " · ")
     }
 

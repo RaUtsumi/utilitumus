@@ -1,8 +1,8 @@
 import Combine
 import SwiftUI
 
-/// Модуль внутри своей утилиты. Всё остальное делает `SatelliteHost`. `init` ничего не запускает: копия из Finder
-/// создаёт модуль, просит настоящую показать окно и выходит. Работа идёт только между `start` и остановкой.
+/// Модуль внутри своей утилиты. Всё остальное делает `SatelliteHost`. `init` ничего не запускает: при установленном агенте
+/// копия из Finder просит службу показать окно и выходит. Работа идёт только между `start` и остановкой.
 /// Главный поток не занимать: центр ждёт ответа 2 с, и зависшая утилита для него не отвечает.
 @MainActor protocol SatelliteModule: AnyObject {
     /// Заголовок, значок и фон окна.
@@ -20,6 +20,10 @@ import SwiftUI
     /// Выход ради обновления или выхода из системы, и прямо перед заменой бандла при самообновлении. Системные настройки
     /// пользователя остаются: следующая версия их ждёт. Самообновление сорвалось — снова `start()`. По умолчанию `stop()`.
     func stopForUpdate()
+    /// Самостоятельная копия выходит без преемника. Возвратить временные системные настройки.
+    func stopStandalone()
+    /// Панели модуля могут открыть своё окно и без службы launchd.
+    func bindOpenWindow(_ open: @escaping () -> Void)
     /// Утилиту удаляют: снять и системные настройки. По умолчанию `stop()`.
     func stopForUninstall()
 
@@ -59,6 +63,16 @@ extension SatelliteModule {
     var linkName: String { module.rawValue }
     func enterPassive() { stop() }
     func stopForUpdate() { stop() }
+    func stopStandalone() { stopForUpdate() }
+    func bindOpenWindow(_ open: @escaping () -> Void) {}
+
+    func finishSession(launch: SatelliteRole.Launch, working: Bool, handingOver: Bool) {
+        if launch == .standalone && working && !handingOver {
+            stopStandalone()
+        } else {
+            stopForUpdate()
+        }
+    }
     func stopForUninstall() { stop() }
     var menuReading: String { "" }
     var menuDetails: String? { nil }

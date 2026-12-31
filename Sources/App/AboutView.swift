@@ -29,7 +29,7 @@ struct AboutView: View, Equatable {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .help(isEnabled(module) ? "Открыть" : "Открыть — там его можно включить")
+                        .help(localizedUI(isEnabled(module) ? "Открыть" : "Открыть — там его можно включить"))
                     }
                 }
             }
@@ -45,7 +45,7 @@ struct AboutView: View, Equatable {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text("Utilitumus").font(.system(size: 17, weight: .semibold))
-                    DSChip("Версия \(updater.currentVersion)", color: .white.opacity(0.7))
+                    DSChip(localizedFormat("Версия %@", "\(updater.currentVersion)"), color: .white.opacity(0.7))
                 }
                 HStack(spacing: 8) {
                     DSButton("Что нового", icon: "sparkles", style: .primary, small: true) {
@@ -54,7 +54,7 @@ struct AboutView: View, Equatable {
                     DSButton("Приветствие", icon: "play.fill", small: true) {
                         NotificationCenter.default.post(name: Welcome.replay, object: nil)
                     }
-                    .help("Показать приветственный ролик ещё раз")
+                    .help(localizedUI("Показать приветственный ролик ещё раз"))
                     DSButton("Проверить обновления", icon: "arrow.triangle.2.circlepath", small: true) {
                         updater.check()
                     }
@@ -87,8 +87,8 @@ struct AboutView: View, Equatable {
         let all = ModuleScope.shown(Module.allCases)
         let on = all.filter(isEnabled).count
         return HStack(spacing: 6) {
-            Text("Модулей: \(all.count), включено: \(on).")
-            Text("Открытый код — делай форк и предлагай свои модули.")
+            Text(localizedFormat("Модулей: %@, включено: %@.", "\(all.count)", "\(on)"))
+            Text(localizedUI("Открытый код — делай форк и предлагай свои модули."))
             Spacer()
             DSButton("Настройки", style: .plain, small: true) { modules.settingsShown = true }
         }

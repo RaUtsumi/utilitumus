@@ -15,7 +15,7 @@ struct BrightnessView<Model: BrightnessModel>: View {
             DSSection("Экраны") {
                 ForEach(state.displays) { display in
                     DSRow(icon: display.builtin ? "laptopcomputer" : "display", title: display.name,
-                          subtitle: display.builtin ? "Встроенный экран" : "Внешний монитор") {
+                          subtitle: display.builtin ? "Встроенный экран" : "Внешний монитор", verbatim: .title) {
                         control(display.id, display.level, title: display.name)
                     }
                 }

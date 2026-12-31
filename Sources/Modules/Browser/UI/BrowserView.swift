@@ -141,7 +141,7 @@ struct BrowserView: View {
             introStep("cursorarrow.click.2", "Выбери браузер у курсора")
             Spacer(minLength: 0)
             DSButton("", icon: "xmark", style: .plain, small: true) { introHidden = true }
-                .help("Скрыть быстрый старт")
+                .help(localizedUI("Скрыть быстрый старт"))
         }
         .padding(.horizontal, 14).padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: DS.groupRadius, style: .continuous).fill(theme.group))
@@ -188,7 +188,7 @@ struct BrowserView: View {
                         } trailing: { EmptyView() }
                     }
                 } else {
-                    BRow(title: "Не по умолчанию", subtitle: defaultName.map { "Сейчас: \($0)" }, minHeight: 44) {
+                    BRow(title: "Не по умолчанию", subtitle: defaultName.map { localizedFormat("Сейчас: %@", "\($0)") }, minHeight: 44) {
                         symbolTile("globe")
                     } trailing: { EmptyView() }
                 }
@@ -245,7 +245,7 @@ struct BrowserView: View {
                     try await NSWorkspace.shared.setDefaultApplication(at: appURL, toOpenURLsWithScheme: scheme)
                 }
             } catch {
-                errorText = "Не получилось: \(error.localizedDescription)"
+                errorText = localizedFormat("Не получилось: %@", "\(error.localizedDescription)")
             }
             busy = false
             refreshDefault()
@@ -285,7 +285,7 @@ struct BrowserView: View {
                 Button {
                     chooseApplication()
                 } label: {
-                    Label("Добавить приложение", systemImage: "plus")
+                    Label(localizedUI("Добавить приложение"), systemImage: "plus")
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 14).padding(.vertical, 10)
@@ -322,7 +322,7 @@ struct BrowserView: View {
     /// Скрытые браузеры: компактные чипы, клик возвращает в панель.
     private func hiddenStrip(_ list: [InstalledBrowser]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Ещё \(list.count) — клик вернёт в панель")
+            Text(localizedFormat("Ещё %@ — клик вернёт в панель", "\(list.count)"))
                 .font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.5))
             FlowLayout(spacing: 6) {
                 ForEach(list) { browser in
@@ -339,7 +339,7 @@ struct BrowserView: View {
                         .background(Capsule().fill(.white.opacity(0.08)))
                     }
                     .buttonStyle(.plain)
-                    .help("Показывать \(browser.name) в панели")
+                    .help(localizedFormat("Показывать %@ в панели", "\(browser.name)"))
                 }
             }
         }
@@ -426,13 +426,13 @@ struct BrowserView: View {
         let title: String
         switch rule.kind {
         case .domain: title = rule.value
-        case .app: title = "из \(rule.title ?? rule.value)"
+        case .app: title = localizedFormat("из %@", "\(rule.title ?? rule.value)")
         }
         return BRow(title: title, minHeight: 44) {
             ruleIcon(rule)
         } trailing: {
             HStack(spacing: 8) {
-                if rule.isPrivate { Image(systemName: "eyeglasses").font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)).help("Приватное окно") }
+                if rule.isPrivate { Image(systemName: "eyeglasses").font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)).help(localizedUI("Приватное окно")) }
                 Image(systemName: "arrow.right").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.4))
                 if let browser {
                     HStack(spacing: 5) {
@@ -451,7 +451,7 @@ struct BrowserView: View {
                     Image(systemName: "minus.circle").font(.system(size: 14)).foregroundStyle(.white.opacity(0.45))
                 }
                 .buttonStyle(.plain)
-                .help("Удалить правило")
+                .help(localizedUI("Удалить правило"))
             }
         }
     }
@@ -581,20 +581,20 @@ private struct AddRuleSheet: View {
     private var domainNote: String? {
         guard let normalizedDomain else { return nil }
         if normalizedDomain.contains("/") {
-            return "Только ссылки на \(normalizedDomain)/…: правило с путём важнее правила на весь сайт."
+            return localizedFormat("Только ссылки на %@/…: правило с путём важнее правила на весь сайт.", "\(normalizedDomain)")
         }
         guard normalizedDomain != domain.trimmingCharacters(in: .whitespaces) else { return nil }
-        return "Сохранится как \(normalizedDomain). Поддомены тоже подойдут."
+        return localizedFormat("Сохранится как %@. Поддомены тоже подойдут.", "\(normalizedDomain)")
     }
 
     private var privateNote: String? {
         guard let browser, !browser.supportsPrivate else { return nil }
-        return "\(browser.name) не умеет открывать приватное окно из командной строки."
+        return localizedFormat("%@ не умеет открывать приватное окно из командной строки.", "\(browser.name)")
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Новое правило").font(.system(size: 20, weight: .bold, design: .rounded))
+            Text(localizedUI("Новое правило")).font(.system(size: 20, weight: .bold, design: .rounded))
 
             DSSection("Условие") {
                 DSRow(icon: "line.3.horizontal.decrease", title: "Когда") {
@@ -604,7 +604,7 @@ private struct AddRuleSheet: View {
                 }
                 if kind == .domain {
                     DSRow(icon: "globe", title: "Домен", subtitle: domainNote) {
-                        TextField("", text: $domain, prompt: Text("google.com или github.com/apple"))
+                        TextField("", text: $domain, prompt: Text(localizedUI("google.com или github.com/apple")))
                             .textFieldStyle(.plain)
                             .multilineTextAlignment(.trailing)
                             .frame(width: 170)
@@ -622,7 +622,7 @@ private struct AddRuleSheet: View {
                                 }
                             }
                             Divider()
-                            Button("Другое приложение…") { chooseFromDisk() }
+                            Button(localizedUI("Другое приложение…")) { chooseFromDisk() }
                         } label: {
                             if let app {
                                 HStack(spacing: 6) {
@@ -630,7 +630,7 @@ private struct AddRuleSheet: View {
                                     Text(app.name)
                                 }
                             } else {
-                                Text("Выбрать приложение")
+                                Text(localizedUI("Выбрать приложение"))
                             }
                         }
                         .fixedSize()
@@ -640,7 +640,7 @@ private struct AddRuleSheet: View {
 
             DSSection("Куда открывать") {
                 DSRow(icon: "safari", title: "Открывать в") {
-                    Picker("Открывать в", selection: $browserID) {
+                    Picker(localizedUI("Открывать в"), selection: $browserID) {
                         // Правило на приложение, которому нельзя верить, открывает панель. Новое такое завести нельзя, старое видно.
                         ForEach(catalog.browsers.filter { catalog.canTarget($0.id) || $0.id == browserID }) { browser in
                             Text(browser.name).tag(browser.id)

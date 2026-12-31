@@ -50,7 +50,7 @@ struct LoadScreen<Model: LoadModel>: View {
     /// «Давление: норма · Своп 2.1/4 GB» — строка под названием.
     private var subtitle: String {
         guard let m = store.measure?.memory else { return "Считаю…" }
-        return "Давление: \(LoadText.pressureWord(m.pressure)) · Своп \(Fmt.gb(Double(m.swapUsedMB)))/\(Fmt.gb(Double(m.swapTotalMB))) GB"
+        return localizedFormat("Давление: %@ · Своп %@/%@ GB", "\(LoadText.pressureWord(m.pressure))", "\(Fmt.gb(Double(m.swapUsedMB)))", "\(Fmt.gb(Double(m.swapTotalMB)))")
             + (LoadText.swapIsHot(m) ? " · много" : "")
     }
 
@@ -61,7 +61,7 @@ struct LoadScreen<Model: LoadModel>: View {
                         selection: Binding(get: { tab }, set: { tabRaw = $0.rawValue })) { $0.title }
             Spacer(minLength: 8)
             DSSegmented(LoadViewMode.allCases, selection: Binding(get: { mode }, set: { modeRaw = $0.rawValue })) { $0.title }
-                .help("Просто — главное. Подробно — карта памяти, процессы, история, диск")
+                .help(localizedUI("Просто — главное. Подробно — карта памяти, процессы, история, диск"))
         }
     }
 

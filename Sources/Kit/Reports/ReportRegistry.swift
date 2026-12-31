@@ -53,20 +53,22 @@ enum ReportRegistry {
                      defaultPackageId: "hub", legacyKeys: ["feedback", "report-editor"], deprecated: false, icon: "exclamationmark.bubble")
     ]
 
-    static let utilityTargets: [ReportTarget] = Module.allCases.map { module in
-        ReportTarget(
-            targetId: "utility.\(module.rawValue)",
-            title: module.title,
-            utilityId: module.rawValue,
-            bundleID: KitLink.bundleID(module.rawValue),
-            defaultPackageId: module.rawValue,
-            legacyKeys: [],
-            deprecated: false,
-            icon: module.icon
-        )
+    static var utilityTargets: [ReportTarget] {
+        Module.allCases.map { module in
+            ReportTarget(
+                targetId: "utility.\(module.rawValue)",
+                title: module.title,
+                utilityId: module.rawValue,
+                bundleID: KitLink.bundleID(module.rawValue),
+                defaultPackageId: module.rawValue,
+                legacyKeys: [],
+                deprecated: false,
+                icon: module.icon
+            )
+        }
     }
 
-    static let allTargets: [ReportTarget] = utilityTargets + builtInTargets
+    static var allTargets: [ReportTarget] { utilityTargets + builtInTargets }
 
     static func target(id: String) -> ReportTarget? {
         if let direct = allTargets.first(where: { $0.targetId == id }) { return direct }

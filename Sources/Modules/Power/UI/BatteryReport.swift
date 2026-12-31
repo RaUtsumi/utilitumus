@@ -49,19 +49,19 @@ struct BatteryReport: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(device.name).font(.title2.bold())
             ScrollView { Text(readings).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
-            Text("Шаблон для экспорта HTML · {{device}} и {{readings}}").font(.headline)
+            Text(localizedUI("Шаблон для экспорта HTML · {{device}} и {{readings}}")).font(.headline)
             TextEditor(text: $template).font(.system(.body, design: .monospaced)).frame(height: 100)
             if let message { Text(message) }
             HStack {
-                Button("Закрыть") { dismiss() }
+                Button(localizedUI("Закрыть")) { dismiss() }
                 Spacer()
-                Button("Сохранить HTML") {
+                Button(localizedUI("Сохранить HTML")) {
                     let html = template.replacingOccurrences(of: "{{device}}", with: escaped(device.name))
                         .replacingOccurrences(of: "{{readings}}", with: escaped(readings))
                     do { try Self.save(html, type: .html, name: "Battery.html") }
                     catch { message = error.localizedDescription }
                 }
-                Button("Печать") {
+                Button(localizedUI("Печать")) {
                     let view = NSTextView(frame: NSRect(x: 0, y: 0, width: 500, height: 720))
                     view.string = device.name + "\n\n" + readings
                     view.font = .systemFont(ofSize: 12)

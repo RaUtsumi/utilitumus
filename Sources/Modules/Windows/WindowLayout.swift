@@ -6,6 +6,10 @@ enum WindowLayout {
         CGRect(x: rect.minX, y: top - rect.maxY, width: rect.width, height: rect.height)
     }
 
+    static func groupIncludes(_ frame: CGRect, display: CGRect) -> Bool {
+        display.contains(CGPoint(x: frame.midX, y: frame.midY))
+    }
+
     static func screen(_ rect: CGRect, in screens: [CGRect]) -> Int {
         screens.indices.max { a, b in
             let ra = rect.intersection(screens[a]), rb = rect.intersection(screens[b])
@@ -13,12 +17,48 @@ enum WindowLayout {
         } ?? 0
     }
 
-    static func zone(_ point: CGPoint, screen: CGRect, edge: Int) -> String? {
+    /// NSScreen начинает с основного монитора, независимо от его положения на столе.
+    /// Нумерацию display1…9 оставляем системной.
+    static func neighbor(of index: Int, in screens: [CGRect], forward: Bool, wrap: Bool) -> Int? {
+        guard screens.count > 1, screens.indices.contains(index) else { return nil }
+        let order = screens.indices.sorted {
+            let a = screens[$0], b = screens[$1]
+            return (a.midX, a.midY, $0) < (b.midX, b.midY, $1)
+        }
+        guard let current = order.firstIndex(of: index) else { return nil }
+        let candidate = current + (forward ? 1 : -1)
+        if order.indices.contains(candidate) { return order[candidate] }
+        return wrap ? (forward ? order.first : order.last) : nil
+    }
+
+    static func repeatTarget(_ id: String, mode: WindowRepeat, index: Int, screens: [CGRect],
+                             cycle: Int) -> (index: Int, cycle: Int) {
+        let negative = ["left", "moveLeft", "up", "moveUp"].contains(id)
+        let positive = ["right", "moveRight", "down", "moveDown"].contains(id)
+        if mode == .cycle || mode == .adjacent || mode == .adjacentOrSizes,
+           negative || positive,
+           let next = neighbor(of: index, in: screens, forward: positive, wrap: mode == .cycle) {
+            return (next, 0)
+        }
+        return (index, mode == .sizes || mode == .adjacentOrSizes ? (cycle + 1) % 3 : 0)
+    }
+
+    /// Учитываем текст заголовка и свободный фон верхней полосы, но не кнопки и вкладки.
+    static func isTitle(_ point: CGPoint, in frame: CGRect, isWindowBackground: Bool, isTitleElement: Bool) -> Bool {
+        guard frame.contains(point) else { return false }
+        if isTitleElement { return true }
+        return isWindowBackground && point.y - frame.minY < 24
+    }
+
+    static func zone(_ point: CGPoint, screen: CGRect, edge: Int, sixths: Bool = false) -> String? {
         guard screen.contains(point) else { return nil }
         let x = point.x - screen.minX, y = point.y - screen.minY
         let w = screen.width, h = screen.height, d = CGFloat(edge)
         let corner = max(60, d * 2)
         guard min(x, w - x, y, h - y) <= d else { return nil }
+        if sixths && (y <= d || y >= h - d) && x >= corner && x < w - corner {
+            return "grid-3-2-\((y <= d ? 0 : 3) + min(2, Int(x * 3 / w)))"
+        }
         if y < corner || y > h - corner {
             if x < corner { return y < h / 2 ? "nw" : "sw" }
             if x > w - corner { return y < h / 2 ? "ne" : "se" }
@@ -51,6 +91,11 @@ enum WindowLayout {
     static func area(_ screen: CGRect, _ settings: WindowsSettings) -> CGRect {
         let inset = min(CGFloat(settings.margin), min(screen.width, screen.height) / 4)
         return screen.insetBy(dx: inset, dy: inset)
+    }
+
+    static func reserveStrip(in area: CGRect, settings: WindowsSettings) -> CGRect {
+        let width = min(CGFloat(settings.stageStrip ?? 0), area.width / 2)
+        return area.divided(atDistance: width, from: settings.stageRight == true ? .maxXEdge : .minXEdge).remainder
     }
 
     static func sidebar(in area: CGRect, settings: WindowsSettings) -> (panel: CGRect, remaining: CGRect) {
@@ -108,8 +153,15 @@ enum WindowLayout {
         return fit(r.integral, in: a)
     }
 
-    static func transfer(_ rect: CGRect, from: CGRect, to: CGRect) -> CGRect {
-        fit(CGRect(x: to.minX + (rect.minX - from.minX) * to.width / from.width,
+    static func transfer(_ rect: CGRect, from: CGRect, to: CGRect, preserveSize: Bool = false) -> CGRect {
+        if preserveSize {
+            let x = (rect.midX - from.minX) / from.width
+            let y = (rect.midY - from.minY) / from.height
+            return fit(CGRect(x: (to.minX + x * to.width - rect.width / 2).rounded(),
+                              y: (to.minY + y * to.height - rect.height / 2).rounded(),
+                              width: rect.width, height: rect.height), in: to)
+        }
+        return fit(CGRect(x: to.minX + (rect.minX - from.minX) * to.width / from.width,
                    y: to.minY + (rect.minY - from.minY) * to.height / from.height,
                    width: rect.width * to.width / from.width, height: rect.height * to.height).integral, in: to)
     }
@@ -128,5 +180,41 @@ enum WindowLayout {
         let unit = CGRect(x: Double(index % cols) / Double(n), y: Double(index / cols) / Double(rows),
                           width: 1 / Double(n), height: 1 / Double(rows))
         return tile(unit, in: a, gap: settings.gap)
+    }
+}
+
+/// Снимок для второго двойного щелчка не заменяет историю команды «Восстановить».
+struct WindowZoomHistory<Key> {
+    let matches: (Key, Key) -> Bool
+    private var entries: [(window: Key, before: CGRect, full: CGRect)] = []
+
+    init(matches: @escaping (Key, Key) -> Bool) { self.matches = matches }
+
+    mutating func forget(_ window: Key) {
+        entries.removeAll { matches(window, $0.window) }
+    }
+
+    mutating func removeAll() { entries.removeAll() }
+
+    mutating func target(for window: Key, current: CGRect, full: CGRect) -> CGRect? {
+        let saved = entries.first { matches(window, $0.window) }
+        forget(window)
+        if current == full {
+            return saved?.full == current ? saved?.before : nil
+        }
+        entries.append((window, current, full))
+        if entries.count > 256 { entries.removeFirst() }
+        return full
+    }
+}
+
+/// До первого движения второй щелчок может стать как разворотом, так и перетаскиванием.
+struct WindowPress<Window> {
+    var window: Window?
+    var doubleClick = false
+
+    mutating func dragged(snap: Bool) -> Window? {
+        doubleClick = false
+        return snap ? window : nil
     }
 }

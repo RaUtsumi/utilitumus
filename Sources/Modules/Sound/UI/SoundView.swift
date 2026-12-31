@@ -217,7 +217,7 @@ struct SoundView<Model: SoundModel>: View {
 
     private func inputLevelRow(_ input: SoundInputLevel) -> some View {
         HStack(spacing: 10) {
-            Text("Громкость микрофона").font(DS.rowTitle)
+            Text(localizedUI("Громкость микрофона")).font(DS.rowTitle)
             if let value = input.value, SoundInputLevel.range.contains(value) {
                 let percent = Int((value * 100).rounded())
                 Slider(value: Binding(
@@ -226,7 +226,7 @@ struct SoundView<Model: SoundModel>: View {
                 ), in: SoundInputLevel.range)
                 .tint(tint)
                 .controlSize(.small)
-                .accessibilityLabel("Громкость микрофона")
+                .accessibilityLabel(localizedUI("Громкость микрофона"))
                 .accessibilityValue("\(percent)%")
                 Text("\(percent)%")
                     .font(DS.rowSubtitle.monospacedDigit())
@@ -234,7 +234,7 @@ struct SoundView<Model: SoundModel>: View {
                     .accessibilityHidden(true)
             } else {
                 Spacer(minLength: 4)
-                Text("Недоступна").font(DS.rowSubtitle)
+                Text(localizedUI("Недоступна")).font(DS.rowSubtitle)
             }
         }
         .foregroundStyle(.white.opacity(0.75))
@@ -248,7 +248,7 @@ struct SoundView<Model: SoundModel>: View {
     var body: some View {
         DSPage(module: .sound) {
             // Что делает — одной строкой; подробности в «Как это работает».
-            Text("Подключил наушники, macOS сменила микрофон — вернём твой. Выбранный отключён — входом станет MacBook.")
+            Text(localizedUI("Подключил наушники, macOS сменила микрофон — вернём твой. Выбранный отключён — входом станет MacBook."))
                 .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
                 .lineLimit(1).minimumScaleFactor(0.85)
                 .padding(.horizontal, 6)

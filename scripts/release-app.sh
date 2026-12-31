@@ -121,7 +121,7 @@ with open(target, "w", encoding="utf-8") as f:
     json.dump(catalog, f, ensure_ascii=False, indent=2)
     f.write("\n")
 ' Catalog/catalog.json "$NEW_CATALOG" "$ID" "$VERSION" \
-  "https://github.com/$REPO/releases/download/$TAG/$NAME.zip" "$ZIP" "$MIN_HUB" "${NOTES[@]}"
+  "https://github.com/RaUtsumi/utilitumus/releases/download/$TAG/$NAME.zip" "$ZIP" "$MIN_HUB" "${NOTES[@]}"
 
 if [ -n "$DRY_RUN" ]; then
   echo "Архив: $ZIP"
@@ -143,5 +143,5 @@ fi
 if [ -n "$DRY_RUN" ]; then
   echo "Ничего не выложено (--dry-run)."
 else
-  echo "Выложено: https://github.com/$REPO/releases/tag/$TAG"
+  echo "Выложено: https://github.com/RaUtsumi/utilitumus/releases/tag/$TAG"
 fi

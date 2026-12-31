@@ -1,0 +1,92 @@
+{
+  "Язык интерфейса": [
+    "Interface language",
+    "Idioma de la interfaz",
+    "界面语言"
+  ],
+  "Язык": [
+    "Language",
+    "Idioma",
+    "语言"
+  ],
+  "Сворачивать группу": [
+    "Collapse group",
+    "Contraer grupo",
+    "折叠分组"
+  ],
+  "Группа остаётся открытой, пока ты не свернёшь её.": [
+    "The group stays open until you collapse it.",
+    "El grupo permanece abierto hasta que lo contraigas.",
+    "分组会保持展开，直到你手动折叠。"
+  ],
+  "После раскрытия значки слева от черты снова скроются через выбранное время.": [
+    "Icons to the left of the divider will hide again after this delay.",
+    "Los iconos a la izquierda del separador volverán a ocultarse tras este intervalo.",
+    "展开后，分隔线左侧的图标将在指定时间后再次隐藏。"
+  ],
+  "Через %d с": [
+    "After %d s",
+    "En %d s",
+    "%d 秒后"
+  ],
+  "Скрытые (%d)": [
+    "Hidden (%d)",
+    "Ocultas (%d)",
+    "已隐藏 (%d)"
+  ],
+  "Обновить всё (%d)": [
+    "Update all (%d)",
+    "Actualizar todo (%d)",
+    "全部更新 (%d)"
+  ],
+  "Значки %@ появятся после обновления этих модулей": [
+    "Update these utilities to show their icons: %@",
+    "Actualiza estas utilidades para ver sus iconos: %@",
+    "更新以下工具即可显示对应图标：%@"
+  ],
+  "Настройка «%@» · %@ из %@": [
+    "Set up %@ · %@ of %@",
+    "Configurar %@ · %@ de %@",
+    "设置%@ · %@ / %@"
+  ],
+  "Включено %@ из %@": [
+    "%@ of %@ enabled",
+    "%@ de %@ activadas",
+    "已启用 %@ / %@"
+  ],
+  "Нужен доступ: %@": [
+    "Permission needed: %@",
+    "Se necesita permiso: %@",
+    "需要权限：%@"
+  ],
+  "Нет утилиты: %@": [
+    "Missing utility: %@",
+    "Falta la utilidad: %@",
+    "缺少工具：%@"
+  ],
+  "Всё работает": [
+    "Running normally",
+    "Todo funciona",
+    "运行正常"
+  ],
+  "Ничего не включено": [
+    "No utilities enabled",
+    "Ninguna utilidad activa",
+    "未启用任何工具"
+  ],
+  "Без этого «%@» работает не полностью": [
+    "Some features of %@ require this step",
+    "Algunas funciones de %@ requieren este paso",
+    "%@的部分功能需要此步骤"
+  ],
+  "Обновить всё": [
+    "Update all",
+    "Actualizar todo",
+    "全部更新"
+  ],
+  "Несохранённое программы спросят сами.": [
+    "Each app will ask about unsaved changes.",
+    "Cada app te preguntará si quieres guardar los cambios.",
+    "每个应用会自行询问是否保存更改。"
+  ]
+}

@@ -13,6 +13,20 @@ struct WindowShortcut: Codable, Hashable, Sendable {
         return VoiceHotKey.label(keyCode: key, modifiers: flags)
     }
 
+    static let spectacle: [String: WindowShortcut] = {
+        var keys: [String: WindowShortcut] = [:]
+        func assign(_ flags: Int, _ items: [(String, Int)]) {
+            for (id, code) in items { keys[id] = Self(key: UInt32(code), flags: UInt32(flags)) }
+        }
+        assign(cmdKey | optionKey, [("left", 123), ("right", 124), ("up", 126), ("down", 125), ("full", 3), ("center", 8)])
+        assign(controlKey | optionKey | shiftKey, [("height", 126), ("bigger", 124), ("smaller", 123)])
+        assign(controlKey | optionKey | cmdKey, [("previous", 123), ("next", 124)])
+        assign(controlKey | cmdKey, [("nw", 123), ("ne", 124)])
+        assign(controlKey | cmdKey | shiftKey, [("sw", 123), ("se", 124)])
+        assign(controlKey | optionKey, [("restore", 51)])
+        return keys
+    }()
+
     static let defaults: [String: WindowShortcut] = {
         var keys: [String: WindowShortcut] = [:]
         func bind(_ name: String, _ code: Int, _ extra: Int = 0) {
@@ -24,7 +38,8 @@ struct WindowShortcut: Codable, Hashable, Sendable {
         bind("twoLeft", 14); bind("twoRight", 17)
         bind("full", 36); bind("almost", 36, cmdKey); bind("height", 126, shiftKey)
         bind("center", 8); bind("restore", 51); bind("bigger", 24); bind("smaller", 27)
-        bind("next", 124, cmdKey); bind("previous", 123, cmdKey)
+        keys["next"] = Self(key: 124, flags: UInt32(optionKey | cmdKey))
+        keys["previous"] = Self(key: 123, flags: UInt32(optionKey | cmdKey))
         return keys
     }()
 }
@@ -93,10 +108,41 @@ struct WindowCommand: Identifiable, Sendable {
     static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 }
 
+enum WindowRepeat: String, Codable, CaseIterable, Sendable {
+    case none, sizes, adjacent, adjacentOrSizes, cycle
+
+    var title: String {
+        switch self {
+        case .none: return "Ничего"
+        case .sizes: return "Менять долю окна"
+        case .adjacent: return "На соседний монитор"
+        case .adjacentOrSizes: return "На соседний или менять долю"
+        case .cycle: return "По кругу между мониторами"
+        }
+    }
+}
+
 struct WindowsSettings: Codable, Equatable, Sendable {
     var keys = WindowShortcut.defaults
     var snap = true
     var repeatSizes = true
+    // В старых файлах и ответах XPC есть только repeatSizes.
+    var repeatMode: WindowRepeat?
+    var repetition: WindowRepeat {
+        get { repeatMode ?? (repeatSizes ? .sizes : .none) }
+        set {
+            repeatSizes = newValue == .sizes || newValue == .adjacentOrSizes
+            repeatMode = newValue
+        }
+    }
+    var stageStrip: Int?
+    var stageRight: Bool?
+    var snapSixths: Bool?
+    var preserveSize: Bool?
+    var haptics: Bool?
+    var animatePreview: Bool?
+    var todoPaused: Bool?
+    var doubleClickTitle: Bool?
     var holdOption = false
     var restoreDrag = true
     var pointer = false
@@ -117,8 +163,45 @@ struct WindowsSettings: Codable, Equatable, Sendable {
                  "downLeft": "first", "down": "middle", "downRight": "last", "se": "se", "nearTop": "up", "nearBottom": "down",
                  "fromLeft": "twoLeft", "fromRight": "twoRight"]
 
+    // Отсутствующие поля файла означают стандартные настройки, а не обновление старым центром.
+    mutating func prepareImport(current: Self) {
+        repeatMode = repetition
+        stageStrip = stageStrip ?? 0
+        stageRight = stageRight ?? false
+        snapSixths = snapSixths ?? false
+        preserveSize = preserveSize ?? false
+        haptics = haptics ?? false
+        animatePreview = animatePreview ?? false
+        todoPaused = todoPaused ?? false
+        // Разрешение на двойной щелчок меняется только вручную.
+        doubleClickTitle = current.doubleClickTitle
+    }
+
+    // Старый центр пересылает весь объект без новых полей при любом изменении.
+    mutating func keepLayoutOptions(from old: Self) {
+        if repeatSizes == old.repeatSizes { repeatMode = repeatMode ?? old.repeatMode }
+        stageStrip = stageStrip ?? old.stageStrip
+        stageRight = stageRight ?? old.stageRight
+        snapSixths = snapSixths ?? old.snapSixths
+        preserveSize = preserveSize ?? old.preserveSize
+        doubleClickTitle = doubleClickTitle ?? old.doubleClickTitle
+        haptics = haptics ?? old.haptics
+        animatePreview = animatePreview ?? old.animatePreview
+        if todoApp == old.todoApp { todoPaused = todoPaused ?? old.todoPaused }
+    }
+
+    // Только при чтении старого домена. Удалённые и переназначенные клавиши не возвращаем.
+    mutating func migrateMonitorKeys() {
+        for id in ["previous", "next"] {
+            guard let hot = WindowShortcut.defaults[id],
+                  keys[id] == WindowShortcut(key: hot.key, flags: hot.flags | UInt32(controlKey)),
+                  !keys.values.contains(hot) else { continue }
+            keys[id] = hot
+        }
+    }
+
     var valid: Bool {
-        (0...64).contains(gap) && (0...100).contains(margin) && (2...80).contains(edge)
+        (0...400).contains(stageStrip ?? 0) && (0...64).contains(gap) && (0...100).contains(margin) && (2...80).contains(edge)
         && (5...200).contains(step) && (10...100).contains(width) && (10...100).contains(height)
         && (120...800).contains(todoWidth) && (todoApp.map { !$0.isEmpty && $0.utf8.count <= 255 } ?? true)
         && ignored.count <= 128 && ignored.allSatisfy { !$0.isEmpty && $0.utf8.count <= 255 }
@@ -131,6 +214,7 @@ struct WindowsSettings: Codable, Equatable, Sendable {
 
 struct WindowsState: Codable, Equatable, Sendable {
     var settings = WindowsSettings()
+    var extendedLayout: Bool?
     var trusted = false
     var conflicts: [String] = []
     var message: String?

@@ -5,22 +5,32 @@ import SwiftUI
 /// launchd придерживает перезапуск процесса, прожившего меньше 10 с: столько копия может не отвечать.
 private let forwardRetryWindow: TimeInterval = 12
 
-/// Точка входа утилиты: `SatelliteMain.run(МойМодуль())` в `main.swift`. Работает только копия, запущенная launchd:
-/// запуск из Finder просит её показать окно и выходит.
+/// Точка входа утилиты: `SatelliteMain.run(МойМодуль())` в `main.swift`. При наличии агента Finder
+/// передаёт ему открытие окна. Без агента окно и модуль принадлежат самой скачанной копии.
 enum SatelliteMain {
     @MainActor private static var delegate: SatelliteAppDelegate?
 
-    @MainActor static func run(_ module: SatelliteModule) {
-        let host = SatelliteHost(module)
+    @MainActor static func run(_ module: @autoclosure @escaping @MainActor () -> SatelliteModule) {
+        let host = SatelliteHost(makeModule: module)
         #if KIT_DEV_ALONE
         // Дев-копия одна на свои настройки и ни с кем не связана: пересылать окно некому. Отказ без подставного дома здесь.
         _ = Kit.defaults
         let app = NSApplication.shared
         app.setActivationPolicy(Kit.standWindowHidden ? .accessory : .regular)
         #else
-        if host.currentMode() == .forwardAndExit { host.forwardOpenWindowAndExit() }
+        if host.launch == .forward { host.forwardOpenWindowAndExit() }
+        #if !KIT_TEST_DEFAULTS
+        if host.launch == .standalone { host.reserveStandalone() }
+        #endif
         let app = NSApplication.shared
-        app.setActivationPolicy(.accessory)
+        app.setActivationPolicy(host.launch == .standalone ? .regular : .accessory)
+        if host.launch == .standalone {
+            let menu = NSMenu()
+            let appMenu = NSMenu()
+            menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = appMenu
+            appMenu.addItem(withTitle: localizedFormat("Завершить «%@»", host.module.module.title), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            app.mainMenu = menu
+        }
         #endif
         delegate = SatelliteAppDelegate(host)
         app.delegate = delegate
@@ -33,7 +43,13 @@ private final class SatelliteAppDelegate: NSObject, NSApplicationDelegate {
     init(_ host: SatelliteHost) { self.host = host }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        MainActor.assumeIsolated { host.run() }
+        MainActor.assumeIsolated { host.startWhenAvailable() }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard host.launch == .standalone else { return true }
+        host.linkOpenWindow()
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -58,12 +74,17 @@ private typealias SatelliteWindow = NSWindow
 /// Всё в утилите, кроме самого модуля: роль, связь, значок, окно, статус, обновление.
 @MainActor
 final class SatelliteHost: ObservableObject, LinkHandler {
-    let module: SatelliteModule
+    // Служба может ждать работающую копию. Контроллеры должны прочитать её последние
+    // настройки только после получения блокировки, иначе они затрут новые данные.
+    private let makeModule: @MainActor () -> SatelliteModule
+    private(set) lazy var module = makeModule()
+    let launch: SatelliteRole.Launch
+    @Published private(set) var recommendHub = false
     @Published private(set) var mode: SatelliteRole.Mode = .active
     @Published private(set) var enabled = false
 
     private var id: String { LinkIdentity.id(module.linkName) }
-    private var label: String { LinkIdentity.label(module.linkName) }
+    private let label: String
     private var title: String { module.module.title }
 
     private var server: LinkServer?
@@ -82,6 +103,7 @@ final class SatelliteHost: ObservableObject, LinkHandler {
     private var quitting = false
     private var screenLeased = false
     private var windowOpen = false
+    @Published fileprivate(set) var windowStep: LinkSetupStep?
     private var screenForwarded = false
     private var announcedStatus: LinkStatus?
 
@@ -94,26 +116,75 @@ final class SatelliteHost: ObservableObject, LinkHandler {
     /// Уведомление видно всем, поэтому только при смене самого статуса и не чаще раза в секунду.
     private lazy var statusPing = LinkThrottle(interval: 1) { [weak self] in self?.announceStatus() }
 
-    init(_ module: SatelliteModule) {
-        self.module = module
+    init(makeModule: @escaping @MainActor () -> SatelliteModule) {
+        #if KIT_TEST_DEFAULTS
+        // Имена служб стенда могут отличаться от bundle id.
+        let stand = makeModule()
+        label = LinkIdentity.label(stand.linkName)
+        self.makeModule = { stand }
+        #else
+        guard let identifier = Bundle.main.bundleIdentifier else { fatalError("Нет идентификатора утилиты") }
+        label = identifier
+        self.makeModule = makeModule
+        #endif
+        launch = .current(label: label)
     }
 
     func currentMode() -> SatelliteRole.Mode {
-        #if KIT_DEV_ALONE
-        // Запускает человек из терминала, launchd о копии не знает.
-        let launchedByLaunchd = true
-        #else
-        let launchedByLaunchd = ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == label
-        #endif
         return SatelliteRole.decide(
-            launchedByLaunchd: launchedByLaunchd,
+            launch: launch,
             hubRunning: SatelliteHub.isRunning,
             hubVersion: SatelliteHub.version,
             hubModuleOn: Kit.defaults.bool(forKey: SatelliteRole.hubModuleOnKey(id)),
             handedOver: Kit.defaults.bool(forKey: SatelliteRole.handedOverKey(id)))
     }
 
-    func run() {
+    private var ownership: SatelliteOwnership?
+    private var standaloneOwnership: SatelliteOwnership?
+    private var handingOver = false
+
+    #if !KIT_TEST_DEFAULTS
+    fileprivate func reserveStandalone() {
+        do {
+            let reservation = try SatelliteOwnership.standalone(label: label)
+            guard try reservation.acquire() else { exit(0) }
+            standaloneOwnership = reservation
+            // Установка могла завершиться после определения роли, но до блокировки.
+            if SatelliteRole.Launch.agentInstalled(label: label) { forwardOpenWindowAndExit() }
+        } catch {
+            fputs("\(label): не удалось получить блокировку установки: \(error)\n", stderr)
+            exit(1)
+        }
+    }
+    #endif
+
+    fileprivate func startWhenAvailable() {
+        #if !KIT_TEST_DEFAULTS
+        do {
+            // Finder и launchd могут унаследовать разные TMPDIR.
+            let directory = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask,
+                                                         appropriateFor: nil, create: true)
+            let file = directory.appendingPathComponent("\(label).lock")
+            let owner = try SatelliteOwnership(at: file)
+            guard try owner.acquire() else {
+                // Отдельная копия уступит место, как только завершит текущую операцию.
+                // До этого не запускаем модуль и не публикуем его XPC.
+                guard launch == .service else { exit(0) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.startWhenAvailable() }
+                return
+            }
+            ownership = owner
+            Kit.defaults.synchronize()
+        } catch {
+            fputs("\(title): не удалось получить блокировку: \(error)\n", stderr)
+            exit(1)
+        }
+        #endif
+        run()
+    }
+
+    private func run() {
+        module.bindOpenWindow { [weak self] in self?.showWindow() }
         #if !KIT_TEST_DEFAULTS
         statusItem = MenuBarIconItem(
             module: module.module,
@@ -145,17 +216,20 @@ final class SatelliteHost: ObservableObject, LinkHandler {
             MainActor.assumeIsolated { CustomPaletteStore.shared.reload() }
         })
 
-        // Дев-копия ни с кем не говорит: служб launchd у неё нет, слушать нечего.
-        #if !KIT_DEV_ALONE
-        let server = LinkServer(id: id, handler: self)
-        server.resume()
-        self.server = server
-        #endif
+        // Только launchd предоставляет именованные службы XPC.
+        if launch == .service {
+            let server = LinkServer(id: id, handler: self)
+            server.resume()
+            self.server = server
+        }
         installReportHotkeys()
         observers.append(NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
-        ) { _ in
-            MainActor.assumeIsolated { ReportService.shared.retryPendingOutbox() }
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.refreshWindowStep()
+                ReportService.shared.retryPendingOutbox()
+            }
         })
         observers.append(NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
@@ -168,11 +242,13 @@ final class SatelliteHost: ObservableObject, LinkHandler {
         #if KIT_TEST_DEFAULTS
         installTestSignals()
         #else
-        scheduleUpdateChecks()
+        // Самообновление перезапускает агент через launchctl. У скачанной копии его нет.
+        if launch == .service { scheduleUpdateChecks() }
         #endif
-        #if KIT_DEV_ALONE
-        showWindow()
-        #endif
+        if launch == .standalone {
+            showWindow()
+            hubMayHaveChanged()
+        }
     }
 
     // MARK: - Роль
@@ -200,7 +276,7 @@ final class SatelliteHost: ObservableObject, LinkHandler {
         menuIconOn = MenuBarIcon.switchOn(setting)
         menuIconNotice = nil
         statusItem?.isVisible = shows
-        statusItem?.setUsesMenu(MenuBarIcon.utilityUsesMenu(hubRunning: hubRunning))
+        statusItem?.setUsesMenu(MenuBarIcon.utilityUsesMenu(hubRunning: launch == .service && hubRunning))
         #if KIT_TEST_DEFAULTS
         fputs("\(title): значок \(shows ? "виден" : "скрыт")\n", stderr)
         #endif
@@ -239,8 +315,38 @@ final class SatelliteHost: ObservableObject, LinkHandler {
         syncScreen()
     }
 
+    private var waitingToYield = false
+
     private func hubMayHaveChanged() {
-        if SatelliteHub.isRunning != hubRunning { refresh() }
+        #if !KIT_TEST_DEFAULTS
+        // Если центр установил эту же утилиту, уступаем её подписанной службе.
+        if launch == .standalone, !waitingToYield, SatelliteRole.Launch.agentInstalled(label: label),
+           NSRunningApplication.runningApplications(withBundleIdentifier: label).contains(where: {
+               $0.processIdentifier != getpid() && !$0.isTerminated &&
+                   SatelliteHub.verify(pid: $0.processIdentifier, identifier: label) != nil
+           }) {
+            if module.mayRestart && !ReportService.shared.isEditorPresented && !ReportService.shared.isSubmitting {
+                handingOver = true
+                NSApp.terminate(nil)
+                return
+            }
+            waitingToYield = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                self.waitingToYield = false
+                self.hubMayHaveChanged()
+            }
+        }
+        #endif
+        if SatelliteHub.isRunning != hubRunning {
+            refresh()
+            if windowOpen { updateRecommendation() }
+        }
+    }
+
+    private func updateRecommendation() {
+        #if !KIT_TEST_DEFAULTS
+        recommendHub = !hubRunning && NSWorkspace.shared.urlForApplication(withBundleIdentifier: Kit.hubBundleID) == nil
+        #endif
     }
 
     func setEnabled(_ on: Bool) {
@@ -255,7 +361,9 @@ final class SatelliteHost: ObservableObject, LinkHandler {
     }
 
     private func announceStatus() {
-        guard linkStatus() != announcedStatus else { return }
+        let status = linkStatus()
+        refreshWindowStep(from: status.setupSteps)
+        guard status != announcedStatus else { return }
         postStatus()
     }
 
@@ -267,8 +375,12 @@ final class SatelliteHost: ObservableObject, LinkHandler {
     fileprivate func terminating() {
         guard !quitting else { return }
         quitting = true
+        #if !KIT_TEST_DEFAULTS
+        guard ownership != nil else { return }
+        #endif
+        let wasWorking = working
         working = false
-        module.stopForUpdate()
+        module.finishSession(launch: launch, working: wasWorking, handingOver: handingOver)
     }
 
     // MARK: - Экран открыт
@@ -341,7 +453,23 @@ final class SatelliteHost: ObservableObject, LinkHandler {
 
     // MARK: - Окно
 
+    fileprivate func refreshWindowStep(from steps: [LinkSetupStep]? = nil) {
+        let next = windowOpen && working ? LinkSetupStep.nextRequired(in: steps ?? module.setupSteps) : nil
+        if windowStep != next { windowStep = next }
+    }
+
+    fileprivate func performWindowStep(_ step: LinkSetupStep) -> String? {
+        guard windowOpen, working, step.canPerform(in: module.setupSteps) else {
+            refreshWindowStep()
+            return nil
+        }
+        let error = module.performSetupStep(step.id)
+        announceStatus()
+        return error
+    }
+
     private func showWindow() {
+        updateRecommendation()
         CustomPaletteStore.shared.reload()
         let window = self.window ?? makeWindow()
         self.window = window
@@ -360,6 +488,7 @@ final class SatelliteHost: ObservableObject, LinkHandler {
         #endif
         windowOpen = true
         syncScreen()
+        refreshWindowStep()
         DispatchQueue.main.async { ReportService.shared.retryPendingOutbox() }
         let frame = window.frame
         fputs("\(title): окно показано \(Int(frame.width))x\(Int(frame.height)) x=\(Int(frame.minX))\n", stderr)
@@ -431,6 +560,7 @@ final class SatelliteHost: ObservableObject, LinkHandler {
         observers.append(NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.windowOpen = false
+                self?.refreshWindowStep()
                 self?.syncScreen()
             }
         })
@@ -470,7 +600,7 @@ final class SatelliteHost: ObservableObject, LinkHandler {
         NSApplication.shared.setActivationPolicy(.accessory)
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "«\(title)» не запускается"
+        alert.messageText = localizedFormat("«%@» не запускается", title)
         alert.informativeText = "Его фоновая часть не ответила. Поставь приложение заново: в Сторе Utilitumus или через install.sh."
         alert.runModal()
         #endif
@@ -560,15 +690,76 @@ private struct SatelliteWindowRoot: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            host.module.windowRoot()
-            Text(host.statusLine())
-                .font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.6))
+            if !host.enabled && host.launch == .standalone {
+                VStack(spacing: 12) {
+                    Text(host.module.module.title).font(DS.pageTitle)
+                    DSButton("Включить", style: .primary) { host.setEnabled(true) }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                if let step = host.windowStep {
+                    SatelliteSetupBar(host: host, step: step).id(step.id)
+                }
+                host.module.windowRoot()
+            }
+            HStack(spacing: 8) {
+                if host.launch == .standalone {
+                    LanguagePicker().labelsHidden().controlSize(.small)
+                }
+                VStack(spacing: 3) {
+                    Text(localizedUI(host.statusLine()))
+                        .font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.6))
+                    if host.recommendHub {
+                        Link(localizedUI("Скачать Utilitumus — все утилиты в одном окне"),
+                             destination: URL(string: "https://github.com/RaUtsumi/utilitumus/releases/latest/download/Utilitumus.zip")!)
+                            .font(DS.rowSubtitle)
+                    }
+                }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, host.recommendHub ? 4 : 10)
         }
         .background(SatelliteBackground(module: host.module.module))
         .environment(\.moduleControls) { _ in AnyView(SatelliteControls(host: host)) }
         .dsThemed()
+    }
+}
+
+/// Шаги принадлежат этой утилите и выполняются локально, в том числе без установленного центра.
+private struct SatelliteSetupBar: View {
+    let host: SatelliteHost
+    let step: LinkSetupStep
+    @State private var error: String?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: step.icon).foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(localizedUI(step.title)).font(DS.rowTitle)
+                Text(localizedUI(step.busy ?? step.why)).font(DS.rowSubtitle)
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if let message = step.error ?? error {
+                    Text(localizedUI(message)).font(DS.rowSubtitle).foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 4)
+            DSButton(step.buttonTitle ?? "Разрешить…", style: .primary, small: true) {
+                error = host.performWindowStep(step)
+            }
+            .disabled(step.busy != nil)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(Color.orange.opacity(0.10))
+        .environment(\.dsTint, Color.orange)
+        // Внешнее изменение разрешения не всегда меняет модель. Опрос живёт только вместе с полосой.
+        .task {
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                host.refreshWindowStep()
+            }
+        }
     }
 }
 
@@ -599,7 +790,7 @@ private struct SatelliteControls: View {
             }
             DSMenuIconSwitch(isOn: Binding(get: { host.menuIconOn }, set: { host.setMenuIcon($0) }))
             HStack(spacing: 7) {
-                Text(host.enabled ? "Включён" : "Выключен")
+                Text(localizedUI(host.enabled ? "Включён" : "Выключен"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white.opacity(host.enabled ? 0.85 : 0.5))
                 DSToggle("Модуль включён", isOn: Binding(get: { host.enabled }, set: { host.setEnabled($0) }))

@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// Системное действие 🌐 и диктовка на двойном Fn — настройки пользователя, а не состояние утилиты. Поэтому
 /// выход ради обновления и передача центру снимают только то, что держит утилита (`quit`), а возвращает настройки
-/// выключение модуля и удаление: `stop`. Запомненные значения лежат в общем домене и нужны следующему хозяину.
+/// выключение модуля, самостоятельный выход и удаление: `stop`. Запомненные значения лежат в общем домене и нужны следующему хозяину.
 @MainActor
 final class KeyboardModule: SatelliteModule {
     let module = Module.keyboard
@@ -30,7 +30,11 @@ final class KeyboardModule: SatelliteModule {
     /// Модуль у центра: tap снят, настройки на месте, их держит и применяет встроенный модуль.
     func enterPassive() { controller.quit() }
     func stopForUpdate() { controller.quit() }
-    /// Удаление: единственное место, где утилита сама возвращает 🌐 и диктовку.
+    /// После ⌘Q у самостоятельной копии нет фоновой службы, которая продолжила бы слушать Fn.
+    func stopStandalone() {
+        controller.quit()
+        FnSystemAction.suspendUntilNextStart()
+    }
     func stopForUninstall() { controller.stop(exiting: true) }
 
     private var linkID: String { LinkIdentity.id(linkName) }

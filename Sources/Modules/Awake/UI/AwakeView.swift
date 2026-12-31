@@ -40,7 +40,7 @@ struct AwakeView<Model: AwakeModel>: View {
                 }
             }
 
-            Text("С закрытой крышкой Mac всё равно уснёт: это требует прав администратора, модуль так не умеет.")
+            Text(localizedUI("С закрытой крышкой Mac всё равно уснёт: это требует прав администратора, модуль так не умеет."))
                 .font(.system(size: 12)).foregroundStyle(.white.opacity(0.45))
                 .padding(.horizontal, 6)
         }
@@ -52,7 +52,7 @@ struct AwakeView<Model: AwakeModel>: View {
     @ViewBuilder private var status: some View {
         if let end = model.endDate {
             TimelineView(.periodic(from: .now, by: 1)) { context in
-                Text("Осталось \(AwakeKeys.remainingText(until: end, now: context.date))")
+                Text(localizedFormat("Осталось %@", "\(AwakeKeys.remainingText(until: end, now: context.date))"))
                     .font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
             }
         } else {

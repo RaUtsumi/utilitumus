@@ -6,6 +6,9 @@ import UserNotifications
 final class PowerModule: SatelliteModule, ObservableObject {
     let module = Module.power
     @Published private var snapshot = BatteryState()
+    private var calibration: BatteryCalibration
+    private let readMac: @Sendable () -> BatteryDevice?
+
     private var timer: Timer?
     private var running = false
     private var generation = UUID()
@@ -16,11 +19,18 @@ final class PowerModule: SatelliteModule, ObservableObject {
     private let settingsKey = "Power.Settings"
     private let historyKey = "Power.History"
 
+    init(control: BatteryDischargeControl? = nil,
+         readMac: @escaping @Sendable () -> BatteryDevice? = { BatteryReader.mac() }) {
+        self.calibration = BatteryCalibration(control: control)
+        self.readMac = readMac
+    }
+
     func start() {
         guard !running else { return }
         running = true
         let decoder = PropertyListDecoder()
         snapshot = BatteryState()
+        snapshot.calibration = calibration.phase
         if let data = Kit.defaults.data(forKey: settingsKey),
            let settings = try? decoder.decode(BatterySettings.self, from: data) { snapshot.settings = settings }
         if let data = Kit.defaults.data(forKey: historyKey),
@@ -31,6 +41,7 @@ final class PowerModule: SatelliteModule, ObservableObject {
     func stop() {
         timer?.invalidate()
         timer = nil
+        calibration.cancel()
         running = false
         generation = UUID()
         reading = false
@@ -55,9 +66,11 @@ final class PowerModule: SatelliteModule, ObservableObject {
         if !reading {
             reading = true
             Task {
-                let mac = await Task.detached(priority: .utility) { BatteryReader.mac() }.value
+                let mac = await Task.detached(priority: .utility) { [readMac] in readMac() }.value
                 guard ticket == generation else { return }
                 reading = false
+                calibration.observe(mac, now: Date())
+                snapshot.calibration = calibration.phase
                 snapshot.scanned = true
                 snapshot.devices.removeAll { $0.id == "mac" }
                 if let mac {
@@ -116,6 +129,14 @@ final class PowerModule: SatelliteModule, ObservableObject {
         guard running else { return "Батарея выключена" }
         snapshot.notice = nil
         switch action {
+        case .startCalibration:
+            let error = calibration.start(snapshot.devices.first { $0.id == "mac" }, now: Date())
+            snapshot.calibration = calibration.phase
+            return error
+        case .stopCalibration:
+            calibration.cancel()
+            snapshot.calibration = calibration.phase
+            return nil
         case .refresh: refresh(force: true)
         case .save(let id):
             guard let device = snapshot.devices.first(where: { $0.id == id }), device.sample.level != nil else { return "Нет показаний" }

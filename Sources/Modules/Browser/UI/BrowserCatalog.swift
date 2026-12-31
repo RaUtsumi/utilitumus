@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Security
 
 /// Установленный браузер в списке выбора.
 struct InstalledBrowser: Identifiable, Equatable {
@@ -61,16 +62,52 @@ enum BrowserHelper {
     /// и все читают одно и то же. Модуль у утилиты — решает её выключатель; пока он у центра — тумблер центра;
     /// центра не было (утилиту поставили отдельно) — выключатель утилиты, если она его уже записала.
     /// Ни одного ключа — выключен.
-    static var moduleDisabled: Bool { moduleDisabled(in: defaults) }
+    @MainActor static var moduleDisabled: Bool {
+        moduleDisabled(in: defaults, standaloneOwner: standaloneOwnsSettings())
+    }
 
-    static func moduleDisabled(in defaults: UserDefaults) -> Bool {
+    static func moduleDisabled(in defaults: UserDefaults, standaloneOwner: @autoclosure () -> Bool = false) -> Bool {
         let enabled = defaults.object(forKey: enabledKey) as? Bool
         if defaults.bool(forKey: handedOverKey) {
             // Утилита ещё не записала свой ключ: она возьмёт его у центра (`SatelliteEnabled.load`), по умолчанию включён.
             return !(enabled ?? defaults.object(forKey: moduleOnKey) as? Bool ?? true)
         }
-        if let on = defaults.object(forKey: moduleOnKey) as? Bool { return !on }
+        if let on = defaults.object(forKey: moduleOnKey) as? Bool {
+            if let enabled, enabled != on, standaloneOwner() { return !enabled }
+            return !on
+        }
         return !(enabled ?? false)
+    }
+
+    /// Только при конфликте двух выключателей. У скачанной копии .regular, у службы .accessory.
+    /// Живые процессы проверяем заново для каждой ссылки: выход и сбой не оставляют флага владения.
+    @MainActor private static func standaloneOwnsSettings() -> Bool {
+        #if KIT_TEST_DEFAULTS
+        return false
+        #else
+        guard let signer = signingCertificate(pid: getpid(), identifier: bundleID) else { return false }
+        func running(_ identifier: String, standalone: Bool) -> Bool {
+            NSRunningApplication.runningApplications(withBundleIdentifier: identifier).contains { app in
+                !app.isTerminated && (!standalone || app.activationPolicy == .regular)
+                    && signingCertificate(pid: app.processIdentifier, identifier: identifier) == signer
+            }
+        }
+        return running("local.utilitumus.app.browser", standalone: true) && !running(defaultsDomain, standalone: false)
+        #endif
+    }
+
+    /// Помощник собирается отдельно от Kit. Сверяем подписанный идентификатор и сертификат
+    /// с собственной подписью помощника. Одного имени бандла или подписи ad-hoc недостаточно.
+    private static func signingCertificate(pid: pid_t, identifier: String) -> Data? {
+        var code: SecCode?, disk: SecStaticCode?, info: CFDictionary?
+        guard SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: Int(pid)] as CFDictionary, [], &code) == errSecSuccess,
+              let code, SecCodeCheckValidity(code, [], nil) == errSecSuccess,
+              SecCodeCopyStaticCode(code, [], &disk) == errSecSuccess, let disk,
+              SecStaticCodeCheckValidity(disk, [], nil) == errSecSuccess,
+              SecCodeCopySigningInformation(disk, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let fields = info as? [String: Any], fields[kSecCodeInfoIdentifier as String] as? String == identifier,
+              let leaf = (fields[kSecCodeInfoCertificates as String] as? [SecCertificate])?.first else { return nil }
+        return SecCertificateCopyData(leaf) as Data
     }
 
     static let helperName = "Utilitumus Links.app"

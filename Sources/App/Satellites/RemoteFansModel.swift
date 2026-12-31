@@ -81,7 +81,7 @@ final class RemoteFansModel: RemoteModuleModel<FansState, FansAction>, FansModel
             let modes = Set(configs.map(\.mode))
             parts.append(modes.count > 1 ? "Разные режимы" : (modes.first ?? .auto).title)
         }
-        if let rpm = fans.map(\.actual).max() { parts.append("\(Int(rpm.rounded())) об/мин") }
+        if let rpm = fans.map(\.actual).max() { parts.append(localizedFormat("%@ об/мин", "\(Int(rpm.rounded()))")) }
         var state = DashState(text: parts.joined(separator: " · "))
         // Без доступа помощника кнопка ничего бы не сделала.
         if helperStatus == .ready && conflict == nil {

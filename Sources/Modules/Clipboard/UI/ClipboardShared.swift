@@ -30,10 +30,10 @@ enum ClipPalette {
 func clipAgo(_ date: Date, now: Date = Date()) -> String {
     let s = max(0, Int(now.timeIntervalSince(date)))
     if s < 60 { return "только что" }
-    if s < 3600 { return "\(s / 60) мин назад" }
-    if s < 86400 { return "\(s / 3600) ч назад" }
+    if s < 3600 { return localizedFormat("%@ мин назад", "\(s / 60)") }
+    if s < 86400 { return localizedFormat("%@ ч назад", "\(s / 3600)") }
     if s < 2 * 86400 { return "вчера" }
-    return "\(s / 86400) дн. назад"
+    return localizedFormat("%@ дн. назад", "\(s / 86400)")
 }
 
 /// Иконки программ-источников: по bundle id, чтобы не перерисовывать на каждый кадр.

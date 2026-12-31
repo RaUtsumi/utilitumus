@@ -21,6 +21,7 @@
 # из UTILITUMUS_DEV_INSTALLED (по умолчанию /Applications/Utilitumus), только чтение версии.
 # Выпуск из этой сборки невозможен: бандлы несут UtilitumusDevBuild, scripts/check-no-seam.sh их отвергает.
 set -euo pipefail
+[[ "${UTILITUMUS_SWIFT_JOBS:-2}" =~ ^[1-9][0-9]*$ ]] || { echo "Некорректное число заданий Swift" >&2; exit 2; }
 umask 022
 cd "$(dirname "$0")/.."
 
@@ -135,7 +136,7 @@ if [ ! -f "$CATALOG" ]; then
   echo "Каталог разработки создан из Catalog/catalog.json (адреса GitHub)."
 fi
 
-# --- Утилиты: параллельно, у каждой свой кэш
+# --- Утилиты: по очереди, у каждой свой кэш
 BUILT=()
 if [ ${#PICK[@]} -gt 0 ]; then
   T="$(now)"
@@ -167,17 +168,16 @@ PY
       else
         echo "fail $(perl -e 'printf "%.1f", $ARGV[0]-$ARGV[1]' "$(now)" "$s")" > "$DEV/log/$id.rc"
       fi
-    ) &
+    )
     BUILT+=("$id:$name:$version")
   done <<<"$VERSIONS"
-  wait
   for entry in ${BUILT[@]+"${BUILT[@]}"}; do
     IFS=: read -r id name version <<<"$entry"
     read -r result secs < "$DEV/log/$id.rc"
     if [ "$result" != ok ]; then tail -20 "$DEV/log/$id.log" >&2; fail "${name}: сборка упала (полный лог: $DEV/log/$id.log)"; fi
     STEPS+=("$(printf '%6s с    утилита %s %s' "$secs" "$name" "$version")")
   done
-  step "утилиты параллельно, всего" "$T"
+  step "утилиты по очереди, всего" "$T"
 
   # Архивы и каталог: записи пересобранных утилит заменяются, остальные не трогаются.
   T="$(now)"
@@ -273,7 +273,7 @@ except OSError:
 if not same:
     open(cache + "/map.json", "w").write(new)
 PY
-if ! swiftc -Onone -incremental -enable-batch-mode -j8 -output-file-map "$HC/map.json" -module-name Utilitumus \
+if ! swiftc -Onone -incremental -enable-batch-mode "-j${UTILITUMUS_SWIFT_JOBS:-2}" -output-file-map "$HC/map.json" -module-name Utilitumus \
   -parse-as-library -target "$TARGET" -D KIT_PILOT_CATALOG -D KIT_DEV_SCOPE -o "$HC/Utilitumus" "${HUB_FILES[@]}" \
   -framework SwiftUI -framework AppKit -framework CoreAudio > "$HC/compile.log" 2>&1; then
   grep -E 'error:' "$HC/compile.log" | head -20 >&2 || tail -20 "$HC/compile.log" >&2
@@ -285,7 +285,7 @@ step "центр: компиляция и линковка" "$T"
 T="$(now)"
 APP="$DEV/hub/Utilitumus.app"
 BUNDLE_STAMP="$({
-  shasum -a 256 "$HC/Utilitumus" Info.plist Resources/WhatsNew.json $( [ -f Resources/AppIcon.icns ] && echo Resources/AppIcon.icns )
+  shasum -a 256 "$HC/Utilitumus" Info.plist Resources/WhatsNew.json Resources/Translations/*.json $( [ -f Resources/AppIcon.icns ] && echo Resources/AppIcon.icns )
   cat "$HC/Utilitumus Links.app.stamp"; echo "$SIGN_ID"
 } | shasum -a 256)"
 SIGNED="no"
@@ -298,6 +298,7 @@ if [ ! -d "$APP" ] || [ ! -f "$DEV/hub/stamp" ] || [ "$(<"$DEV/hub/stamp")" != "
   plutil -replace UtilitumusDevBuild -bool true "$APP/Contents/Info.plist"
   [ ! -f Resources/AppIcon.icns ] || cp Resources/AppIcon.icns "$APP/Contents/Resources/"
   cp Resources/WhatsNew.json "$APP/Contents/Resources/"
+  cp -R Resources/Translations "$APP/Contents/Resources/"
   codesign --force --options runtime --sign "$SIGN_ID" "$APP"
   echo "$BUNDLE_STAMP" > "$DEV/hub/stamp"
   SIGNED="yes"

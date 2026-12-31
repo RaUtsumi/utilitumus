@@ -174,7 +174,7 @@ private struct PinnedZone: View {
             .frame(width: width, height: height, alignment: .topLeading)
             .probe { SidebarProbe.grid = $0 }
             if layout.showsNotchHint {
-                Text("Значков много: рядом с вырезом MacBook не все поместятся")
+                Text(localizedUI("Значков много: рядом с вырезом MacBook не все поместятся"))
                     .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.38))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -183,7 +183,7 @@ private struct PinnedZone: View {
     }
 
     private var emptyHint: some View {
-        Text("Перетащи сюда — значок появится в строке меню")
+        Text(localizedUI("Перетащи сюда — значок появится в строке меню"))
             .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.42))
             .multilineTextAlignment(.center).lineLimit(2)
             .padding(.horizontal, 12)
@@ -271,7 +271,7 @@ private struct HiddenSection: View {
     private var header: some View {
         HStack(spacing: 10) {
             Image(systemName: "eye.slash").font(.system(size: 12.5)).frame(width: 24)
-            Text("Скрытые (\(layout.hidden.count))").font(.system(size: 13))
+            Text(String(format: localizedUI("Скрытые (%d)"), layout.hidden.count)).font(.system(size: 13))
             Spacer(minLength: 0)
             Image(systemName: expanded ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
         }
@@ -282,8 +282,8 @@ private struct HiddenSection: View {
         .probe { SidebarProbe.header = $0 }
         .onTapGesture { withAnimation(SidebarMotion.spring) { expanded.toggle() } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Скрытые, \(layout.hidden.count)")
-        .accessibilityValue(expanded ? "развёрнуто" : "свёрнуто")
+        .accessibilityLabel(localizedFormat("Скрытые, %@", "\(layout.hidden.count)"))
+        .accessibilityValue(localizedUI(expanded ? "развёрнуто" : "свёрнуто"))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -343,8 +343,8 @@ private struct PinnedTile: View {
                 .accessibilityValue(state.text)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { actions.open(module) }
-                .accessibilityAction(named: "Открепить") { unpin() }
-                .accessibilityAction(named: "Скрыть") { SidebarModel.shared.send(module, to: .hidden) }
+                .accessibilityAction(named: Text(localizedUI("Открепить"))) { unpin() }
+                .accessibilityAction(named: Text(localizedUI("Скрыть"))) { SidebarModel.shared.send(module, to: .hidden) }
         }
     }
 
@@ -384,8 +384,8 @@ private struct SidebarRow: View {
                 .accessibilityValue(state.text)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { actions.open(module) }
-                .accessibilityAction(named: "Закрепить") { SidebarModel.shared.send(module, to: .pinned) }
-                .accessibilityAction(named: "Скрыть") { SidebarModel.shared.send(module, to: .hidden) }
+                .accessibilityAction(named: Text(localizedUI("Закрепить"))) { SidebarModel.shared.send(module, to: .pinned) }
+                .accessibilityAction(named: Text(localizedUI("Скрыть"))) { SidebarModel.shared.send(module, to: .hidden) }
         }
     }
 }
@@ -406,7 +406,7 @@ struct RowFace: View {
                     .font(.system(size: 13.5, weight: selected ? .semibold : .medium))
                     .foregroundStyle(.white.opacity(on ? (selected ? 1 : 0.85) : 0.5))
                     .lineLimit(1).truncationMode(.tail)
-                Text(status.text.isEmpty ? " " : status.text).font(.system(size: 11)).lineLimit(1).truncationMode(.tail)
+                Text(status.text.isEmpty ? " " : localizedUI(status.text)).font(.system(size: 11)).lineLimit(1).truncationMode(.tail)
                     .foregroundStyle(status.attention ? AnyShapeStyle(Color.orange)
                                                       : AnyShapeStyle(.white.opacity(on ? (selected ? 0.6 : 0.42) : 0.3)))
             }
@@ -442,7 +442,7 @@ private struct HiddenRowView: View {
         .accessibilityLabel(module.title)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { open() }
-        .accessibilityAction(named: "Показать в списке") { SidebarModel.shared.send(module, to: .list) }
+        .accessibilityAction(named: Text(localizedUI("Показать в списке"))) { SidebarModel.shared.send(module, to: .list) }
     }
 }
 

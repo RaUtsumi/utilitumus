@@ -302,11 +302,6 @@ final class SatelliteRegistry: NSObject, ObservableObject {
     func install(_ module: Module, app: CatalogApp, checkStaged: @escaping @Sendable (URL, URL) throws -> Void = { _, _ in }) async throws {
         guard busy.insert(module).inserted else { return }
         installFailures[module] = nil
-        let enabledKey = ModuleHandover.enabledKey(module.rawValue)
-        let previous = defaults.object(forKey: enabledKey)
-        let bundle = environment.paths.appsDir.appendingPathComponent(Self.bundleName(module) + ".app")
-        let fresh = !FileManager.default.fileExists(atPath: bundle.path)
-        if fresh { defaults.set(true, forKey: enabledKey) }
         let installer = environment.installer
         let name = Self.bundleName(module)
         do {
@@ -315,10 +310,19 @@ final class SatelliteRegistry: NSObject, ObservableObject {
                     // Распознавание наружу не видно: фраза, сказанная только что, успеет дойти до поля.
                     if module == .voice { try await Task.sleep(for: .seconds(4)) }
                     if let reason = await self.busyReason(module) { throw SatelliteInstallError.busy(reason) }
+                }, prepareFresh: {
+                    let key = ModuleHandover.enabledKey(module.rawValue)
+                    self.defaults.synchronize()
+                    let previous = self.defaults.object(forKey: key) as? Bool
+                    self.defaults.set(true, forKey: key)
+                    self.defaults.synchronize()
+                    return {
+                        self.defaults.set(previous, forKey: key)
+                        self.defaults.synchronize()
+                    }
                 }, checkStaged: checkStaged)
             }
         } catch {
-            if fresh { defaults.set(previous, forKey: enabledKey) }
             if !(error is CancellationError), (error as? URLError)?.code != .cancelled { installFailures[module] = error }
             finish(module)
             if module == .keyboard { releaseFnIfNobodyListens() }
@@ -518,9 +522,14 @@ final class SatelliteRegistry: NSObject, ObservableObject {
     /// «не держать» и стёр запомненное. Бандл есть — решает передача (`poll`), а обновление и так держит 🌐 для следующей версии.
     private func releaseFnIfNobodyListens() {
         let module = Module.keyboard
-        guard !busy.contains(module), environment.systemFnHeld() else { return }
+        // У автономной копии нет бандла в каталоге центра, но она продолжает слушать Fn.
+        guard !busy.contains(module),
+              let gate = try? SatelliteOwnership.standalone(label: KitLink.bundleID(module.rawValue),
+                                                            directory: environment.paths.agentsDir.deletingLastPathComponent()),
+              (try? gate.acquire()) == true else { return }
+        defer { withExtendedLifetime(gate) {} }
         let bundle = environment.paths.appsDir.appendingPathComponent(Self.bundleName(module) + ".app")
-        guard !FileManager.default.fileExists(atPath: bundle.path) else { return }
+        guard !FileManager.default.fileExists(atPath: bundle.path), environment.systemFnHeld() else { return }
         environment.restoreSystemFn()
     }
 

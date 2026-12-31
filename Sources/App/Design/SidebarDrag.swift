@@ -413,7 +413,7 @@ final class SidebarSession: ObservableObject {
         let zone = layout.zone(of: module)
         func add(_ title: String, enabled: Bool = true, _ run: @escaping () -> Void) {
             let action = MenuAction(run)
-            let item = NSMenuItem(title: title, action: #selector(MenuAction.fire), keyEquivalent: "")
+            let item = NSMenuItem(title: localizedUI(title), action: #selector(MenuAction.fire), keyEquivalent: "")
             item.target = action
             item.representedObject = action
             item.isEnabled = enabled

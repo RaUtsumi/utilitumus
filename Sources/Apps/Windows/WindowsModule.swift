@@ -19,8 +19,14 @@ final class WindowsModule: SatelliteModule, WindowsModel {
     func start() {
         stop()
         running = true
+        snapshot.extendedLayout = true
         if let data = Kit.defaults.data(forKey: key),
-           let saved = try? JSONDecoder().decode(WindowsSettings.self, from: data), saved.valid {
+           var saved = try? JSONDecoder().decode(WindowsSettings.self, from: data), saved.valid {
+            if !Kit.defaults.bool(forKey: "Windows.MonitorKeysMigrated") {
+                saved.migrateMonitorKeys()
+                Kit.defaults.set(LinkWire.encoded(saved), forKey: key)
+                Kit.defaults.set(true, forKey: "Windows.MonitorKeysMigrated")
+            }
             snapshot.settings = saved
         }
         #if !KIT_TEST_DEFAULTS
@@ -34,6 +40,7 @@ final class WindowsModule: SatelliteModule, WindowsModel {
             var settings = self.snapshot.settings
             settings.todoApp = app
             settings.todoRight = right
+            settings.todoPaused = false
             self.send(.configure(settings))
         }
         engine.trackApps()
@@ -109,11 +116,13 @@ final class WindowsModule: SatelliteModule, WindowsModel {
 
     func send(_ action: WindowsAction) {
         switch action {
-        case .configure(let settings):
+        case .configure(var settings):
+            settings.keepLayoutOptions(from: snapshot.settings)
             guard settings.valid else { snapshot.message = "Проверь настройки и сочетания"; return }
             snapshot.settings = settings
             snapshot.message = nil
             Kit.defaults.set(LinkWire.encoded(settings), forKey: key)
+            Kit.defaults.set(true, forKey: "Windows.MonitorKeysMigrated")
             register()
         case .access:
             #if !KIT_TEST_DEFAULTS

@@ -61,7 +61,8 @@ final class WindowEngine {
     private var lastApp: NSRunningApplication?
     private var mouse: Any?
     private var panel: NSPanel?
-    private var drag: ManagedWindow?
+    private var press = WindowPress<ManagedWindow>()
+    private var zoom = WindowZoomHistory<AXUIElement> { CFEqual($0, $1) }
     private var moved = false
     private var bottomOrigin: String?
     var appChanged: (() -> Void)?
@@ -75,21 +76,26 @@ final class WindowEngine {
     private var visible: [CGRect] { NSScreen.screens.map { WindowLayout.flip($0.visibleFrame, top: top) } }
     private var screens: [CGRect] { visible.map(usable) }
 
-    private func usable(_ area: CGRect) -> CGRect {
+    private func workspace(_ area: CGRect) -> CGRect {
+        WindowLayout.reserveStrip(in: area, settings: settings)
+    }
+
+    private func usable(_ screen: CGRect) -> CGRect {
+        let area = workspace(screen)
         guard let sidebar, area.intersects(sidebar.rect) else { return area }
         return WindowLayout.sidebar(in: area, settings: settings).remaining
     }
 
     private func refreshSidebar() {
         sidebar = nil
-        guard enabled, let id = settings.todoApp, !settings.ignored.contains(id),
+        guard enabled, settings.todoPaused != true, let id = settings.todoApp, !settings.ignored.contains(id),
               let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first else { return }
         let ax = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(ax, 0.12)
         guard let element = ManagedWindow.child(ax, kAXMainWindowAttribute),
               let window = ManagedWindow(element, ignored: settings.ignored), !visible.isEmpty else { return }
         let screen = visible[WindowLayout.screen(window.rect, in: visible)]
-        let frame = WindowLayout.sidebar(in: screen, settings: settings).panel
+        let frame = WindowLayout.sidebar(in: workspace(screen), settings: settings).panel
         if window.rect != frame { put(window, frame, animated: false) }
         sidebar = ManagedWindow(element, ignored: settings.ignored)
     }
@@ -115,7 +121,7 @@ final class WindowEngine {
     }
 
     func configure(_ settings: WindowsSettings, enabled: Bool) {
-        let changed = self.settings.todoApp != settings.todoApp
+        let changed = self.settings.todoApp != settings.todoApp || settings.todoPaused == true
         if changed, self.enabled, let sidebar, let i = history.firstIndex(where: { CFEqual($0.element, sidebar.element) }) {
             _ = sidebar.apply(history.remove(at: i).rect)
         }
@@ -124,7 +130,7 @@ final class WindowEngine {
         refreshSidebar()
         cancelDrag()
         if let mouse { NSEvent.removeMonitor(mouse); self.mouse = nil }
-        if enabled && settings.snap {
+        if enabled && (settings.snap || settings.doubleClickTitle == true) {
             mouse = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
                 MainActor.assumeIsolated { self?.handle(event) }
             }
@@ -136,11 +142,12 @@ final class WindowEngine {
         configure(settings, enabled: false)
         if let appObserver { NSWorkspace.shared.notificationCenter.removeObserver(appObserver); self.appObserver = nil }
         history.removeAll()
+        zoom.removeAll()
         previous = nil
         lastApp = nil
     }
 
-    private func underPointer() -> ManagedWindow? {
+    private func underPointer(titleOnly: Bool = false) -> ManagedWindow? {
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, 0.12)
         let point = cursor
@@ -148,7 +155,25 @@ final class WindowEngine {
         guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &element) == .success, let element,
               let window = ManagedWindow.child(element, kAXWindowAttribute) ?? (ManagedWindow.value(element, kAXRoleAttribute) as? String == kAXWindowRole ? element : nil)
         else { return nil }
-        return ManagedWindow(window, ignored: settings.ignored)
+        guard let managed = ManagedWindow(window, ignored: settings.ignored) else { return nil }
+        if titleOnly {
+            let title = ManagedWindow.child(window, kAXTitleUIElementAttribute)
+            guard WindowLayout.isTitle(point, in: managed.rect, isWindowBackground: CFEqual(window, element),
+                                       isTitleElement: title.map { CFEqual(element, $0) } ?? false) else { return nil }
+        }
+        return managed
+    }
+
+    private func toggleMaximize(_ window: ManagedWindow) {
+        let displays = visible
+        guard enabled, settings.doubleClickTitle == true, !displays.isEmpty,
+              let current = ManagedWindow(window.element, ignored: settings.ignored), current.rect == window.rect else { return }
+        let area = usable(displays[WindowLayout.screen(window.rect, in: displays)])
+        guard let full = WindowLayout.target("full", rect: window.rect, screen: area, settings: settings) else { return }
+        previous = nil
+        if let target = zoom.target(for: window.element, current: window.rect, full: full) {
+            put(current, target, titleZoom: true)
+        }
     }
 
     private func current(_ shortcut: Bool) -> ManagedWindow? {
@@ -161,7 +186,9 @@ final class WindowEngine {
         return ManagedWindow(window, ignored: settings.ignored)
     }
 
-    private func put(_ window: ManagedWindow, _ rect: CGRect, remember: Bool = true, animated: Bool = true) {
+    private func put(_ window: ManagedWindow, _ rect: CGRect, remember: Bool = true, animated: Bool = true,
+                     titleZoom: Bool = false) {
+        if !titleZoom { zoom.forget(window.element) }
         if animated {
             animation?.cancel()
             animation = nil
@@ -186,7 +213,8 @@ final class WindowEngine {
     func execute(_ id: String, shortcut: Bool) {
         guard enabled else { return }
         report?(nil)
-        let areas = screens
+        let displays = visible
+        let areas = displays.map(usable)
         guard !areas.isEmpty else { return }
         if id == "undoAll" {
             let saved = history.filter { item in
@@ -210,7 +238,7 @@ final class WindowEngine {
             report?("Чтобы переместить это окно, отключи боковую панель в настройках")
             return
         }
-        let index = WindowLayout.screen(window.rect, in: visible)
+        let index = WindowLayout.screen(window.rect, in: displays)
         let area = areas[index]
         if id == "restore" {
             guard let i = history.firstIndex(where: { CFEqual($0.element, window.element) }) else { report?("Нет прежнего размера"); return }
@@ -220,20 +248,28 @@ final class WindowEngine {
         }
         if id == "next" || id == "previous" || id.hasPrefix("display") {
             let destination = id.hasPrefix("display") ? (Int(id.dropFirst(7)) ?? 0) - 1 :
-                (index + areas.count + (id == "next" ? 1 : -1)) % areas.count
-            guard areas.indices.contains(destination), index != destination else { report?("Другой монитор недоступен"); return }
-            put(window, WindowLayout.transfer(window.rect, from: area, to: areas[destination]))
+                WindowLayout.neighbor(of: index, in: displays, forward: id == "next", wrap: true)
+            guard let destination, areas.indices.contains(destination), index != destination else {
+                report?("Другой монитор недоступен")
+                return
+            }
+            previous = nil
+            put(window, WindowLayout.transfer(window.rect, from: area, to: areas[destination],
+                                              preserveSize: settings.preserveSize == true))
             return
         }
         if groupCommands.contains(id) {
-            arrange(id, window: window, area: area)
+            arrange(id, window: window, display: displays[index], area: area)
             return
         }
-        var cycle = 0
-        if let previous, settings.repeatSizes, previous.id == id, CFEqual(previous.window, window.element), previous.rect == window.rect {
-            cycle = (previous.cycle + 1) % 3
+        var cycle = 0, destination = index
+        if let previous, previous.id == id, CFEqual(previous.window, window.element), previous.rect == window.rect {
+            (destination, cycle) = WindowLayout.repeatTarget(id, mode: settings.repetition, index: index,
+                                                             screens: displays, cycle: previous.cycle)
         }
-        guard let rect = WindowLayout.target(id, rect: window.rect, screen: area, settings: settings, cycle: cycle) else { return }
+        let source = destination == index ? window.rect :
+            WindowLayout.transfer(window.rect, from: area, to: areas[destination], preserveSize: true)
+        guard let rect = WindowLayout.target(id, rect: source, screen: areas[destination], settings: settings, cycle: cycle) else { return }
         put(window, rect)
         previous = (window.element, id, rect, cycle)
     }
@@ -248,7 +284,7 @@ final class WindowEngine {
     }
 
     /// Берём только окна текущего рабочего стола и экрана. Список Core Graphics задаёт порядок спереди назад.
-    private func arrange(_ id: String, window: ManagedWindow, area: CGRect) {
+    private func arrange(_ id: String, window: ManagedWindow, display: CGRect, area: CGRect) {
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return }
         var frames: [(pid_t, CGRect)] = []
         for info in list {
@@ -256,7 +292,7 @@ final class WindowEngine {
                   let pid = info[kCGWindowOwnerPID as String] as? pid_t, !id.hasSuffix("App") || pid == window.pid,
                   let dictionary = info[kCGWindowBounds as String] as? [String: Any],
                   let frame = CGRect(dictionaryRepresentation: dictionary as CFDictionary),
-                  area.contains(CGPoint(x: frame.midX, y: frame.midY)) else { continue }
+                  WindowLayout.groupIncludes(frame, display: display) else { continue }
             frames.append((pid, frame))
         }
         var cache: [pid_t: [ManagedWindow]] = [:]
@@ -289,7 +325,7 @@ final class WindowEngine {
     }
 
     private func cancelDrag() {
-        drag = nil
+        press = WindowPress()
         moved = false
         bottomOrigin = nil
         pending = nil
@@ -300,27 +336,37 @@ final class WindowEngine {
         switch event.type {
         case .leftMouseDown:
             cancelDrag()
-            drag = underPointer()
-            if let sidebar, let drag, CFEqual(sidebar.element, drag.element) { self.drag = nil }
+            if settings.doubleClickTitle == true, event.clickCount == 2,
+               event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+               let window = underPointer(titleOnly: true) {
+                if let sidebar, CFEqual(sidebar.element, window.element) { return }
+                press = WindowPress(window: window, doubleClick: true)
+                return
+            }
+            guard settings.snap else { return }
+            guard let window = underPointer() else { return }
+            if let sidebar, CFEqual(sidebar.element, window.element) { return }
+            press.window = window
         case .leftMouseDragged:
-            guard let drag else { return }
+            guard let drag = press.dragged(snap: settings.snap) else { return }
             if !moved {
                 guard let now = ManagedWindow.frame(drag.element), now.origin != drag.rect.origin else { return }
                 guard now.size == drag.rect.size else { cancelDrag(); return }
                 moved = true
+                zoom.forget(drag.element)
                 if settings.restoreDrag, let i = history.firstIndex(where: { CFEqual($0.element, drag.element) }) {
                     let old = history.remove(at: i)
                     var restored = old.rect
                     restored.origin = CGPoint(x: cursor.x - old.rect.width * min(1, max(0, (cursor.x - now.minX) / now.width)),
                                               y: cursor.y - min(24, now.height / 2))
                     _ = drag.apply(restored)
-                    self.drag = ManagedWindow(drag.element, ignored: settings.ignored) ?? drag
+                    press.window = ManagedWindow(drag.element, ignored: settings.ignored) ?? drag
                 }
             }
             let point = cursor
             guard !settings.holdOption || event.modifierFlags.contains(.option),
                   let display = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }),
-                  let zone = WindowLayout.zone(point, screen: WindowLayout.flip(display.frame, top: top), edge: settings.edge)
+                  let zone = WindowLayout.zone(point, screen: WindowLayout.flip(display.frame, top: top), edge: settings.edge, sixths: settings.snapSixths == true)
             else { bottomOrigin = nil; pending = nil; panel?.orderOut(nil); return }
             guard let id = snapCommand(zone),
                   let rect = WindowLayout.target(id, rect: drag.rect, screen: usable(WindowLayout.flip(display.visibleFrame, top: top)), settings: settings)
@@ -328,12 +374,18 @@ final class WindowEngine {
             if pending != rect { preview(rect); pending = rect }
         case .leftMouseUp:
             defer { cancelDrag() }
-            if let drag, let pending, !settings.holdOption || event.modifierFlags.contains(.option) { put(drag, pending) }
+            if press.doubleClick, let doubleClick = press.window {
+                // Дать приложению завершить собственную обработку и не отменять его изменение размера.
+                DispatchQueue.main.async { [weak self] in self?.toggleMaximize(doubleClick) }
+                return
+            }
+            if let drag = press.window, let pending, !settings.holdOption || event.modifierFlags.contains(.option) { put(drag, pending) }
         default: break
         }
     }
 
     private func snapCommand(_ zone: String) -> String? {
+        if zone.hasPrefix("grid-3-2-") { bottomOrigin = nil; return zone }
         if zone == "down", let origin = bottomOrigin {
             return settings.zones[origin == "downLeft" ? "fromLeft" : "fromRight"]
         }
@@ -356,7 +408,18 @@ final class WindowEngine {
             overlay.contentView?.layer?.cornerRadius = 14
             panel = overlay
         }
-        panel?.setFrame(WindowLayout.flip(rect, top: top), display: true)
+        if settings.haptics == true {
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
+        let frame = WindowLayout.flip(rect, top: top)
+        if settings.animatePreview == true, panel?.isVisible == true, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.1
+                panel?.animator().setFrame(frame, display: true)
+            }
+        } else {
+            panel?.setFrame(frame, display: true)
+        }
         panel?.orderFrontRegardless()
     }
 }

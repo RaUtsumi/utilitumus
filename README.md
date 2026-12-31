@@ -1,149 +1,55 @@
 # Utilitumus
 
-Центр (лаунчер) и отдельные утилиты, по одной на модуль. У центра окно с боковой панелью и иконка в Dock; логики модулей в нём нет, он ставит утилиты, показывает их состояние и говорит с ними по XPC. Если закрыть окно, приложение продолжит работать в фоне, выход через Cmd+Q.
+[Русский](README.ru.md) · [Standalone utilities](docs/downloads.en.md) · [Report a bug or suggest an idea](CONTRIBUTING.md)
 
-## Модули
+Utilitumus is a collection of small Mac apps. Pick a utility for one task, or use the launcher to install several, adjust their settings and manage updates from one window.
 
-| Модуль | Статус | Что делает |
-|---|---|---|
-| Яркость | готов | Программно затемняет каждый монитор или все сразу. Запоминает уровни, поддерживает паузу и быстрые команды в строке меню. Аппаратная подсветка не меняется. |
-| Окна | готов | Размещает окна клавишами или перетаскиванием к краю экрана. Можно выбрать зоны, зазоры, сочетания и исключения для программ. Для управления окнами нужен «Универсальный доступ». |
-| Строка меню | готов | Сворачивает значки слева от разделителя. Удерживай ⌘ и перетаскивай их в строке меню или дай «Универсальный доступ» для перестановки из списка на основном экране. Часть системных значков закреплена. |
-| Батарея | готов | Показывает заряд, ёмкость, циклы и доступные датчики. Сохраняет историю на Mac, строит графики и предупреждает о порогах заряда. Поиск iPhone и iPad включается отдельно после настройки доверия в Finder. Модуль `power` только читает показания и не управляет зарядкой. |
-| Звук | готов | Основной микрофон и основной выход: выбираешь в списке, остальное Utilitumus не даёт выбрать само. По умолчанию — встроенные микрофон и динамики MacBook. Это бывший MicGuard. |
-| Нагрузка | готов | Нативный экран: куда уходит память, сессии Claude Code, фоновые агенты. Ничего лишнего ставить не нужно. |
-| Стеш программ | готов | Одной кнопкой закрыть отмеченные программы перед игрой и потом вернуть их, а с доступом «Универсальный доступ» ещё и окна на те же места и экраны. |
-| Вентиляторы | готов | Аналог Macs Fan Control: кнопка «Полная мощность», режимы Авто / Константа / По датчику для каждого вентилятора, температура процессора и видеокарты. |
-| Микшер | готов | Громкость каждого приложения отдельно: список тех, кто сейчас играет, ползунок 0–100 % и «без звука». |
-| Мышь | готов | Прокрутка мыши отдельно от трекпада: своё направление («Как трекпад» или «Обратное», отдельно для Magic Mouse) и плавная прокрутка колеса со скоростью и плавностью. Трекпад не трогается. Нужен «Универсальный доступ». |
-| Озвучка | готов | Читает вслух выделенный текст по сочетанию (по умолчанию ⌃⌥⇧S) или из меню «Службы → Прочитать вслух». Скорость 0,5–3×, голос «Авто» по языку текста или закреплённый за языком. Текст не пишется на диск и в журналы, в сеть модуль не ходит. Если программа не отдаёт выделенное (терминалы, Electron), на мгновение копирует его через ⌘C и возвращает буфер как был; выключается на экране модуля. «Универсальный доступ» нужен только сочетанию. Выключен по умолчанию. Утилита `Speak`, id `speak`. |
+**Requirements** — Apple silicon and macOS 14.2 or later. The table includes Russian labels so you can find each utility in the launcher.
 
-Новый модуль: case в `Module` (`Sources/Kit/Module.swift`), страница вкладки в `ModuleDetail` (`Sources/App/UtilitumusApp.swift`), точка входа и манифест утилиты в `Sources/Apps/<Имя>/`, код модуля в `Sources/Modules/<Имя>/`.
+The interface starts in Russian. Choose **Настройки → Язык** to switch to English, Spanish or Simplified Chinese. Standalone windows have a language menu in the footer. The selection is shared across utilities. Some status messages and older release notes remain in Russian.
 
-Строка «О проекте» внизу боковой панели открывает страницу с описанием приложения и модулей (это не модуль, в настройках её нет).
+## Choose a utility
 
-### Порядок, скрытие и выключение модулей
+| What you want to do | Look for |
+| --- | --- |
+| Snap windows to a grid, dim individual displays or hide menu bar icons | Windows (Окна), Brightness (Яркость), Menu Bar (Строка меню) |
+| Change mouse scrolling independently of the trackpad or remember a keyboard layout per app | Mouse (Мышь), Keyboard (Клавиатура) |
+| Set the volume of one app or keep a preferred microphone and output | Mixer (Микшер), Sound (Звук) |
+| Dictate text on your Mac, read a selection aloud or retrieve copied text | Voice (Голос), Read Aloud (Озвучка), Clipboard (Буфер) |
+| Route links to different browsers or temporarily close a group of apps and restore it later | Browser (Браузер), App Stash (Стеш программ) |
+| Keep your Mac awake, track battery health or adjust fan speeds | Stay Awake (Не спать), Battery (Батарея), Fans (Вентиляторы) |
+| Inspect memory use and background processes or manage local Telegram bots | System Load (Нагрузка), Bots (Боты) |
 
-У каждого модуля три независимых свойства.
+## Get started
 
-- **Порядок.** Один и тот же в боковой панели и в Настройках. Меняется перетаскиванием: прямо в боковой панели или в «Utilitumus → Настройки…» (Cmd+,), раздел «Модули», за любое место строки. Порядок запоминается; новые модули из будущих версий встают в конец списка.
-- **Состояние «Скрыт».** Модуль работает в фоне («Звук» держит микрофон и так далее), но его нет в боковой панели. Скрытые модули собраны внизу панели в строке «Скрытые · N» (она есть, только если такие модули есть): клик по модулю открывает его разово, в контекстном меню — «Показать в панели» и «Выключить модуль». Развёрнут список или свёрнут, запоминается.
-- **Состояние «Выключен».** Модуль остановлен полностью и тоже не виден в панели.
+**One utility.** Check the [standalone download list](docs/downloads.en.md) for available builds and installation steps. A utility opened directly from Finder runs in its own window. Click its Dock icon to reopen the window or press ⌘Q to quit. Running it this way does not register a login agent or enable automatic updates.
 
-Состояния: «Показан» (по умолчанию), «Скрыт (работает в фоне)», «Выключен». Где менять:
+**Several utilities.** If you have access to [GitHub Releases](https://github.com/RaUtsumi/utilitumus/releases), look for `Utilitumus.zip` in a launcher release. Extract it, move `Utilitumus.app` to Applications and open it. In the Store (**Стор**), select a utility to review its permissions, then click **＋** to install it. Access to the release files and catalog depends on repository visibility. Standalone links will appear after each build has been released and tested. Older archives may require the launcher.
 
-- правый клик по модулю в боковой панели: «Скрыть из панели», «Выключить модуль», «Настроить модули…» (откроет Настройки);
-- Настройки → «Модули»: у каждого модуля выпадающий список состояния, под списком кнопка «Сбросить порядок и показать всё».
+The two modes share settings. Quit the standalone copy before installing the same utility through the launcher. If the launcher already manages that utility, opening it from Finder brings up the managed copy.
 
-На странице «О проекте» видны все модули. Скрытый подписан «в фоне» и по клику открывается один раз, состояние не меняется. Выключенным считается и модуль без утилиты: он серый, подписан «выключен», по клику открывается его страница, где утилиту можно поставить или включить. В счётчик «включено» входят только модули, у которых есть утилита и она включена.
+## Background activity and permissions
 
-Выключенный модуль перестаёт работать в фоне:
+The launcher installs utilities in `/Applications/Utilitumus/`. Each runs in a separate process managed by macOS through a per-user LaunchAgent. You can quit the launcher and keep using the utilities. Hiding a utility removes it from the sidebar and keeps it running. Turn it off to stop its work, or remove it in the Store to uninstall it.
 
-- «Звук» перестаёт управлять микрофоном;
-- «Вентиляторы» возвращают вентиляторы в «Авто» и перестают их опрашивать и менять;
-- «Нагрузка» останавливает свой сервер;
-- «Микшер» снимает все тапы, звук приложений возвращается как был;
-- «Мышь» снимает перехват прокрутки полностью, прокрутка возвращается к системной;
-- «Стеш программ» ничего не слушает; сохранённый стеш остаётся и доступен после включения.
+Each utility requests access for its own features. For example, Windows uses Accessibility to move windows, Mixer needs system audio recording to adjust app volume, and Fans needs administrator approval to install its control helper. The launcher checks the bundle identifier and signing certificate before installing a utility from the catalog.
 
-Скрытие на работу не влияет, запуск и остановка происходят только при переходе между «работает» и «выключен». Вернуть модуль можно без перезапуска приложения. Если скрыть или выключить выбранный модуль, откроется первый из показанных. Если в панели не осталось ни одного, окно покажет подсказку с кнопкой «Открыть настройки».
+## Build the launcher
 
-Хранение: порядок в `ModuleOrder` (список id), состояние двумя флагами: `ModuleOn.<id>` (включён) и `ModuleHidden.<id>` (скрыт). Прежние `ModuleState.<id>` (`shown` / `hidden` / `disabled`) и `ModuleEnabled.<id> = false` при первом чтении переносятся в эти флаги.
-
-## Центр и отдельные утилиты
-
-Каждый модуль — отдельное приложение. В интерфейсе это модули центра: «＋» в Сторе ставит, «Удалить» снимает.
-
-- **Где лежит.** Приложение в `/Applications/Utilitumus/<Имя>.app`, агент в `~/Library/LaunchAgents/local.utilitumus.app.<id>.plist`. Настройки общие с центром, домен `local.utilitumus`; при удалении они остаются.
-- **Работает без центра.** Утилиту запускает launchd, центр говорит с ней по XPC через Mach-сервис `local.utilitumus.app.<id>.xpc`. Если центр закрыт, утилита продолжает работать и раз в сутки сама проверяет обновления. Вентиляторы и Буфер себя не обновляют: у них обновление только по кнопке в центре.
-- **Откуда ставится.** Список в `Catalog/catalog.json`, архив из релиза на GitHub. Каталогу установщик не доверяет: подпись должна совпасть по точному identifier и по сертификату из списка в приложении. Пока подпись не проверена, установленная версия не тронута, а сбой после замены возвращает прежнюю.
-- **Кто ведёт модуль.** Только утилита, в центре работать нечему. Центр отмечает, что передал ей модуль, один раз, когда бандл утилиты найден. Пока отметки нет, утилита ждёт и блокировку не создаёт.
-
-Собрать утилиту: `scripts/build-app.sh awake Awake 1.0.0 build/apps`. Выпустить: `scripts/release-app.sh awake Awake 1.0.0 --note "Что изменилось"` (заметка обязательна, её видно в Сторе рядом с обновлением). Проверить всё вместе на настоящих launchd и подписи: `Tests/run-hub-e2e.sh` (бандл и плист во временной папке, настройки в отдельном домене, нужен сертификат «Utilitumus Signing», запуск откажется, если метка `local.utilitumus.app.awake` уже есть на этом Mac).
-
-## Установка
-
-[![Скачать Utilitumus](https://img.shields.io/badge/Скачать-Utilitumus.zip-2ea44f?style=for-the-badge&logo=apple)](https://github.com/IvanSSpace/utilitumus/releases/latest/download/Utilitumus.zip)
-
-Проще всего поставить одной командой в Терминале: она скачает последнюю версию, проверит подпись, положит приложение в «Программы» и запустит его.
+From the repository root on a Mac with Xcode Command Line Tools installed, run
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/IvanSSpace/utilitumus/main/install.sh | bash
+ADHOC_SIGN=1 NO_INSTALL=1 ./build.sh
 ```
 
-Если скачать кнопкой выше, распакуй архив и перетащи `Utilitumus.app` в «Программы». При первом запуске macOS его заблокирует, потому что приложение не подписано сертификатом Apple. Открой его правым кликом и выбери «Открыть», либо сними карантин командой `xattr -dr com.apple.quarantine /Applications/Utilitumus.app`. Команда установки выше этого шага не требует.
+This creates an ad hoc signed `build/Utilitumus.app` without installing it. The command also builds the bundled Links helper. See [Build from source](docs/build-from-source.md) to compile individual utilities. A local ad hoc signature differs from the one used for releases.
 
-Нужна macOS 14.2 или новее на Mac с Apple Silicon.
+The launcher lives in [Sources/App](Sources/App). Each utility has an [app entry point](Sources/Apps) and [module implementation](Sources/Modules). The launcher communicates with utilities over XPC. [Sources/Kit](Sources/Kit) contains shared code.
 
-Центр сам разрешений не просит: их просят утилиты, каждая при первом включении и один раз. Например, «Вентиляторы» просят пароль для доступа к SMC, «Стеш программ» и «Мышь» — «Универсальный доступ», «Микшер» — запись системного звука. Центр только показывает, чего утилите ещё не хватает. Обновления подписаны тем же сертификатом, поэтому выданные разрешения после них сохраняются.
+## Feedback and license
 
-## Обновление
+[Bug reports and feature ideas](CONTRIBUTING.md) are welcome through GitHub Issues. The project does not accept external patches or pull requests.
 
-Внизу боковой панели показана версия и кнопка проверки обновлений. То же есть в меню «Utilitumus → Проверить обновления…». При запуске приложение само тихо проверяет, есть ли новая версия. Если есть, появляется кнопка «Обновить до …»: приложение скачает релиз с GitHub, заменит себя и перезапустится.
+Utilitumus is licensed under the [GNU GPL v3](LICENSE). Voice uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0). Load is based on [lambscape](https://github.com/RaUtsumi/lambscape) (MIT).
 
-После обновления утилита «Вентиляторы» попросит «Обновить доступ», потому что её помощник тоже обновляется.
-
-Выпустить версию: `./scripts/release.sh 0.3.0`. Скрипт соберёт приложение на этом Mac, подпишет его сертификатом «Utilitumus Signing», поставит тег и выложит `Utilitumus.zip` в релиз. Запасной путь — собрать на GitHub: Actions → Release → Run workflow (`.github/workflows/release.yml`).
-
-## Сборка из исходников
-
-```bash
-./build.sh
-```
-
-Нужны Xcode Command Line Tools. Скрипт собирает `.app` через `swiftc`, подписывает ad-hoc и ставит в `/Applications`.
-
-Иконка генерируется скриптом `swift scripts/make-icon.swift` и сохраняется в `Resources/AppIcon.icns`.
-
-## Автозапуск
-
-```bash
-cp local.utilitumus.plist ~/Library/LaunchAgents/
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.utilitumus.plist
-```
-
-При входе в систему приложение стартует с `--background`, то есть в Dock и без окна. Клик по иконке открывает окно.
-
-Отключить: `launchctl bootout gui/$(id -u)/local.utilitumus`
-
-## Нагрузка
-
-Модуль написан на Swift и работает в утилите «Нагрузка», а не в центре: ни Python, ни веб-сервера, ни отдельных портов. Код лежит в `Sources/Modules/Load/Native/`: память и группы процессов, сессии Claude Code, подсказки, что можно остановить, фоновые агенты и боты. Список ботов читается из `~/Library/Application Support/Utilitumus/bots.toml` (нет файла — нет ботов).
-
-Модуль «Нагрузка» основан на lambscape (MIT, github.com/IvanSSpace/lambscape).
-
-## Доступ к вентиляторам
-
-Читать обороты и температуру можно без прав. Менять обороты SMC разрешает только root, поэтому кнопка «Дать доступ…» ставит службу launchd: бинарник `utilitumus-fan` из утилиты «Вентиляторы» (`Contents/MacOS/`, в центре его нет) в `/Library/PrivilegedHelperTools/local.utilitumus.fan` (без setuid) и плист в `/Library/LaunchDaemons`. Пароль спрашивает сама macOS. Служба запускается по первому подключению, без клиентов выходит сама и отвечает только по XPC и только приложениям с нашей подписью. Она умеет две команды: вернуть вентилятор системе и держать обороты, обороты сама ограничивает пределами вентилятора. Команды идут, только если служба ответила вшитой версией. Если помощник изменился или остался прежний с setuid, утилита просит «Обновить доступ…», и до обновления управления вентиляторами нет.
-
-Защита: выше 95 °C на процессоре вентиляторы отдаются системе, пока не остынет ниже 85 °C. Режим «Полная мощность» это не отключает. Когда утилита «Вентиляторы» останавливается, вентиляторы возвращаются в «Авто». Пока запущен Macs Fan Control, утилита вентиляторы не трогает.
-
-«Максимум в играх» (переключатель под кнопкой «Полная мощность», по умолчанию выключен): когда на переднем плане игра, вентиляторы сами идут на максимум; ушёл из игры — через 60 с вернётся обычный режим, закрыл игру — сразу. Игра — программа с игровой категорией в Info.plist (`public.app-category.*games`) или из списка «Мои игры» (по bundle id, а у процессов без него, например из CrossOver, — по имени исполняемого файла). Лаунчеры (Steam, Epic, Battle.net и др.) по умолчанию не считаются играми, исключение можно снять. Логика лежит в `Sources/Modules/Fans/UI/GameDetection.swift` чистыми типами без AppKit; события пишутся в `~/Library/Logs/Utilitumus/fans.log`.
-
-## Микшер
-
-Для каждого играющего приложения ползунок 0–100 % и кнопка «без звука»; громкость запоминается по bundle id и применяется, когда приложение снова заиграет. Пока у приложения 100 % и звук включён, микшер его не трогает. Как только громкость меняется, утилита перехватывает звук этого приложения через Core Audio process tap и играет его на устройство вывода по умолчанию с нужным множителем. Когда утилита «Микшер» останавливается, все тапы удаляются, и звук возвращается как был.
-
-Нужно разрешение «Запись системного звука»: macOS спросит при первом изменении громкости. Если отказали, включи утилиту «Микшер» в «Системные настройки → Конфиденциальность и безопасность → Запись экрана и системного звука → Только запись системного звука».
-
-Принцип (тап → агрегатное устройство → IOProc с усилением) описан в документации Apple и показан в открытых проектах [AudioCap](https://github.com/insidegui/AudioCap) (Guilherme Rambo, BSD-2-Clause) и [Fader](https://github.com/pantafive/fader) (pantafive, MIT). Код модуля (`Sources/Modules/Mixer/`) написан заново по этому принципу, код оттуда не переносился.
-
-## Звук
-
-Микрофон: в списке отмечаешь «Основной микрофон». Если он подключён, он и есть вход. Если нет, входом становится «Микрофон MacBook». Любой другой микрофон, например случайно подключённый провод, сам входом не станет. Для новых установок основной микрофон встроенный. Тумблер «Блокировать Bluetooth-микрофон» закрывает Bluetooth-устройства: они серые с замком и основными быть не могут. Виртуальные устройства (Loopback, Zoom) свёрнуты отдельно и не выбираются; если такое выбрано входом вручную, Utilitumus его не трогает.
-
-Выход: «Основной выход» — «Динамики MacBook» (по умолчанию), любое известное устройство вывода или «Как решит macOS» (не вмешиваться). Если macOS переключила звук на другое устройство, возвращается выбранное. Исключение: Bluetooth и AirPlay, выбранные в системе, не перебиваются, иначе AirPods были бы бесполезны. Если основной выход отключён, звук идёт на динамики MacBook.
-
-Если откатов слишком много за короткое время (3 за 5 секунд, так бывает при звонках, когда macOS временно ставит Bluetooth-гарнитуру), Utilitumus на 25 секунд перестаёт вмешиваться. Вход и выход считаются отдельно.
-
-Логика выбора лежит в `Sources/Modules/Sound/SoundPolicy.swift` чистыми функциями без CoreAudio.
-
-## Переход с MicGuard
-
-При первом запуске настройки MicGuard (приоритет, блокировка Bluetooth, выключенные устройства) копируются из `local.micguard`. Приоритет больше не показывается: основным микрофоном становится верхнее по старому приоритету подключённое устройство, если оно включено галочкой, иначе встроенный. Старый MicGuard нельзя держать запущенным одновременно с Utilitumus: оба будут переключать микрофон.
-
-## Лицензия
-
-Utilitumus распространяется по лицензии [GNU GPL версии 3](LICENSE). Код можно использовать, изменять и распространять, но изменённые версии должны оставаться открытыми под той же лицензией.
-
-Голосовой ввод собирается с библиотекой [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (лицензия Apache 2.0).
+[Third-party components and notices](docs/third-party.md)

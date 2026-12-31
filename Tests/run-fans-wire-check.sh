@@ -21,7 +21,7 @@ trap 'for d in "$NAME" "$KIT_TEST_SUITE"; do defaults delete "$d" 2>/dev/null ||
 . Tests/lib/incremental.sh
 . Tests/lib/incremental-sync.sh
 cp Tests/FansWireCheck.swift "$OUT/src/main.swift"
-KIT="Sources/Kit/Components.swift Sources/Kit/KitDefaults.swift Sources/Kit/Module.swift Sources/Kit/ModuleCategory.swift Sources/Kit/ModuleControls.swift Sources/Kit/ModuleInfo.swift Sources/Kit/PageActive.swift Sources/Kit/PrivateLog.swift Sources/Kit/KitIdentity.swift Sources/Kit/Link/LinkProtocol.swift Sources/Kit/KitSigning.swift Sources/Kit/Link/LinkWire.swift Sources/Kit/ScrollThumb.swift Sources/Kit/SegmentedControl.swift Sources/Kit/Theme.swift Sources/App/Design/Pages.swift"
+KIT="Sources/Kit/Localization.swift Sources/Kit/Components.swift Sources/Kit/KitDefaults.swift Sources/Kit/Module.swift Sources/Kit/ModuleCategory.swift Sources/Kit/ModuleControls.swift Sources/Kit/ModuleInfo.swift Sources/Kit/PageActive.swift Sources/Kit/PrivateLog.swift Sources/Kit/KitIdentity.swift Sources/Kit/Link/LinkProtocol.swift Sources/Kit/KitSigning.swift Sources/Kit/Link/LinkWire.swift Sources/Kit/ScrollThumb.swift Sources/Kit/SegmentedControl.swift Sources/Kit/Theme.swift Sources/App/Design/Pages.swift"
 FANS="Sources/Shared/FanLink.swift Sources/Modules/Fans/FanController.swift Sources/Modules/Fans/FanControllerWire.swift Sources/Modules/Fans/BuiltInFansModel.swift Sources/Modules/Fans/FanGate.swift Sources/Modules/Fans/GameModeController.swift Sources/Modules/Fans/UI/FanTypes.swift Sources/Modules/Fans/UI/GameDetection.swift Sources/Modules/Fans/UI/FansModel.swift Sources/Modules/Fans/UI/FansWire.swift"
 FLAGS=(-target "$TARGET" -D KIT_TEST_DEFAULTS -framework AppKit -framework SwiftUI)
 

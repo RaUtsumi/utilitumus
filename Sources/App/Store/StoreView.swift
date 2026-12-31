@@ -58,11 +58,11 @@ struct StoreRemovalAlert: ViewModifier {
     @ObservedObject private var store = StoreModel.shared
 
     func body(content: Content) -> some View {
-        content.alert("Удалить «\(store.pendingRemoval?.title ?? "")»?", isPresented: shown, presenting: store.pendingRemoval) { module in
-            Button("Удалить", role: .destructive) { store.remove(module) }
-            Button("Отмена", role: .cancel) {}
+        content.alert(localizedFormat("Удалить «%@»?", "\(store.pendingRemoval?.title ?? "")"), isPresented: shown, presenting: store.pendingRemoval) { module in
+            Button(localizedUI("Удалить"), role: .destructive) { store.remove(module) }
+            Button(localizedUI("Отмена"), role: .cancel) {}
         } message: { module in
-            Text((StoreCatalog.removal(module).map { "• " + $0 } + ["Настройки сохранятся, если поставишь снова."]).joined(separator: "\n"))
+            Text((StoreCatalog.removal(module).map { "• " + localizedUI($0) } + [localizedUI("Настройки сохранятся, если поставишь снова.")]).joined(separator: "\n"))
         }
     }
 
@@ -77,7 +77,7 @@ private struct StoreShowcase: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let note = ModuleScope.emptyNote {
-                Text(note).font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+                Text(localizedUI(note)).font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
                     .frame(maxWidth: .infinity).padding(.top, 40)
             }
             if ModuleScope.shows(StoreModel.featured) { StoreFeatured(module: StoreModel.featured) }
@@ -144,7 +144,7 @@ private struct StoreMeta: View {
             if let app = store.satellites.catalogApp(module) {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.down.circle")
-                    Text(short ? "+\(app.sizeMB) МБ" : "+\(app.sizeMB) МБ приложение")
+                    Text(short ? localizedFormat("+%@ МБ", "\(app.sizeMB)") : localizedFormat("+%@ МБ приложение", "\(app.sizeMB)"))
                 }
             }
             if !needs.isEmpty {
@@ -227,15 +227,18 @@ private struct StoreTile: View {
                     Spacer(minLength: 2)
                     StoreInfoButton(module: module)
                 }
-                Text(StoreCatalog.line(module)).font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.62))
+                Text(localizedUI(StoreCatalog.line(module))).font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.62))
                     .lineLimit(1)
                 if installed {
-                    if let note = store.updateNotes(module).first {
+                    if !store.missingPermissions(module).isEmpty {
+                        Label(localizedUI("Нужен доступ"), systemImage: "lock.shield")
+                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(.orange).lineLimit(1)
+                    } else if let note = store.updateNotes(module).first {
                         StoreUpdateTeaser(note: note)
                     } else {
                         HStack(spacing: 4) {
                             Image(systemName: "checkmark")
-                            Text(store.isHidden(module) ? "Установлен · скрыт" : "Установлен")
+                            Text(localizedUI(store.isHidden(module) ? "Установлен · скрыт" : "Установлен"))
                         }
                         .font(.system(size: 11, weight: .semibold)).foregroundStyle(.green).lineLimit(1)
                     }
@@ -292,7 +295,7 @@ private struct StoreTileInstall: View {
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
-        .help("Установить модуль")
+        .help(localizedUI("Установить модуль"))
     }
 }
 
@@ -304,9 +307,16 @@ private struct StoreToast: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-            Text("Установлен: \(module.title)").fontWeight(.medium)
+            Text(localizedFormat("Установлен: %@", "\(module.title)")).fontWeight(.medium)
             Text("·").foregroundStyle(.white.opacity(0.4))
-            DSButton("Открыть", style: .plain, small: true) { store.openInApp(module) }
+            if !store.missingPermissions(module).isEmpty {
+                DSButton("Разрешения", style: .plain, small: true) {
+                    store.tab = .showcase
+                    store.open(module)
+                }
+            } else {
+                DSButton("Открыть", style: .plain, small: true) { store.openInApp(module) }
+            }
         }
         .font(.system(size: 12.5))
         .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 6)
@@ -325,9 +335,9 @@ private struct StoreFailureToast: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            Text("\(failure.module.title): \(failure.message)").fontWeight(.medium).lineLimit(2)
+            Text("\(failure.module.title): \(localizedUI(failure.message))").fontWeight(.medium).lineLimit(2)
             DSButton("", icon: "xmark", style: .plain, small: true) { store.dismissFailure() }
-                .help("Закрыть")
+                .help(localizedUI("Закрыть"))
         }
         .font(.system(size: 12.5))
         .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 6)
@@ -353,7 +363,7 @@ private struct StoreInfoButton: View {
         .buttonStyle(.plain)
         .focusEffectDisabled()
         .onHover { hover = $0 }
-        .help("Что скачается и какие нужны доступы")
+        .help(localizedUI("Что скачается и какие нужны доступы"))
     }
 }
 
@@ -371,8 +381,8 @@ private struct StoreSoonTile: View {
                 .frame(width: 36, height: 36)
                 .overlay(Image(systemName: soon.icon).font(.system(size: 16)).foregroundStyle(cat))
             VStack(alignment: .leading, spacing: 2) {
-                Text(soon.title).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize()
-                Text(soon.tagline).font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                Text(localizedUI(soon.title)).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize()
+                Text(localizedUI(soon.tagline)).font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                 DSChip("Скоро", color: cat).fixedSize()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -393,11 +403,11 @@ private struct StoreBar: View {
         let count = store.buildModules.count
         HStack(spacing: 8) {
             Image(systemName: "shippingbox.fill").foregroundStyle(.white.opacity(0.6))
-            if count > 0 { Text("Установлено:").fontWeight(.semibold) }
+            if count > 0 { Text(localizedUI("Установлено:")).fontWeight(.semibold) }
             if count == 0 {
-                Text("Пока ничего не установлено").foregroundStyle(.white.opacity(0.7))
+                Text(localizedUI("Пока ничего не установлено")).foregroundStyle(.white.opacity(0.7))
             } else {
-                Text("\(count) \(Self.plural(count)) · скачано \(store.buildMegabytes) МБ").foregroundStyle(.white.opacity(0.7))
+                Text(localizedFormat("%@ %@ · скачано %@ МБ", "\(count)", localizedUI(Self.plural(count)), "\(store.buildMegabytes)")).foregroundStyle(.white.opacity(0.7))
             }
             Spacer(minLength: 0)
             // Плашка в панели появляется сама; здесь проверить вручную и увидеть «всё обновлено».
@@ -410,6 +420,7 @@ private struct StoreBar: View {
     }
 
     static func plural(_ n: Int) -> String {
+        if InterfaceStrings.shared.language != .russian { return n == 1 ? "модуль" : "модулей" }
         let last = n % 10, tens = n % 100
         if tens >= 11 && tens <= 14 { return "модулей" }
         return last == 1 ? "модуль" : (2...4).contains(last) ? "модуля" : "модулей"
@@ -459,8 +470,8 @@ struct StoreActionButton: View {
             DSButton("Установить", icon: "arrow.down.circle.fill", style: .primary, small: small) { store.install(module) }
         case .installing(let stage, let p):
             let done = (Double(stage.rawValue) + p) / Double(StoreStage.allCases.count)
-            DSButton("\(Int(done * 100))% · \(stage.title)", style: .secondary, small: small) { store.cancel(module) }
-                .help("Отменить скачивание")
+            DSButton("\(Int(done * 100))% · \(localizedUI(stage.title))", style: .secondary, small: small) { store.cancel(module) }
+                .help(localizedUI("Отменить скачивание"))
         case .installed:
             if store.hasUpdate(module) {
                 DSButton("Обновить", icon: "arrow.triangle.2.circlepath", style: .primary, small: small) { store.update(module) }
@@ -481,8 +492,8 @@ private struct StorePacksTab: View {
             HStack(spacing: 12) {
                 Image(systemName: "checkmark.seal.fill").font(.system(size: 20)).foregroundStyle(.green)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Наборы контента появятся позже").font(.system(size: 13, weight: .semibold))
-                    Text("Сейчас в сторе ставятся только модули; наборы будут подписаны ключом Utilitumus")
+                    Text(localizedUI("Наборы контента появятся позже")).font(.system(size: 13, weight: .semibold))
+                    Text(localizedUI("Сейчас в сторе ставятся только модули; наборы будут подписаны ключом Utilitumus"))
                         .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                 }
                 Spacer(minLength: 8)
@@ -513,7 +524,7 @@ private struct PackSection: View {
         let tint = theme.tone(group.module)
         DSSection(group.title, trailing: "скоро", mark: theme.categoryColor(group.module.category)) {
             ForEach(packs) { pack in
-                DSRow(icon: group.icon, title: pack.title, subtitle: "\(pack.sizeText) · \(pack.detail)", iconTint: tint) {
+                DSRow(icon: group.icon, title: pack.title, subtitle: "\(pack.sizeText) · \(localizedUI(pack.detail))", iconTint: tint) {
                     DSChip("Скоро", color: tint).fixedSize()
                 }
                 .opacity(0.6)
