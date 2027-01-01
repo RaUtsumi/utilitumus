@@ -320,6 +320,7 @@ private struct TrafficLightProbe: NSViewRepresentable {
 
 /// Внизу панели: обновление, «Стор», «Настройки», «О проекте», версия.
 struct DSSidebarFooter: View {
+    @State private var showAssistant = false
     @ObservedObject var updater = Updater.shared
     @ObservedObject private var updates = UpdateAll.shared
     @Binding var showAbout: Bool
@@ -360,6 +361,15 @@ struct DSSidebarFooter: View {
                 EmptyView()
             }
             UpdateAllNotice()
+            FooterLink(icon: "sparkles", title: "Assistant") { showAssistant = true }
+                .sheet(isPresented: $showAssistant) {
+                    AssistantView {
+                        peeked = nil
+                        showAbout = false
+                        showSettings = false
+                        showStore = true
+                    }.dsThemed()
+                }
             // Стор внизу, рядом с настройками: открывают его редко, а наверху он занимал много места.
             FooterLink(icon: "bag", title: "Стор", selected: showStore) {
                 peeked = nil

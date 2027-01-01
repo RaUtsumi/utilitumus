@@ -30,7 +30,7 @@ Requires an Apple silicon Mac running macOS 14.2 or later.
 
 I build each utility around a specific need. For example, Sound restores your preferred microphone if macOS switches inputs when you connect headphones. I use Swift and native macOS APIs to keep everyday actions responsive.
 
-I plan to add optional AI modules to individual utilities so you can use a subscription you already have. For example, after dictating a note in Voice, you could ask Codex to turn it into a task list and review the result before pasting. Codex integration is not available yet. Supported services and subscription plans have yet to be determined.
+This source build includes [Assistant](docs/assistant.md). Sign in to Codex CLI with ChatGPT, type a command and review it before applying it. You can open installed utilities, enable or disable them, manage their menu bar icons, switch themes and adjust display brightness.
 
 ## Choose a utility
 
