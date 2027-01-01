@@ -376,7 +376,7 @@ struct DSSidebarFooter: View {
                 showSettings = true
             }
             FooterLink(icon: "exclamationmark.bubble",
-                       title: reports.totalHistoryCount > 0 ? localizedFormat("Репорты (%@)", "\(reports.totalHistoryCount)") : "Репорты",
+                       title: "Репорты",
                        selected: reports.isHistoryPresented) {
                 reports.openHistory()
             }
