@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import SwiftUI
 
@@ -32,6 +33,9 @@ import SwiftUI
     func statusLine(passiveReason: String?) -> String
     var menuReading: String { get }
     var menuDetails: String? { get }
+    var usesMenuWithoutHub: Bool { get }
+    /// Интерактивные строки, которые утилита создаёт при открытии закреплённого меню.
+    func makeMenuControls() -> [NSView]
     var attention: Bool { get }
     var quickActions: [LinkQuickAction] { get }
     var setupSteps: [LinkSetupStep] { get }
@@ -76,6 +80,8 @@ extension SatelliteModule {
     func stopForUninstall() { stop() }
     var menuReading: String { "" }
     var menuDetails: String? { nil }
+    var usesMenuWithoutHub: Bool { false }
+    func makeMenuControls() -> [NSView] { [] }
     var attention: Bool { false }
     var quickActions: [LinkQuickAction] { [] }
     var setupSteps: [LinkSetupStep] { [] }

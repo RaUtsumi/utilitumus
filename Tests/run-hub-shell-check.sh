@@ -100,6 +100,8 @@ ui_collect
 
 check_bundle() { # бандл
   local app="$1" helper right lib symbol entitlements plist bin symbols libs
+  cmp -s LICENSE "$app/Contents/Resources/Licenses/GPL-3.0.txt" || bad "$app: нет полной GPL проекта"
+  cmp -s docs/licenses/lambscape-MIT.txt "$app/Contents/Resources/Licenses/lambscape-MIT.txt" || bad "$app: нет точного MIT lambscape"
   if ! codesign --verify --deep --strict "$app" 2>/dev/null; then bad "$app: подпись не сходится"; return; fi
   ok "$app: подпись цела"
   for helper in utilitumus-fan utilitumus-voice; do

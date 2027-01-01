@@ -31,12 +31,12 @@ security find-identity -p codesigning | grep -q "\"$SIGN_NAME\"" || { echo "ПР
 
 rm -rf "$OUT"
 mkdir -p "$FX/scripts" "$FX/Sources/Kit" "$FX/Sources/Apps" "$FX/Sources/Modules" "$FX/Sources/Modules/Browser/UI"
-cp scripts/build-app.sh scripts/fetch-sherpa.sh scripts/unlock-signing.sh scripts/check-no-seam.sh "$FX/scripts/"
+cp scripts/build-app.sh scripts/bundle-identity.sh scripts/bundle-notices.sh scripts/fetch-sherpa.sh scripts/unlock-signing.sh scripts/check-no-seam.sh "$FX/scripts/"
 mkdir -p "$FX/Resources"
 cp -R Resources/Translations "$FX/Resources/"
 mkdir -p "$FX/docs"
 cp -R docs/licenses "$FX/docs/"
-cp install.sh Info.plist "$FX/"
+cp install.sh Info.plist LICENSE "$FX/"
 cp Sources/Kit/KitSigning.swift "$FX/Sources/Kit/"
 mkdir -p "$FX/Sources/Kit/Reports"
 cp Sources/Kit/Reports/{ReportCapture,ReportHotkeyMonitor,ReportHandoff}.swift "$FX/Sources/Kit/Reports/"
@@ -186,6 +186,8 @@ app Browser 'print("browser")'
 cp Sources/Apps/Browser/manifest.json "$FX/Sources/Apps/Browser/manifest.json"
 if build browser Browser; then
   APP="$OUT/built/Browser.app"
+  check "GPL проекта в утилите" cmp LICENSE "$APP/Contents/Resources/Licenses/GPL-3.0.txt"
+  check "MIT общего Kit в утилите" cmp docs/licenses/lambscape-MIT.txt "$APP/Contents/Resources/Licenses/lambscape-MIT.txt"
   LINKS="$APP/Contents/Helpers/Utilitumus Links.app"
   check "Links: свой identifier и наш сертификат" identity "$LINKS" local.utilitumus.links
   check "Links: hardened runtime" signed_with_runtime "$LINKS"

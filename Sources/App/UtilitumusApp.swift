@@ -12,20 +12,16 @@ struct ModuleDetail: View {
             case .menubar: RemoteMenubarPage()
             case .awake: RemoteAwakePage()
             case .sound: RemoteSoundPage()
-            case .mouse: RemoteMousePage()
             case .mixer: RemoteMixerPage()
             case .browser: RemoteBrowserPage()
             case .fans: RemoteFansPage()
             case .voice: RemoteVoicePage()
             case .keyboard: RemoteKeyboardPage()
-            case .stash: RemoteStashPage()
             case .power: RemotePowerPage()
             case .load: RemoteLoadPage()
             case .clipboard: RemoteClipboardPage()
-            case .bots: RemoteBotsPage()
             case .speak: RemoteSpeakPage()
             case .windows: RemoteWindowsPage()
-            case .studio: RemoteStudioPage()
             }
         } else {
             ModuleMissingPage(module: module)
@@ -33,7 +29,20 @@ struct ModuleDetail: View {
     }
 }
 
+private struct AssistantShortcut: FocusedValueKey {
+    typealias Value = () -> Void
+}
+
+extension FocusedValues {
+    var openAssistant: (() -> Void)? {
+        get { self[AssistantShortcut.self] }
+        set { self[AssistantShortcut.self] = newValue }
+    }
+}
+
 struct MainView: View {
+    @State private var showAssistant = false
+    @ObservedObject private var assistant = AssistantAccess.shared
     #if KIT_DEV_SCOPE
     /// Настройка не трогается: дев-сборка ушла бы с модуля вне набора и записала бы это, а настройки у неё общие с обычным центром.
     @State private var selection: Module = .sound
@@ -67,7 +76,23 @@ struct MainView: View {
     @State private var built: Module?
 
     var body: some View {
-        withReports(mainContent)
+        let shortcut: (() -> Void)? = showWelcome || showAssistant ? nil : { showAssistant = true }
+        return withReports(mainContent)
+        .focusedSceneValue(\.openAssistant, shortcut)
+        .onChange(of: assistant.pending && !showWelcome, initial: true) {
+            guard assistant.pending, !showWelcome else { return }
+            assistant.consume()
+            showAssistant = true
+        }
+        .sheet(isPresented: $showAssistant) {
+            AssistantView {
+                peeked = nil
+                showAbout = false
+                modules.settingsShown = false
+                showDashboard = false
+                showStore = true
+            }.dsThemed()
+        }
     }
 
     private var mainContent: some View {
@@ -89,7 +114,7 @@ struct MainView: View {
                 if !sidebarHidden {
                     DSSidebar(current: current, showDashboard: $showDashboard, showStore: $showStore,
                               showSettings: $modules.settingsShown, showAbout: $showAbout,
-                              peeked: $peeked, selection: $selection)
+                              peeked: $peeked, selection: $selection, openAssistant: { showAssistant = true })
                         // Без собственной заливки и границы: панель лежит прямо на фоне окна,
                         // единственный поднятый элемент — карточка страницы.
                         .frame(width: DS.sidebarWidth)
@@ -293,7 +318,10 @@ struct MainView: View {
         let monitor = ReportHotkeyMonitor(
             isEditorOpen: { ReportService.shared.isEditorPresented },
             isSubmitting: { ReportService.shared.isSubmitting },
-            acceptsWindow: { ReportWindowPresenter.shared.acceptsShortcut(in: $0, editorOpen: reports.isEditorPresented) },
+            // Assistant owns ⌘Return while its confirmation sheet is open.
+            acceptsWindow: { window in
+                !showAssistant && ReportWindowPresenter.shared.acceptsShortcut(in: window, editorOpen: reports.isEditorPresented)
+            },
             onOpenEditor: { openReportEditor() },
             onSubmitReport: { NotificationCenter.default.post(name: .submitActiveReport, object: nil) }
         )
@@ -412,6 +440,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MicGuardMigration.run()
         DockMode.start()
+        AssistantAccess.shared.start()
         ModuleMenuIcons.shared.start()
         SidebarModel.shared.start()
         SatelliteRegistry.shared.start()
@@ -472,6 +501,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 /// Точка входа.
 @main
+enum UtilitumusEntry {
+    @MainActor static func main() {
+        let args = CommandLine.arguments
+        guard args.dropFirst().first == "--windows" else { UtilitumusApp.main(); return }
+        let check = args.count == 4 && args[2] == "--check"
+        guard check || args.count == 3, let command = RectangleShortcuts.placement(args.last ?? "") else {
+            FileHandle.standardError.write(Data("Usage: Utilitumus --windows [--check] <command or Rectangle URL>\n".utf8))
+            exit(64)
+        }
+        Task { @MainActor in
+            do {
+                let client = LinkClient(id: LinkIdentity.id("windows"))
+                if check {
+                    let state = try JSONDecoder().decode(WindowsState.self, from: try await client.moduleState())
+                    let status = try await client.status()
+                    print("Command: \(command), enabled: \(status.enabled), accessibility: \(state.trusted), conflicts: \(state.conflicts.count)")
+                    exit(status.enabled && state.trusted ? 0 : 1)
+                }
+                let data = try await client.moduleAction(LinkWire.encoded(WindowsAction.execute(command)))
+                let reply = try JSONDecoder().decode(LinkReply<WindowsState>.self, from: data)
+                if let error = reply.error {
+                    FileHandle.standardError.write(Data((error + "\n").utf8))
+                    exit(1)
+                }
+                print("Accepted: " + command)
+                exit(0)
+            } catch {
+                FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
+                exit(1)
+            }
+        }
+        RunLoop.main.run()
+        exit(1)
+    }
+}
+
 struct UtilitumusApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
@@ -494,14 +559,16 @@ struct UtilitumusApp: App {
 
 /// Меню приложения, общее для обоих интерфейсов.
 struct AppCommands: Commands {
+    @FocusedValue(\.openAssistant) private var openAssistant
     var body: some Commands {
-        CommandGroup(replacing: .newItem) {}
+        CommandGroup(replacing: .newItem) {
+            Button("Assistant") { openAssistant?() }
+                .keyboardShortcut("k", modifiers: .command)
+                .disabled(openAssistant == nil)
+        }
         CommandGroup(after: .appInfo) {
             Button(localizedUI("Проверить обновления…")) { Updater.shared.check() }
             Button(localizedUI("Что нового…")) { WhatsNew.shared.isShown = true }
-            Divider()
-            Button(localizedUI("Создать репорт…")) { NotificationCenter.default.post(name: .openReportEditor, object: nil) }
-            Button(localizedUI("Репорты…")) { ReportService.shared.openHistory() }
         }
         // Свой пункт: системный «Settings…» без локализации в Info.plist был бы английским.
         CommandGroup(replacing: .appSettings) {

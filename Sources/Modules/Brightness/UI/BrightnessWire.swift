@@ -11,6 +11,19 @@ struct BrightnessState: Codable, Equatable, Sendable {
     static let range = 10...100
     var displays: [BrightnessDisplay] = []
     var paused = false
+    // nil — старая версия утилиты без настройки синхронизации.
+    var syncEnabled: Bool?
+    var systemLevel: Int?
+
+    var followingMac: Bool { syncEnabled == true && systemLevel != nil }
+
+    mutating func follow(_ level: Int, offsets: [String: Int]) {
+        systemLevel = level
+        for i in displays.indices {
+            let display = displays[i]
+            displays[i].level = display.builtin ? level : min(100, max(10, level + (offsets[display.id] ?? 0)))
+        }
+    }
 
     var summary: String {
         if paused { return "Затемнение на паузе" }
@@ -21,6 +34,10 @@ struct BrightnessState: Codable, Equatable, Sendable {
     @discardableResult
     mutating func apply(_ action: BrightnessAction) -> Bool {
         switch action {
+        case let .sync(value):
+            guard syncEnabled != nil else { return false }
+            syncEnabled = value
+            return true
         case let .pause(value):
             paused = value
             return true
@@ -42,6 +59,7 @@ struct BrightnessState: Codable, Equatable, Sendable {
 enum BrightnessAction: Codable, Equatable, Sendable {
     case set(id: String, level: Int)
     case pause(value: Bool)
+    case sync(value: Bool)
     case darker, lighter
 
     init(from decoder: Decoder) throws {
@@ -52,6 +70,7 @@ enum BrightnessAction: Codable, Equatable, Sendable {
             let level = try wire.field("level", Int.self)
             guard BrightnessState.range.contains(level) else { throw wire.refuse() }
             self = .set(id: try wire.field("id"), level: level)
+        case "sync": try wire.fields("value"); self = .sync(value: try wire.field("value"))
         case "pause": try wire.fields("value"); self = .pause(value: try wire.field("value"))
         case "darker": try wire.none(); self = .darker
         case "lighter": try wire.none(); self = .lighter

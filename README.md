@@ -41,7 +41,7 @@ Check memory use, battery health and fan speeds, or keep your Mac awake during a
 
 ## Assistant
 
-**Development preview.** Assistant is built into a local test version of the Center. The public download and `main` don’t include it yet. All 14 utilities work without an AI subscription.
+**Development preview.** Assistant is built into a local test version of the Center. The 0.9.13 download does not include it. See the [Assistant guide](docs/assistant.md) for setup and supported commands. All 14 utilities work without an AI subscription.
 
 In the preview, press **⌘K**, type “Show me the Windows utility” and press **Return**. The Center checks the proposed action against its list of supported commands. Review the target, then press **⌘Return** to apply the change on your Mac or **Esc** to cancel.
 

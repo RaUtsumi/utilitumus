@@ -21,12 +21,8 @@ enum RemoteModules {
         case .awake: return RemoteAwakeModel.shared
         // sound
         case .sound: return RemoteSoundModel.shared
-        // mouse
-        case .mouse: return RemoteMouseModel.shared
         // mixer
         case .mixer: return RemoteMixerModel.shared
-        // stash
-        case .stash: return RemoteStashModel.shared
         // keyboard
         case .keyboard: return RemoteKeyboardModel.shared
         // browser
@@ -42,14 +38,10 @@ enum RemoteModules {
         case .clipboard: return RemoteClipboardModel.shared
         // fans
         case .fans: return RemoteFansModel.shared
-        // bots
-        case .bots: return RemoteBotsModel.shared
         // speak
         case .speak: return RemoteSpeakModel.shared
         // windows
         case .windows: return RemoteWindowsModel.shared
-        // studio
-        case .studio: return RemoteStudioModel.shared
         }
     }
 

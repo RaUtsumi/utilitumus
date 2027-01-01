@@ -48,15 +48,60 @@ func hasSelector(_ proto: Protocol, _ name: String) -> Bool {
     check(!MenuBarIcon.utilityShows(setting: false, hubRunning: false, active: true), "«нет»: значка нет и без центра")
     check(MenuBarIcon.utilityShows(setting: true, hubRunning: false, active: true), "«да» без центра: есть")
     check(MenuBarIcon.utilityUsesMenu(hubRunning: true) && !MenuBarIcon.utilityUsesMenu(hubRunning: false), "меню при центре, окно без него")
+    check(MenuBarIcon.utilityUsesMenu(hubRunning: false, usesMenuWithoutHub: true), "утилита с собственным меню открывает его при закрытом центре")
 
     check(!MenuBarIcon.switchOn(nil) && !MenuBarIcon.switchOn(false) && MenuBarIcon.switchOn(true), "переключатель включён только явным «да»")
+
+    print("== переход к центру")
+    let running = workRoot.appendingPathComponent("Running.app")
+    let installed = workRoot.appendingPathComponent("Installed.app")
+    typealias HubAction = MenuBarIcon.HubAction
+    check(HubAction.resolve(running: nil, registered: nil) == .download, "без центра предлагаем скачать")
+    check(HubAction.resolve(running: nil, registered: installed) == .open(installed), "открываем закрытый центр")
+    check(HubAction.resolve(running: running, registered: installed) == .open(running), "приоритет у работающей копии")
+    check(HubAction.resolve(running: running, registered: nil) == .open(running), "запущенный центр без регистрации")
+    check(HubAction.downloadURL.absoluteString == "https://github.com/RaUtsumi/utilitumus/releases/latest/download/Utilitumus.zip", "прямая ссылка на архив центра")
 
     print("== состав меню")
     check(MenuBarIcon.entries(status: "", actions: []) == [.open, .hide], "пусто: только «Открыть» и «Скрыть»")
     check(MenuBarIcon.entries(status: "память 8 ГБ", actions: [quick])
           == [.status("память 8 ГБ"), .separator, .action(quick), .separator, .open, .hide], "статус, действие, открыть, скрыть")
     check(MenuBarIcon.entries(status: "  ", actions: [quick]) == [.action(quick), .separator, .open, .hide], "пустая строка статуса не рисуется")
+    check(MenuBarIcon.entries(status: "x", actions: many, expanded: true).filter { if case .action = $0 { true } else { false } }.count == many.count, "расширенное меню Окон")
     check(MenuBarIcon.entries(status: "x", actions: many).filter { if case .action = $0 { true } else { false } }.count == 4, "не больше четырёх действий")
+
+    print("== интерактивное меню")
+    NSApplication.shared.setActivationPolicy(.prohibited)
+    let control = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 40))
+    var picked: [String] = []
+    final class HubTarget: NSObject {
+        var didOpen = false
+        @objc func openHub() { didOpen = true }
+    }
+    let target = HubTarget()
+    let icon = MenuBarIconItem(module: .brightness,
+                               content: { .init(status: "", actions: [quick], controls: [control]) },
+                               perform: { picked.append($0.title) },
+                               hubItem: {
+                                   let row = NSMenuItem(title: "Открыть в Utilitumus", action: #selector(HubTarget.openHub), keyEquivalent: "")
+                                   row.target = target
+                                   return row
+                               }, hide: { picked.append("hide") })
+    defer { icon.remove() }
+    let menu = NSMenu()
+    for hub in [true, false] {
+        let usesMenu = MenuBarIcon.utilityUsesMenu(hubRunning: hub, usesMenuWithoutHub: true)
+        check(usesMenu, "интерактивное меню при центре: \(hub)")
+        icon.setUsesMenu(usesMenu)
+        icon.menuNeedsUpdate(menu)
+        check(menu.items.first?.view === control, "интерактивная строка перед командами")
+        check(menu.items.filter { !$0.isSeparatorItem && $0.view == nil }.map(\.title)
+              == [quick.title, "Открыть в Utilitumus", "Скрыть значок"], "обычные команды остались в меню")
+    }
+    for row in menu.items where !row.isSeparatorItem && row.view == nil {
+        if let action = row.action { NSApp.sendAction(action, to: row.target, from: row) }
+    }
+    check(target.didOpen && picked == [quick.title, "hide"], "команды меню вызывают прежние обработчики")
 
     print("== просьба открыть модуль")
     defaults.removeObject(forKey: MenuBarIcon.openKey)

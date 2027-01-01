@@ -29,7 +29,7 @@ export PATH="$OUT/bin:$PATH"
 tool="$OUT/scripts/prepare-downloads.py"
 "$tool" table >"$OUT/table"
 [ "$(grep -c '\.app`' "$OUT/table")" = "$(plutil -extract apps raw -o - Catalog/catalog.json)" ]
-! grep -E 'Studio|https:' "$OUT/table" || exit 1
+! grep -E '(Bots|Mouse|Studio|Stash)\.app|https:' "$OUT/table" || exit 1
 diff -u "$OUT/table" <(grep '^|' docs/downloads.md | sed -E 's/\[ZIP · [^]]+\]\([^)]+\)/Ожидает выпуска/g')
 "$tool" table --language en >"$OUT/table.en"
 diff -u "$OUT/table.en" <(grep '^|' docs/downloads.en.md | sed -E 's/\[ZIP · [^]]+\]\([^)]+\)/Pending release/g')
@@ -52,7 +52,9 @@ refuse() {
     exit 1
   fi
 }
-refuse studio package Studio.app
+for name in Bots Mouse Studio Stash; do
+  refuse "$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')" package "$name.app"
+done
 app="Awake.app"
 info="$app/Contents/Info.plist"
 mkdir -p "$app/Contents/MacOS"

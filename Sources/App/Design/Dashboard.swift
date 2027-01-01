@@ -122,6 +122,11 @@ final class DashSlot: ObservableObject {
             .sink { [weak self] _ in self?.update() }
     }
 
+    func languageChanged() {
+        guard attached > 0, WindowVisibility.shared.isVisible else { return }
+        update()
+    }
+
     private func update() {
         syncSource()
         let new = DashboardLive.compute(module)
@@ -164,7 +169,7 @@ enum DashboardLive {
     fileprivate static func compute(_ module: Module) -> DashState {
         guard ModuleManager.shared.isExternal(module) else { return missingState }
         return externalState(status: SatelliteRegistry.shared.entries[module]?.status,
-                             model: RemoteModules.model(module))
+                             model: RemoteModules.model(module), module: module)
     }
 
     /// Карточка модуля без утилиты. Действия нет, включать нечего: клик ведёт на его страницу, а там кнопка «Установить».
@@ -173,7 +178,7 @@ enum DashboardLive {
     /// Карточка модуля из статуса утилиты: выключен, нужен доступ, оранжевое, действие.
     /// Чистая функция: проверка не нуждается ни в утилите, ни в центре.
     /// `model` — тот, чья карточка показывает больше, чем строка статуса.
-    static func externalState(status: LinkStatus?, model: (any RemoteModuleSurface)?) -> DashState {
+    static func externalState(status: LinkStatus?, model: (any RemoteModuleSurface)?, module: Module? = nil) -> DashState {
         if let model {
             if !model.responding { return DashState(text: "не отвечает", attention: true) }
         } else if status == nil {
@@ -181,7 +186,8 @@ enum DashboardLive {
         }
         if status?.enabled == false { return DashState(on: false, text: "выключен") }
         if let status, status.needsSetup > 0 { return DashState(text: "нужен доступ", attention: true) }
-        var base = DashState(text: status?.line ?? "", attention: status?.attention ?? false)
+        let line = status?.line ?? ""
+        var base = DashState(text: module.map { MenuBarIcon.statusTitle(line, module: $0) } ?? line, attention: status?.attention ?? false)
         if let quick = status?.quickActions.first {
             base.actionTitle = quick.title
             base.actionIcon = quick.icon
@@ -239,10 +245,8 @@ struct DashboardPage: View, Equatable {
         VStack(alignment: .leading, spacing: 22) {
             header
             VStack(alignment: .leading, spacing: 20) {
-                section(ModuleCategory.all[0], columns: 2)
-                HStack(alignment: .top, spacing: 14) {
-                    section(ModuleCategory.all[1], columns: 1)
-                    section(ModuleCategory.all[2], columns: 1)
+                ForEach(ModuleScope.categories) { category in
+                    section(category, columns: 2)
                 }
             }
             Spacer(minLength: 0)
@@ -359,7 +363,7 @@ private struct DashCard: View {
                 ModuleIconBadge(module: module, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(module.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
-                    Text(localizedUI(state.text))
+                    Text(state.displayText)
                         .font(.system(size: 12))
                         .foregroundStyle(state.attention ? Color.orange : .white.opacity(0.55))
                         .lineLimit(1).minimumScaleFactor(0.85)
@@ -388,6 +392,7 @@ private struct DashCard: View {
             Button(localizedUI("Открыть"), action: open)
         }
         .accessibilityElement(children: .contain)
+        .onChange(of: InterfaceStrings.shared.language) { slot.languageChanged() }
         .onPageActive { if $0 { slot.attach() } else { slot.detach() } }
     }
 }

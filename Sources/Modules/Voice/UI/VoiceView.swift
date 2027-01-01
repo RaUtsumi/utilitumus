@@ -94,7 +94,7 @@ struct VoiceView<Model: VoiceScreenModel>: View {
     }
 
     private func caption(_ text: String) -> some View {
-        Text(text)
+        Text(localizedUI(text))
             .font(.system(size: 11.5))
             .foregroundStyle(.white.opacity(0.4))
             .padding(.horizontal, 6)
@@ -111,7 +111,7 @@ struct VoiceView<Model: VoiceScreenModel>: View {
     private func shortInfo(_ model: VoiceModel) -> String {
         switch model {
         case .gigaam: return "170 МБ · русский"
-        case .parakeet: return "487 МБ · 25 языков"
+        case .parakeet: return "488 МБ · 25 языков"
         }
     }
 
@@ -302,8 +302,8 @@ private struct CircleIconButton: View {
                 .background(Circle().fill(.white.opacity(0.08)))
         }
         .buttonStyle(.plain)
-        .help(help)
-        .accessibilityLabel(help)
+        .help(localizedUI(help))
+        .accessibilityLabel(localizedUI(help))
     }
 }
 

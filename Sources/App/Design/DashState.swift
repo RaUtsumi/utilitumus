@@ -8,6 +8,9 @@ import Foundation
 struct DashState: Equatable {
     var on = true
     var text = ""
+    /// Название микрофона или раскладки может совпасть со строкой интерфейса.
+    var verbatim = false
+    var displayText: String { verbatim ? text : localizedUI(text) }
     /// Нужно внимание (нет доступа, не хватает модели): строка оранжевая.
     var attention = false
     var actionTitle: String?

@@ -133,6 +133,7 @@ install_app() {
   local ID="$1" DRY_RUN=""
   # id подставляется в требование подписи и в путь к плисту. Те же правила, что у SatelliteCatalog.isValidID.
   matches "$ID" '^[a-z0-9][a-z0-9.-]*$' || fail "Недопустимый id: ${ID}"
+  case "${ID%.dev}" in bots|mouse|studio|stash) fail "Утилита ${ID} исключена из поставки." ;; esac
   case "$#:${2-}" in
     1:) ;;
     2:--dry-run | 2:--check-standalone) DRY_RUN=1 ;;
@@ -176,6 +177,7 @@ install_app() {
   TOP="$(ls -A "$WORK/unpacked")"
   matches "$TOP" '^[A-Za-z][A-Za-z0-9]*\.app$' || fail "В архиве должен быть один .app, внутри: ${TOP}"
   NAME="${TOP%.app}"
+  case "$(printf '%s' "$NAME" | LC_ALL=C tr '[:upper:]' '[:lower:]')" in bots|mouse|studio|stash) fail "Утилита ${NAME} исключена из поставки." ;; esac
   APP="$WORK/unpacked/$TOP"
   if [ -L "$APP" ] || [ ! -d "$APP" ]; then
     fail "${TOP} в архиве — не папка."

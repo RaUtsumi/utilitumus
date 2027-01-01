@@ -21,18 +21,18 @@ struct ModuleCategory: Identifiable, Hashable {
     let modules: [Module]
 
     static let all: [ModuleCategory] = [
-        ModuleCategory(id: "background", titleKey: "Фоном",
-                       subtitleKey: "Настроил и забыл — работает само",
-                       icon: "moon.zzz.fill",
-                       hue: 0.55, spread: 0.03, modules: [.sound, .mouse, .fans, .browser, .keyboard, .power, .brightness, .menubar]),
-        ModuleCategory(id: "handy", titleKey: "Под рукой",
-                       subtitleKey: "Пользуешься каждый день",
-                       icon: "hand.point.up.fill",
-                       hue: 0.83, spread: 0.06, modules: [.stash, .voice, .clipboard, .mixer, .awake, .windows, .speak]),
-        ModuleCategory(id: "ai", titleKey: "С ИИ",
-                       subtitleKey: "Когда агенты съедают память",
-                       icon: "sparkles",
-                       hue: 0.125, spread: 0.03, modules: [.load, .bots, .studio]),
+        ModuleCategory(id: "workspace", titleKey: "Рабочее пространство",
+                       subtitleKey: "Окна, значки и ссылки", icon: "rectangle.split.2x1",
+                       hue: 0.57, spread: 0.045, modules: [.windows, .menubar, .browser]),
+        ModuleCategory(id: "media", titleKey: "Звук и изображение",
+                       subtitleKey: "Громкость, микрофон и экраны", icon: "slider.horizontal.3",
+                       hue: 0.78, spread: 0.05, modules: [.mixer, .sound, .brightness]),
+        ModuleCategory(id: "input", titleKey: "Ввод и текст",
+                       subtitleKey: "Диктовка, чтение и копирование", icon: "text.cursor",
+                       hue: 0.39, spread: 0.04, modules: [.clipboard, .voice, .speak, .keyboard]),
+        ModuleCategory(id: "system", titleKey: "Система и питание",
+                       subtitleKey: "Ресурсы, температура и заряд", icon: "gauge.with.dots.needle.67percent",
+                       hue: 0.095, spread: 0.04, modules: [.load, .power, .fans, .awake]),
     ]
 
     /// Оттенок модуля внутри гаммы категории.

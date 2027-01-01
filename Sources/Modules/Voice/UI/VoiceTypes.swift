@@ -20,7 +20,7 @@ enum VoiceModel: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .gigaam: return "170 МБ · лучший для русского, сам ставит знаки препинания"
-        case .parakeet: return "487 МБ · 25 европейских языков, включая русский и английский"
+        case .parakeet: return "488 МБ · 25 европейских языков, включая русский и английский"
         }
     }
 
@@ -39,15 +39,15 @@ enum VoiceModel: String, CaseIterable, Identifiable {
     var sha256: String {
         switch self {
         case .gigaam: return "f9620a0099019c6afcee26525ef9ed3297fa50dd5691c1902af0c948fc1a470b"
-        case .parakeet: return "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9"
+        case .parakeet: return "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d"
         }
     }
 
-    /// Размер архива в байтах — для прогресса, когда сервер не прислал Content-Length.
+    /// Точный размер закреплённого архива для проверки загрузки и прогресса.
     var sizeBytes: Int64 {
         switch self {
         case .gigaam: return 170_197_019
-        case .parakeet: return 487_211_443
+        case .parakeet: return 488_140_948
         }
     }
 
@@ -63,7 +63,7 @@ enum VoiceModel: String, CaseIterable, Identifiable {
     var requiredFiles: [String] {
         switch self {
         case .gigaam: return ["encoder.int8.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt"]
-        case .parakeet: return ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"]
+        case .parakeet: return ["encoder.int8.onnx", "encoder.int8.weights", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"]
         }
     }
 }
@@ -117,8 +117,24 @@ enum VoiceModelFiles {
 
     static func isInstalled(_ model: VoiceModel) -> Bool {
         let dir = folder(of: model)
-        return model.requiredFiles.allSatisfy {
-            FileManager.default.fileExists(atPath: dir.appendingPathComponent($0).path)
+        return hasFiles(model, in: dir)
+    }
+
+    static func hasFiles(_ model: VoiceModel, in dir: URL) -> Bool {
+        func size(_ name: String) -> Int? {
+            let file = dir.appendingPathComponent(name)
+            guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                  values.isRegularFile == true, (values.fileSize ?? 0) > 0 else { return nil }
+            return values.fileSize
+        }
+        // До переиздания Parakeet веса находились внутри encoder.int8.onnx.
+        // Старую установку оставляем рабочей, у нового графа проверяем также внешний файл.
+        let legacy = model == .parakeet && size("encoder.int8.onnx") == 653_312_901
+        return model.requiredFiles.allSatisfy { name in
+            if name == "encoder.int8.weights" {
+                return legacy || size(name) == 610_897_920
+            }
+            return size(name) != nil
         }
     }
 

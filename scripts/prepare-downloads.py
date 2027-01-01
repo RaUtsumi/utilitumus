@@ -25,7 +25,7 @@ def public_apps():
     for entry in catalog["apps"]:
         key, version = entry["id"], entry["version"]
         name = Path(entry["url"]).stem
-        if (key in apps or key == "studio" or not re.fullmatch("[A-Za-z][A-Za-z0-9]*", name)
+        if (key in apps or key in ("bots", "mouse", "studio", "stash") or not re.fullmatch("[A-Za-z][A-Za-z0-9]*", name)
                 or key != name.lower() or not re.fullmatch(r"[0-9]+(\.[0-9]+)*", version)
                 or entry["url"] not in {f"{base}/{key}-v{version}/{name}.zip" for base in RELEASES}):
             raise ValueError(f"Проверь запись каталога для {key}")

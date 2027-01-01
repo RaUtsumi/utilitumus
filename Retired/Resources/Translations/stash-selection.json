@@ -1,0 +1,12 @@
+{
+  "Обнови «Стеш программ» для безопасного закрытия": ["Update Stash to close apps safely", "Actualiza Stash para cerrar apps de forma segura"],
+  "Обнови Центр для безопасного закрытия программ": ["Update the Hub to close apps safely", "Actualiza el Centro para cerrar apps de forma segura"],
+  "Обнови Центр для управления защитой": ["Update the Hub to manage protection", "Actualiza el Centro para gestionar la protección"],
+  "Обнови «Стеш программ» для выбора без изменения исключений": ["Update Stash to select apps without changing exclusions", "Actualiza Stash para seleccionar apps sin cambiar las exclusiones"],
+  "Снять защиту": ["Remove protection", "Quitar protección"],
+  "Всегда оставлять открытой": ["Always keep open", "Mantener siempre abierta"],
+  "Выбрать на один раз": ["Select for this run", "Seleccionar solo esta vez"],
+  "Сбросить выбор": ["Reset selection", "Restablecer selección"],
+  "Выбрать все программы без защиты": ["Select all unprotected apps", "Seleccionar todas las apps sin protección"],
+  "Программа защищена": ["App is protected", "La aplicación está protegida"]
+}

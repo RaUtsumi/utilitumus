@@ -33,7 +33,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 TAG="v$VERSION"
-REPO="IvanSSpace/utilitumus"
+REPO="RaUtsumi/utilitumus"
 export GH_TOKEN="${GH_TOKEN:-$(gh auth token --user IvanSSpace 2>/dev/null || true)}"
 
 if [ -n "$(git status --porcelain)" ]; then
@@ -89,7 +89,11 @@ NOTES="$(python3 -c '
 import json, sys
 v = sys.argv[1]
 e = next((e for e in json.load(open("Resources/WhatsNew.json")) if e["version"] == v), None)
-print("\n".join("- " + (i["text"] if isinstance(i, dict) else i) for i in e["items"]) if e else "")
+from pathlib import Path
+translations = Path("Resources/Translations/hub.json")
+en = json.loads(translations.read_text(encoding="utf-8")) if translations.exists() else {}
+items = (i["text"] if isinstance(i, dict) else i for i in e["items"]) if e else []
+print("\n".join("- " + en.get(text, [text])[0] for text in items))
 ' "$VERSION")"
 if [ -z "$NOTES" ]; then
   echo "Нет записи для $VERSION в Resources/WhatsNew.json — допиши, что изменилось." >&2
@@ -116,7 +120,7 @@ fi
 scripts/check-no-seam.sh build/Utilitumus.app || { echo "В сборке следы тестового шва — релиз не выкладываю." >&2; exit 1; }
 ditto -c -k --keepParent build/Utilitumus.app build/Utilitumus.zip
 
-if ! { run git add Info.plist Resources/WhatsNew.json && run git commit -q -m "Версия $VERSION"; }; then
+if ! { run git add Info.plist Resources/WhatsNew.json && run git commit -q -m "Release Utilitumus $VERSION"; }; then
   fail "Не удалось закоммитить версию $VERSION: релиз не выложен."
 fi
 # Коммит есть: откатывать правки больше нечего (при --dry-run коммита нет, откат остаётся).

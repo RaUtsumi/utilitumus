@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-// Действия над фоновым: агенты launchd (launchctl bootout / disable / enable / bootstrap) и боты из bots.toml.
+// Действия над фоновым: агенты launchd (launchctl bootout / disable / enable / bootstrap).
 // Защита та же, что у `StopExecutor`, и из actions.py: всё, что показано на подтверждении, перед командой
 // проверяется заново по свежему скану; системные и Apple-задания, боты, сама панель и системный домен не трогаются.
 
@@ -21,16 +21,12 @@ extension ActionLog {
 // MARK: План: что покажем на подтверждении
 
 struct BackgroundPlan: Identifiable, Sendable {
-    enum Action: Sendable {
-        case agent(AgentVerb, AgentItem)
-        case bot(BotVerb, BotSpec)
-    }
-
     let id = UUID()
-    var action: Action
+    var verb: AgentVerb
+    var item: AgentItem
     var title: String
     var message: String
-    /// Что будет запущено: команды launchctl или команда бота.
+    /// Что будет запущено: команды launchctl.
     var command: String
     var targets: [AgentTarget]
     var totalMB: Double
@@ -79,28 +75,18 @@ struct BackgroundPlan: Identifiable, Sendable {
         }
         let targets = verb == .enable ? [] : a.targets
         return BackgroundPlan(
-            action: .agent(verb, a), title: title, message: message,
+            verb: verb, item: a, title: title, message: message,
             command: cmds.map { Exec.display(["launchctl"] + $0) }.joined(separator: " && "),
             targets: targets, totalMB: targets.reduce(0) { $0 + $1.memMB }, confirmTitle: button, destructive: verb != .enable)
-    }
-
-    static func bot(_ b: BotItem, _ verb: BotVerb) -> BackgroundPlan {
-        var cmd = ""
-        if case .argv(let argv)? = b.spec.commands[verb] { cmd = BotRunner.shown(argv) }
-        return BackgroundPlan(
-            action: .bot(verb, b.spec), title: ScreenText.clean("\(verb.title) \(b.name)", BotRunner.maxShown),
-            message: ScreenText.clean((cmd.isEmpty ? "Выполнит команду из bots.toml." : "Выполнит \(cmd).") + (b.spec.note.isEmpty ? "" : " \(b.spec.note)"), BotRunner.maxShown),
-            command: cmd, targets: [], totalMB: 0, confirmTitle: verb.title, destructive: verb == .stop)
     }
 }
 
 // MARK: Исполнитель
 
 /// Выполняет план по свежим данным: свежие launchctl list и скан процессов, все запреты заново, одно действие за раз.
-/// Работает вне движка замеров: команды бывают долгими (до 30–60 с), а замеры на это время вставать не должны.
+/// Работает вне движка замеров: команды бывают долгими (до 30 с), а замеры на это время вставать не должны.
 final class BackgroundExecutor: @unchecked Sendable {
     static let agentTimeout: TimeInterval = 30
-    static let botTimeout: TimeInterval = BotRunner.timeout
     /// После bootout ждём, пока launchctl list перестанет показывать pid агента.
     static let agentWait: TimeInterval = 3
 
@@ -112,19 +98,9 @@ final class BackgroundExecutor: @unchecked Sendable {
         defer { gate.unlock() }
         var targets: [[String: Any]] = []
         var command = "", output = ""
-        let kind: String, label: String
-        switch plan.action {
-        case .agent(_, let a): kind = "agent"; label = plan.title; _ = a
-        case .bot: kind = "bot"; label = plan.title
-        }
+        let kind = "agent", label = plan.title
         do {
-            let result: StopResult
-            switch plan.action {
-            case .agent(let verb, let item):
-                result = try agent(verb, item, targets: &targets, command: &command, output: &output)
-            case .bot(let verb, let spec):
-                result = try bot(verb, spec, command: &command, output: &output)
-            }
+            let result = try agent(plan.verb, plan.item, targets: &targets, command: &command, output: &output)
             ActionLog.write(kind: kind, label: label, targets: targets, ok: true, message: result.message,
                             id: plan.id.uuidString)
             return result
@@ -224,18 +200,6 @@ final class BackgroundExecutor: @unchecked Sendable {
             if Date() >= deadline { return pid }
             Thread.sleep(forTimeInterval: 0.1)
         }
-    }
-
-    // MARK: Бот
-
-    /// Сверка с командой из плана: её человек видел на подтверждении, а файл к этому времени могли поменять.
-    /// В плане нет команды (в файле было не списком строк) — пустой список не совпадёт ни с какой настоящей:
-    /// то, чего человек не видел, не запустится.
-    private func bot(_ verb: BotVerb, _ spec: BotSpec, command: inout String, output: inout String) throws -> StopResult {
-        var shown: [String] = []
-        if case .argv(let argv)? = spec.commands[verb] { shown = argv }
-        command = Exec.display(shown)
-        return StopResult(ok: true, message: try BotRunner.run(verb, id: spec.id, expected: shown), freedMB: 0)
     }
 }
 

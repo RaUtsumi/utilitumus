@@ -6,6 +6,7 @@
 #      На подставном репозитории с крошечной утилитой: правки настоящих исходников проверка не делает.
 # Папка: DEV_ALONE_CHECK_DIR, иначе $TMPDIR/dev-alone-check.noindex; кэш дев-копий живёт в ней между запусками (dev/).
 # Какие утилиты собирать: DEV_ALONE_CHECK_IDS, пусто — только часть 2. Окна только за экраном, снимки в png/. Нужен сертификат «Utilitumus Signing» (часть 2).
+# --catalog запускает все публичные утилиты по одной, включая новые записи каталога.
 source "$(dirname "$0")/lib/check-limit.sh"
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -16,7 +17,22 @@ source Tests/stand-snapshot.sh
 OUT="${DEV_ALONE_CHECK_DIR:-${TMPDIR:-/tmp}/dev-alone-check.noindex}"
 RUN="$OUT/run"
 DEV="$OUT/dev"
-IDS="${DEV_ALONE_CHECK_IDS-mouse fans voice browser}"
+IDS="${DEV_ALONE_CHECK_IDS-power fans voice browser}"
+if [ "$#" -eq 1 ] && [ "$1" = --catalog ]; then
+  IDS="$(python3 -I - <<'PYTHON'
+import json, re
+from pathlib import Path
+apps = json.loads(Path("Catalog/catalog.json").read_text())["apps"]
+ids = [item["id"] for item in apps]
+if not ids or len(set(ids)) != len(ids) or any(not re.fullmatch("[a-z][a-z0-9]*", i) or i in {"bots", "mouse", "studio", "stash"} for i in ids):
+    raise SystemExit("Неверные или повторные id утилит в каталоге")
+print(" ".join(ids))
+PYTHON
+)" || exit 1
+elif [ "$#" -ne 0 ]; then
+  echo "Использование: Tests/run-dev-alone-check.sh [--catalog]" >&2
+  exit 2
+fi
 failures=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; failures=$((failures + 1)); }
@@ -53,7 +69,7 @@ real_labels() { launchctl list 2>/dev/null | awk '$3 ~ /^local\.utilitumus\.app\
 
 echo "== dev.sh --alone: отказы"
 scripts/dev.sh --alone > "$RUN/refuse.log" 2>&1 && bad "без id сборка пошла" || ok "без id: отказ"
-scripts/dev.sh --alone mouse fans > "$RUN/refuse.log" 2>&1 && bad "два id: сборка пошла" || ok "два id: отказ"
+scripts/dev.sh --alone power fans > "$RUN/refuse.log" 2>&1 && bad "два id: сборка пошла" || ok "два id: отказ"
 scripts/dev.sh --alone nosuch > "$RUN/refuse.log" 2>&1 && bad "неизвестный id: сборка пошла" || ok "неизвестный id: отказ"
 
 stand_snapshot_take "$RUN/before.txt"
@@ -75,6 +91,11 @@ for id in $IDS; do
   same "свой идентификатор в Info.plist" "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" "local.utilitumus.app.$id.dev"
   same "метка выпуска стенда" "$(plutil -extract UtilitumusSecurityEpoch raw -o - "$plist")" "test.1"
   same "отметка сборки для разработки" "$(plutil -extract UtilitumusDevBuild raw -o - "$plist")" "true"
+  if diff -qr Resources/Translations "$app/Contents/Resources/Translations" >/dev/null; then
+    ok "$id: переводы совпадают с исходными файлами"
+  else
+    bad "$id: неполные переводы в приложении"
+  fi
   signature="$(codesign -dvv "$app" 2>&1)"
   has "подпись ad-hoc, сертификата автора нет" "$signature" "Signature=adhoc"
   has "identifier подписи свой" "$signature" "Identifier=local.utilitumus.app.$id.dev"
@@ -116,6 +137,7 @@ for id in $IDS; do
   if kill -0 "$pid" 2>/dev/null; then ok "копия жива до конца проверки"; else bad "$id: копия упала: $(tail -3 "$log")"; fi
   kill "$pid" 2>/dev/null
   wait "$pid" 2>/dev/null
+  PIDS=()
 done
 
 first="${IDS%% *}"
@@ -144,13 +166,13 @@ if [ -n "$first" ]; then
   echo "== правка экрана в копии проекта"
   EDIT="$RUN/edit-copy"
   mkdir -p "$EDIT"
-  tar cf - Sources scripts Info.plist | (cd "$EDIT" && tar xf -)
-  ( cd "$EDIT" && scripts/dev.sh --alone mouse ) > "$RUN/edit1.out" 2>&1 || bad "копия: первая сборка"
+  tar cf - Sources scripts Info.plist Resources/Translations Resources/AppIcons LICENSE docs/licenses/lambscape-MIT.txt | (cd "$EDIT" && tar xf -)
+  ( cd "$EDIT" && scripts/dev.sh --alone power ) > "$RUN/edit1.out" 2>&1 || bad "копия: первая сборка"
   edit_line="$(sed -n 's/^  \(env .*\)$/\1/p' "$RUN/edit1.out")"
   edit_exe="${edit_line##* }"
   if LC_ALL=C grep -qaF "dev-alone-probe-edit" "$edit_exe"; then bad "метка правки уже в бинарнике"; else ok "до правки метки нет"; fi
-  echo 'let devAloneProbeEdit = "dev-alone-probe-edit"' >> "$EDIT/Sources/Modules/Mouse/UI/MouseView.swift"
-  ( cd "$EDIT" && scripts/dev.sh --alone mouse ) > "$RUN/edit2.out" 2>&1 || bad "копия: сборка после правки"
+  echo 'let devAloneProbeEdit = "dev-alone-probe-edit"' >> "$EDIT/Sources/Modules/Power/UI/BatteryView.swift"
+  ( cd "$EDIT" && scripts/dev.sh --alone power ) > "$RUN/edit2.out" 2>&1 || bad "копия: сборка после правки"
   if LC_ALL=C grep -qaF "dev-alone-probe-edit" "$edit_exe"; then ok "правка дошла: $(head -1 "$RUN/edit2.out" | cut -d, -f1)"; else bad "правка файла экрана не дошла до бинарника"; fi
   edit_suite="$(sed -n 's/.*KIT_TEST_SUITE=\([^ ]*\).*/\1/p' <<<"$edit_line")"
   [ "$edit_suite" != "${suite:-}" ] && ok "у другой копии проекта свой домен настроек" || bad "домен настроек общий у копий проекта"
@@ -179,9 +201,12 @@ security find-identity -p codesigning | grep -q "\"$SIGN_NAME\"" || { echo "ПР
 FX="$RUN/repo"
 B="$RUN/built"
 mkdir -p "$FX/scripts" "$FX/Sources/Kit" "$FX/Sources/Apps/Probe" "$FX/Sources/Modules/Probe" "$FX/Tests/lib" "$FX/Sources/Helper" "$RUN/shim" "$B"
-cp scripts/build-app.sh scripts/unlock-signing.sh scripts/check-no-seam.sh "$FX/scripts/"
+cp scripts/build-app.sh scripts/bundle-identity.sh scripts/bundle-notices.sh scripts/unlock-signing.sh scripts/check-no-seam.sh "$FX/scripts/"
 mkdir -p "$FX/Resources"
 cp -R Resources/Translations "$FX/Resources/"
+cp LICENSE "$FX/"
+mkdir -p "$FX/docs/licenses"
+cp docs/licenses/lambscape-MIT.txt "$FX/docs/licenses/"
 cp Info.plist "$FX/"
 cp Sources/Kit/KitSigning.swift "$FX/Sources/Kit/"
 cp Tests/lib/incremental.sh "$FX/Tests/lib/"
@@ -228,6 +253,8 @@ echo 'let extra = 2' > "$FX/Sources/Extra/extra.swift"; changed "дополни�
 plutil -replace NSHumanReadableCopyright -string x "$FX/Sources/Apps/Probe/Info.plist"; changed "Info.plist утилиты"
 plutil -replace NSHumanReadableCopyright -string x "$FX/Info.plist"; changed "Info.plist центра"
 echo '# правка' >> "$FX/scripts/build-app.sh"; changed "скрипт сборки"
+echo >> "$FX/LICENSE"; changed "лицензия проекта"
+echo >> "$FX/docs/licenses/lambscape-MIT.txt"; changed "уведомление lambscape"
 expect_build "другая версия" 1.2.4
 expect_build "другая версия обратно"
 cat > "$FX/Sources/Apps/Probe/manifest.json" <<EOF

@@ -325,6 +325,7 @@ private struct SlotBound<Content: View>: View {
 
     var body: some View {
         content(slot.state)
+            .onChange(of: InterfaceStrings.shared.language) { slot.languageChanged() }
             .onAppear { slot.attach() }
             .onDisappear { slot.detach() }
     }
@@ -337,10 +338,10 @@ private struct PinnedTile: View {
     var body: some View {
         SlotBound(module) { state in
             TileFace(module: module, on: actions.isOn(module), selected: actions.selected == module, attention: state.attention)
-                .help(state.text.isEmpty ? module.title : "\(module.title) — \(state.text)")
+                .help(state.text.isEmpty ? module.title : "\(module.title) — \(state.displayText)")
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(module.title)
-                .accessibilityValue(state.text)
+                .accessibilityValue(state.displayText)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { actions.open(module) }
                 .accessibilityAction(named: Text(localizedUI("Открепить"))) { unpin() }
@@ -381,7 +382,7 @@ private struct SidebarRow: View {
             RowFace(module: module, on: actions.isOn(module), selected: actions.selected == module, status: state)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(module.title)
-                .accessibilityValue(state.text)
+                .accessibilityValue(state.displayText)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { actions.open(module) }
                 .accessibilityAction(named: Text(localizedUI("Закрепить"))) { SidebarModel.shared.send(module, to: .pinned) }
@@ -406,7 +407,7 @@ struct RowFace: View {
                     .font(.system(size: 13.5, weight: selected ? .semibold : .medium))
                     .foregroundStyle(.white.opacity(on ? (selected ? 1 : 0.85) : 0.5))
                     .lineLimit(1).truncationMode(.tail)
-                Text(status.text.isEmpty ? " " : localizedUI(status.text)).font(.system(size: 11)).lineLimit(1).truncationMode(.tail)
+                Text(status.text.isEmpty ? " " : status.displayText).font(.system(size: 11)).lineLimit(1).truncationMode(.tail)
                     .foregroundStyle(status.attention ? AnyShapeStyle(Color.orange)
                                                       : AnyShapeStyle(.white.opacity(on ? (selected ? 0.6 : 0.42) : 0.3)))
             }

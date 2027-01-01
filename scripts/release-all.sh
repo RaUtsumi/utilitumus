@@ -1,7 +1,7 @@
 #!/bin/bash
 # Общий выпуск: все утилиты, каталог, потом центр. По умолчанию --dry-run: собирает, проверяет, печатает план,
 # ничего не выкладывает (ни push, ни тега, настоящий каталог не меняется; gh только читает, и только если тег уже есть).
-#   ./scripts/release-all.sh [--dry-run] --note awake="Что изменилось" [--note mouse="..."] ...
+#   ./scripts/release-all.sh [--dry-run] --note awake="Что изменилось" [--note sound="..."] ...
 #   ./scripts/release-all.sh --publish --note awake="..." ...     (нужен терминал: версию центра печатают руками)
 #   --only id,id  — собрать, выпустить и записать в каталог только эти утилиты; остальные и их записи в каталоге не трогаются
 #                   (поэтапный выпуск: в каталоге только то, что автор проверил).
@@ -19,8 +19,9 @@ fail() { echo "$1" >&2; exit 1; }
 USAGE='Использование: ./scripts/release-all.sh [--dry-run | --publish] [--only id,id] [--utilities-only] --note <id>="Что изменилось" ...'
 # Кавычки для eval и для вывода: printf %q в bash 3.2 портит кириллицу в $'...', такое не скопировать из терминала.
 shell_quote() {
+  local quote="'" escaped="'\\''"
   case "$1" in
-    "" | *[!A-Za-z0-9_./:=,+@%-]*) printf "'%s'" "${1//\'/\'\\\'\'}" ;;
+    "" | *[!A-Za-z0-9_./:=,+@%-]*) printf "'%s'" "${1//"$quote"/$escaped}" ;;
     *) printf '%s' "$1" ;;
   esac
 }
@@ -42,6 +43,9 @@ while [ $# -gt 0 ]; do
     --utilities-only) UTILITIES_ONLY=1; shift ;;
     --only)
       if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == --* ]]; then fail "После --only нужен список id через запятую. ${USAGE}"; fi
+      case ",$2," in
+        *,bots,*|*,mouse,*|*,studio,*|*,stash,*) fail "--only содержит исключённую утилиту." ;;
+      esac
       ONLY=",$2,"
       shift 2
       ;;
@@ -49,6 +53,7 @@ while [ $# -gt 0 ]; do
       if [ $# -lt 2 ] || [[ "$2" != *=* ]] || [ -z "${2#*=}" ]; then
         fail "После --note нужно <id>=текст."
       fi
+      case "${2%%=*}" in bots|mouse|studio|stash) fail "Заметка для исключённой утилиты: ${2%%=*}." ;; esac
       NOTE_IDS+=("${2%%=*}")
       NOTE_TEXTS+=("${2#*=}")
       shift 2
@@ -58,8 +63,8 @@ while [ $# -gt 0 ]; do
 done
 [ -z "$PUBLISH" ] || [ -z "$EXPLICIT_DRY" ] || fail "--dry-run и --publish вместе нельзя. ${USAGE}"
 
-REPO="IvanSSpace/utilitumus"
-# Новая запись в каталоге; у имеющейся minHub не меняется (как в release-app.sh).
+REPO="RaUtsumi/utilitumus"
+# Базовый порог для новых записей. Изменения протокола 0.10.0 учтены при записи каталога.
 MIN_HUB="0.7.0"
 LEAF="$(grep -oE '"[0-9a-f]{40}"' Sources/Kit/KitSigning.swift | head -1 | tr -d '"')"
 EPOCH="$(sed -n 's/.*static let securityEpoch = "\(.*\)".*/\1/p' Sources/Kit/KitSigning.swift)"
@@ -103,14 +108,14 @@ release_state() { # тег, имя архива
 # --- 2. Таблица версий
 echo "== 2. Версии"
 IDS=(); NAMES=(); VERSIONS=(); TODO=(); STATES=()
-# Личные утилиты (Module.isPersonal): в каталог и в выпуски не идут никогда, ставятся локально scripts/install-personal.sh.
-PERSONAL=" studio "
+# Не выпускать даже при наличии старой папки с манифестом.
+EXCLUDED=" bots mouse studio stash "
 for manifest in Sources/Apps/*/manifest.json; do
   [ -e "$manifest" ] || continue
   dir="$(dirname "$manifest")"
   name="$(basename "$dir")"
   [ -f "$dir/Info.plist" ] || continue
-  [[ "$PERSONAL" != *" $(printf '%s' "$name" | tr '[:upper:]' '[:lower:]') "* ]] || continue
+  [[ "$EXCLUDED" != *" $(printf '%s' "$name" | tr '[:upper:]' '[:lower:]') "* ]] || continue
   if [ -n "$ONLY" ] && [[ "$ONLY" != *",$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]'),"* ]]; then continue; fi
   IDS+=("$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')")
   NAMES+=("$name")
@@ -128,11 +133,14 @@ if [ -n "$ONLY" ]; then
   done
   [ ${#IDS[@]} -eq ${#WANTED[@]} ] || fail "--only: id повторяется."
 fi
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/release-all.XXXXXX")"
+CATALOG_BASE="$(python3 -I scripts/catalog-write.py snapshot "$WORK/catalog.json")"
+CATALOG_NEXT="$CATALOG_BASE"
 catalog_version() {
   python3 -I -c '
 import json, sys
-catalog = json.load(open("Catalog/catalog.json", encoding="utf-8"))
-print(next((a["version"] for a in catalog["apps"] if a["id"] == sys.argv[1]), ""))' "$1"
+catalog = json.load(open(sys.argv[-1], encoding="utf-8"))
+print(next((a["version"] for a in catalog["apps"] if a["id"] == sys.argv[1]), ""))' "$1" "$WORK/catalog.json"
 }
 printf '%-10s %-10s %-10s %s\n' утилита версия каталог действие
 for i in "${!IDS[@]}"; do
@@ -183,8 +191,8 @@ fi
 catalog_has_note() { # id, заметка
   python3 -I -c '
 import json, sys
-catalog = json.load(open("Catalog/catalog.json", encoding="utf-8"))
-sys.exit(0 if any(a["id"] == sys.argv[1] and sys.argv[2] in a.get("notes", []) for a in catalog["apps"]) else 1)' "$1" "$2"
+catalog = json.load(open(sys.argv[-1], encoding="utf-8"))
+sys.exit(0 if any(a["id"] == sys.argv[1] and sys.argv[2] in a.get("notes", []) for a in catalog["apps"]) else 1)' "$1" "$2" "$WORK/catalog.json"
 }
 note_of() { # id: заметки, по одной на строку
   local j
@@ -295,7 +303,6 @@ trap on_interrupt INT TERM
 
 # --- 3. Сборка и проверка
 echo "== 3. Сборка и проверка"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/release-all.XXXXXX")"
 echo "рабочая папка: $WORK"
 # Один раз и заранее: несколько одновременных unlock к связке, из которой тут же подписывают, ни к чему.
 NEED_BUILD=""
@@ -345,7 +352,6 @@ echo "сборка и проверка: ${#POOL_OK[@]} за $SECONDS с, раз�
 
 # --- 4. Каталог (в рабочей папке; настоящий меняется только при выкладке)
 echo "== 4. Каталог"
-cp Catalog/catalog.json "$WORK/catalog.json"
 for i in "${!IDS[@]}"; do
   [ -n "${TODO[$i]}" ] || continue
   id="${IDS[$i]}"; name="${NAMES[$i]}"; version="${VERSIONS[$i]}"
@@ -353,24 +359,52 @@ for i in "${!IDS[@]}"; do
   while IFS= read -r line; do
     if [ -n "$line" ]; then notes+=("$line"); fi
   done <<<"$(note_of "$id")"
-  python3 -I -c '
+  CATALOG_NEXT="$(python3 -I -c '
 import hashlib, json, math, os, sys
-target, app_id, version, url, archive, min_hub, *notes = sys.argv[1:]
-with open(target, encoding="utf-8") as f:
-    catalog = json.load(f)
+expected, target, app_id, version, url, archive, min_hub, *notes = sys.argv[1:]
+with open(target, "rb") as f:
+    data = f.read()
+if hashlib.sha256(data).hexdigest() != expected:
+    sys.exit("Рабочая копия каталога изменилась")
+catalog = json.loads(data)
 if catalog["schema"] != 1:
     sys.exit("Каталог другого формата: %s" % catalog["schema"])
-entry = next((a for a in catalog["apps"] if a["id"] == app_id), None)
+excluded = {"bots", "mouse", "studio", "stash"}
+if app_id in excluded:
+    sys.exit(f"Утилита {app_id} исключена из поставки.")
+catalog["apps"] = [a for a in catalog["apps"] if a["id"] not in excluded]
+# Как Kit.isNewer: сравниваем числа, недостающие части равны нулю.
+def version_key(value):
+    import re
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,18}(?:\.[0-9]{1,18})*", value):
+        sys.exit(f"{app_id}: недопустимая версия {value!r}")
+    parts = list(map(int, value.split(".")))
+    while parts and parts[-1] == 0:
+        parts.pop()
+    return parts
+
+candidate = version_key(version)
+matches = [a for a in catalog["apps"] if a["id"] == app_id]
+if len(matches) > 1:
+    sys.exit(f"{app_id}: повтор идентификатора в каталоге")
+entry = matches[0] if matches else None
+if entry is not None and candidate <= version_key(entry.get("version")):
+    current = entry["version"]
+    sys.exit(f"{app_id}: версия {version} должна быть новее {current}")
 if entry is None:
     entry = {"id": app_id, "version": version, "minHub": min_hub}
     catalog["apps"].append(entry)
 with open(archive, "rb") as f:
     sha256 = hashlib.sha256(f.read()).hexdigest()
+# Older Centers can send removed commands or decode incompatible snapshots.
+if app_id in {"load", "windows", "power", "brightness"} and version_key(entry["minHub"]) < version_key("0.10.0"):
+    entry["minHub"] = "0.10.0"
 entry.update(version=version, url=url, sha256=sha256, sizeMB=math.ceil(os.path.getsize(archive) / 1048576), notes=notes)
-with open(target, "w", encoding="utf-8") as f:
-    json.dump(catalog, f, ensure_ascii=False, indent=2)
-    f.write("\n")' "$WORK/catalog.json" "$id" "$version" \
-    "https://github.com/RaUtsumi/utilitumus/releases/download/$id-v$version/$name.zip" "$WORK/$name.zip" "$MIN_HUB" "${notes[@]}"
+data = (json.dumps(catalog, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+with open(target, "wb") as f:
+    f.write(data)
+print(hashlib.sha256(data).hexdigest())' "$CATALOG_NEXT" "$WORK/catalog.json" "$id" "$version" \
+    "https://github.com/RaUtsumi/utilitumus/releases/download/$id-v$version/$name.zip" "$WORK/$name.zip" "$MIN_HUB" "${notes[@]}")"
   echo "ok   $id $version: запись с ${#notes[@]} заметками"
 done
 
@@ -387,17 +421,17 @@ for i in ${QUEUE[@]+"${QUEUE[@]}"}; do
   steps=""
   if [ -z "$(local_tag "$tag")$(remote_tag "$tag")" ]; then steps+="$(quoted git tag "$tag")"$'\n'; fi
   if [ -z "$(remote_tag "$tag")" ]; then steps+="$(quoted git push -q origin "$tag")"$'\n'; fi
-  steps+="$(quoted gh release create "$tag" "$WORK/${NAMES[$i]}.zip" -R "$REPO" --title "${NAMES[$i]} ${VERSIONS[$i]}" --notes "${NAMES[$i]} ${VERSIONS[$i]}" --latest=false --verify-tag)"
+  steps+="$(quoted gh release create "$tag" "$WORK/${NAMES[$i]}.zip" -R "$REPO" --title "${NAMES[$i]} ${VERSIONS[$i]}" --notes "$(note_of "${IDS[$i]}")" --latest=false --verify-tag)"
   PUB_STEPS[$i]="$steps"
   PUB_QUEUE+=("$i")
 done
 if [ ${#RELEASED[@]} -gt 0 ]; then
-  add cp "$WORK/catalog.json" Catalog/catalog.json
+  add python3 -I scripts/catalog-write.py replace "$WORK/catalog.json" "$CATALOG_BASE" "$CATALOG_NEXT"
   add git add Catalog/catalog.json
   if [ -n "$UTILITIES_ONLY" ]; then
     add git commit -q -m "Каталог: выпуск утилит (${RELEASED[*]})"
   else
-    add git commit -q -m "Каталог: общий выпуск, центр $HUB_VERSION"
+    add git commit -q -m "Update the utility catalog for Utilitumus $HUB_VERSION"
   fi
   add git push -q origin HEAD:main
 fi
@@ -445,6 +479,11 @@ else
 fi
 read -r typed
 [ "$typed" = "$EXPECTED" ] || fail "Версия не совпала, ничего не выложено."
+if [ ${#RELEASED[@]} -gt 0 ]; then
+  # Дескриптор остаётся у оболочки до завершения шагов Git.
+  exec 9< Catalog
+  python3 -I scripts/catalog-write.py lock "$WORK/catalog.json" "$CATALOG_BASE" "$CATALOG_NEXT"
+fi
 use_release_token
 
 publish_job() { # индекс: шаги утилиты по порядку; первый сбой прерывает цепочку (set -e)
@@ -476,6 +515,10 @@ for step in ${PLAN[@]+"${PLAN[@]}"}; do
   if ! eval "$step"; then
     echo "ОСТАНОВЛЕНО на шаге: $step" >&2
     echo "Релизы утилит выложены. Выполнено шагов после них: $done_count из ${#PLAN[@]}. Архивы и каталог: $WORK" >&2
+    if [[ "$step" == "python3 -I scripts/catalog-write.py replace "* ]]; then
+      echo "Сверь изменения с актуальной базой и подготовь каталог заново. Не копируй старый файл поверх нового." >&2
+      exit 1
+    fi
     n=0
     while [ "$n" -lt "$done_count" ]; do echo "  выложено: ${PLAN[$n]}" >&2; n=$((n + 1)); done
     echo "Продолжить вручную, по порядку, начиная с упавшего шага:" >&2

@@ -5,7 +5,17 @@ struct ReportTarget: Equatable, Hashable, Identifiable {
     /// Неизменяемый ключ (`app.store`, `utility.mixer`, ...).
     let targetId: String
     /// Отображаемое имя в редакторе и истории.
-    let title: String
+    enum Name: Hashable {
+        case builtIn(String)
+        case utility(Module)
+    }
+    let name: Name
+    var title: String {
+        switch name {
+        case .builtIn(let key): return localizedUI(key)
+        case .utility(let module): return module.title
+        }
+    }
     /// Идентификатор утилиты (`mixer`, ...) или `nil` для встроенных направлений.
     let utilityId: String?
     /// Соответствующий bundle ID.
@@ -35,40 +45,38 @@ struct ReportRouteContext: Equatable, Hashable {
 /// Единый реестр направлений. Встроенные направления и утилиты `Module.allCases`.
 enum ReportRegistry {
     static let builtInTargets: [ReportTarget] = [
-        ReportTarget(targetId: "app.home", title: "Главная", utilityId: nil, bundleID: Kit.hubBundleID,
+        ReportTarget(targetId: "app.home", name: .builtIn("Главная"), utilityId: nil, bundleID: Kit.hubBundleID,
                      defaultPackageId: "hub", legacyKeys: ["dashboard"], deprecated: false, icon: "square.grid.2x2"),
-        ReportTarget(targetId: "app.store", title: "Магазин", utilityId: nil, bundleID: Kit.hubBundleID,
+        ReportTarget(targetId: "app.store", name: .builtIn("Магазин"), utilityId: nil, bundleID: Kit.hubBundleID,
                      defaultPackageId: "hub", legacyKeys: ["store"], deprecated: false, icon: "bag"),
-        ReportTarget(targetId: "app.launcher", title: "Оболочка", utilityId: nil, bundleID: Kit.hubBundleID,
+        ReportTarget(targetId: "app.launcher", name: .builtIn("Оболочка"), utilityId: nil, bundleID: Kit.hubBundleID,
                      defaultPackageId: "hub", legacyKeys: ["shell", "navigation"], deprecated: false, icon: "sidebar.left"),
-        ReportTarget(targetId: "app.about", title: "О проекте", utilityId: nil, bundleID: Kit.hubBundleID,
+        ReportTarget(targetId: "app.about", name: .builtIn("О проекте"), utilityId: nil, bundleID: Kit.hubBundleID,
                      defaultPackageId: "hub", legacyKeys: ["about"], deprecated: false, icon: "info.circle"),
-        ReportTarget(targetId: "app.settings", title: "Настройки", utilityId: nil, bundleID: Kit.hubBundleID,
+        ReportTarget(targetId: "app.settings", name: .builtIn("Настройки"), utilityId: nil, bundleID: Kit.hubBundleID,
                      defaultPackageId: "hub", legacyKeys: ["settings"], deprecated: false, icon: "gearshape"),
-        ReportTarget(targetId: "app.updates", title: "Обновления", utilityId: nil, bundleID: Kit.hubBundleID,
+        ReportTarget(targetId: "app.updates", name: .builtIn("Обновления"), utilityId: nil, bundleID: Kit.hubBundleID,
                      defaultPackageId: "hub", legacyKeys: ["updates"], deprecated: false, icon: "arrow.down.circle"),
-        ReportTarget(targetId: "app.ui", title: "Общие элементы", utilityId: nil, bundleID: Kit.hubBundleID,
+        ReportTarget(targetId: "app.ui", name: .builtIn("Общие элементы"), utilityId: nil, bundleID: Kit.hubBundleID,
                      defaultPackageId: "hub", legacyKeys: ["ui", "kit"], deprecated: false, icon: "paintpalette"),
-        ReportTarget(targetId: "app.reports", title: "Репорты", utilityId: nil, bundleID: Kit.hubBundleID,
+        ReportTarget(targetId: "app.reports", name: .builtIn("Репорты"), utilityId: nil, bundleID: Kit.hubBundleID,
                      defaultPackageId: "hub", legacyKeys: ["feedback", "report-editor"], deprecated: false, icon: "exclamationmark.bubble")
     ]
 
-    static var utilityTargets: [ReportTarget] {
-        Module.allCases.map { module in
-            ReportTarget(
-                targetId: "utility.\(module.rawValue)",
-                title: module.title,
-                utilityId: module.rawValue,
-                bundleID: KitLink.bundleID(module.rawValue),
-                defaultPackageId: module.rawValue,
-                legacyKeys: [],
-                deprecated: false,
-                icon: module.icon
-            )
-        }
+    static let utilityTargets: [ReportTarget] = Module.allCases.map { module in
+        ReportTarget(
+            targetId: "utility.\(module.rawValue)",
+            name: .utility(module),
+            utilityId: module.rawValue,
+            bundleID: KitLink.bundleID(module.rawValue),
+            defaultPackageId: module.rawValue,
+            legacyKeys: [],
+            deprecated: false,
+            icon: module.icon
+        )
     }
 
-    static var allTargets: [ReportTarget] { utilityTargets + builtInTargets }
+    static let allTargets = utilityTargets + builtInTargets
 
     static func target(id: String) -> ReportTarget? {
         if let direct = allTargets.first(where: { $0.targetId == id }) { return direct }

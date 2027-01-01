@@ -194,7 +194,7 @@ private struct ItemRow: View {
                 .foregroundStyle(.white)
                 .frame(width: 30, height: 30)
                 .background(tint.gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            Text(item.text)
+            Text(localizedUI(item.text))
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }

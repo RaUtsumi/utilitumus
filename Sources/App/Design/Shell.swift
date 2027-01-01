@@ -140,6 +140,7 @@ struct DSSidebar: View {
     @Binding var showAbout: Bool
     @Binding var peeked: Module?
     @Binding var selection: Module
+    var openAssistant: () -> Void = {}
     @ObservedObject private var modules = ModuleManager.shared
     @ObservedObject private var satellites = SatelliteRegistry.shared
     @ObservedObject private var icons = ModuleMenuIcons.shared
@@ -179,7 +180,7 @@ struct DSSidebar: View {
                     .padding(.horizontal, 12).padding(.bottom, 8)
             }
             SidebarContent(layout: layout, actions: actions, openModule: openModule)
-            DSSidebarFooter(showAbout: $showAbout, showStore: $showStore, showSettings: $showSettings, peeked: $peeked)
+            DSSidebarFooter(showAbout: $showAbout, showStore: $showStore, showSettings: $showSettings, peeked: $peeked, openAssistant: openAssistant)
         }
         // Рамку фокуса клавиатуры в панели не рисуем: после клика кнопка получала фокус, и вокруг неё
         // появлялась синяя рамка. Строки и ссылки подвала кликаются мышью, Tab по ним не нужен.
@@ -322,11 +323,11 @@ private struct TrafficLightProbe: NSViewRepresentable {
 struct DSSidebarFooter: View {
     @ObservedObject var updater = Updater.shared
     @ObservedObject private var updates = UpdateAll.shared
-    @ObservedObject private var reports = ReportService.shared
     @Binding var showAbout: Bool
     @Binding var showStore: Bool
     @Binding var showSettings: Bool
     @Binding var peeked: Module?
+    let openAssistant: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -347,7 +348,7 @@ struct DSSidebarFooter: View {
                 }
                 .padding(.horizontal, 10).padding(.bottom, 6)
             case .failed(let message):
-                Text(message)
+                Text(localizedUI(message))
                     .font(.caption2)
                     .foregroundStyle(.red)
                     .lineLimit(3)
@@ -361,6 +362,8 @@ struct DSSidebarFooter: View {
                 EmptyView()
             }
             UpdateAllNotice()
+            FooterLink(icon: "sparkles", title: "Assistant", action: openAssistant)
+                .help("Assistant (⌘K)")
             // Стор внизу, рядом с настройками: открывают его редко, а наверху он занимал много места.
             FooterLink(icon: "bag", title: "Стор", selected: showStore) {
                 peeked = nil
@@ -374,11 +377,6 @@ struct DSSidebarFooter: View {
                 showAbout = false
                 showStore = false
                 showSettings = true
-            }
-            FooterLink(icon: "exclamationmark.bubble",
-                       title: reports.totalHistoryCount > 0 ? localizedFormat("Репорты (%@)", "\(reports.totalHistoryCount)") : "Репорты",
-                       selected: reports.isHistoryPresented) {
-                reports.openHistory()
             }
             FooterLink(icon: "info.circle", title: "О проекте", selected: showAbout) {
                 peeked = nil
@@ -461,6 +459,10 @@ private struct FooterLink: View {
                    normal: selected ? tint.opacity(0.26) : .clear,
                    hovered: selected ? tint.opacity(0.26) : .white.opacity(0.06))
         .onTapGesture(perform: action)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(localizedUI(title))
         .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAction { action() }
     }
 }

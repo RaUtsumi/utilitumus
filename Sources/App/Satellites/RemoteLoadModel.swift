@@ -14,7 +14,6 @@ final class RemoteLoadBackground: LoadBackgroundModel {
     func setTabOpen(_ open: Bool) { owner.send(.setBackgroundTabOpen(open)) }
     func reloadJournal() { owner.send(.reloadJournal) }
     func request(_ agent: AgentItem, _ verb: AgentVerb) { owner.send(.requestAgent(label: agent.label, verb: verb)) }
-    func request(_ bot: BotItem, _ verb: BotVerb) { owner.send(.requestBot(id: bot.id, verb: verb)) }
     func cancel() { owner.send(.cancelBackground) }
     func confirm(_ planID: UUID) { owner.send(.confirmBackground(planID: planID)) }
 }

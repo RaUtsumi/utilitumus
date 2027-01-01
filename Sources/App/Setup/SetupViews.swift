@@ -7,10 +7,10 @@ private extension Module {
     /// «Заработала / заработал / заработали» по роду названия.
     var worksWord: String {
         switch self {
-        case .keyboard, .mouse, .power, .load, .speak, .brightness, .menubar, .studio: return "заработала"
+        case .keyboard, .power, .load, .speak, .brightness, .menubar: return "заработала"
         case .fans, .windows: return "заработали"
         case .awake: return "заработало"
-        case .sound, .stash, .mixer, .browser, .voice, .clipboard, .bots: return "заработал"
+        case .sound, .mixer, .browser, .voice, .clipboard: return "заработал"
         }
     }
 }
@@ -117,7 +117,7 @@ struct SetupStepRow: View {
                             .lineLimit(compact ? 2 : 1)
                         if status == .optional && !compact { DSChip("необязательно", color: .secondary) }
                     }
-                    Text(localizedUI(step.busy() ?? step.why)).font(DS.rowSubtitle)
+                    Text(step.displayExplanation(step.busy() ?? step.why)).font(DS.rowSubtitle)
                         .foregroundStyle(.white.opacity(0.5))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -125,7 +125,7 @@ struct SetupStepRow: View {
                 trailing(done: done)
             }
             if !done, let error = step.lastError() {
-                Text(error).font(.system(size: 11.5)).foregroundStyle(.red).padding(.top, 4).padding(.leading, compact ? 0 : 38)
+                Text(localizedUI(error)).font(.system(size: 11.5)).foregroundStyle(.red).padding(.top, 4).padding(.leading, compact ? 0 : 38)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 9)
@@ -213,5 +213,27 @@ struct SetupBanner: View {
             // Ни плашки, ни подписок: но обновиться при показе страницы всё равно нужно.
             Color.clear.frame(height: 0).onPageActive { if $0 { tick += 1 } }
         }
+    }
+}
+
+// Older utilities send the rendered Russian sentence over XPC. Keep model names verbatim.
+extension SetupStep {
+    func displayExplanation(_ text: String) -> String {
+        guard id == "voice.model" else { return localizedUI(text) }
+        let progress = "Скачивается… ", unit = " %"
+        if text.hasPrefix(progress), text.hasSuffix(unit),
+           let n = Int(text.dropFirst(progress.count).dropLast(unit.count)), (0...100).contains(n) {
+            return localizedFormat("Скачивается… %@ %", String(n))
+        }
+        let prefix = "Речь распознаётся на этом Mac, нужна модель (", suffix = " МБ)"
+        if text.hasPrefix(prefix), text.hasSuffix(suffix) {
+            let body = text.dropFirst(prefix.count).dropLast(suffix.count)
+            if let split = body.range(of: ", ", options: .backwards),
+               let size = Int(body[split.upperBound...]), size >= 0 {
+                return localizedFormat("Речь распознаётся на этом Mac, нужна модель (%@, %@ МБ)",
+                                       String(body[..<split.lowerBound]), String(size))
+            }
+        }
+        return localizedUI(text)
     }
 }

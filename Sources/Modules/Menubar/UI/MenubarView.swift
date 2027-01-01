@@ -69,7 +69,7 @@ struct MenubarView<Model: MenubarModel>: View {
         Button { model.send(.move(id: item.id, direction: direction)) } label: {
             Image(systemName: direction == .left ? "arrow.left" : "arrow.right")
         }
-        .help(direction == .left ? "Левее" : "Правее")
+        .help(localizedUI(direction == .left ? "Левее" : "Правее"))
         .disabled(model.state.entries.neighbor(of: item, direction: direction) == nil)
     }
 }

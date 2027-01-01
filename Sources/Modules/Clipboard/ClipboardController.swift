@@ -477,11 +477,10 @@ final class ClipboardController: ObservableObject {
     func refreshPermissions() { axTrusted = Kit.accessTrusted() }
 
     func requestAccessibility() {
+        guard !Kit.standRefuses("запросить разрешение") else { return }
         let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            if !Kit.standRefuses("системные настройки") { NSWorkspace.shared.open(url) }
-        }
+        Kit.openAccessSettings(.accessibility) { AXIsProcessTrusted() }
     }
 
     // MARK: Вставка

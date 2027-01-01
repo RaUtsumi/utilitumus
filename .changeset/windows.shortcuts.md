@@ -1,0 +1,1 @@
+- Change, clear or restore a single shortcut in Windows without resetting other commands. App profiles can copy one shortcut from the global set.

@@ -67,6 +67,7 @@ private struct FlowLayout: Layout {
 
 /// Экран модуля «Браузер».
 struct BrowserView: View {
+    @Environment(\.visibleSetupStepID) private var visibleSetupStepID
     @Environment(\.pageActive) private var pageActive
     @ObservedObject var catalog = BrowserCatalog.shared
     @State private var defaultID: String?
@@ -84,8 +85,9 @@ struct BrowserView: View {
     /// Акцент модуля: `DSPage` кладёт его в окружение только для содержимого, а здесь он нужен в самом экране.
     private var tint: Color { theme.accent(.browser) }
 
-    private var primary: DSAction {
-        isDefault
+    private var primary: DSAction? {
+        if !isDefault && visibleSetupStepID == "browser.default" { return nil }
+        return isDefault
             ? DSAction("Проверить", icon: "checkmark.seal") { openTest() }
             : DSAction("Сделать основным", icon: "checkmark.seal.fill") { if !busy { setDefault(to: BrowserHelper.appURL) } }
     }
@@ -124,7 +126,7 @@ struct BrowserView: View {
     }
 
     private func caption(_ text: String) -> some View {
-        Text(text).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.42))
+        Text(localizedUI(text)).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.42))
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 6)
     }
@@ -156,7 +158,7 @@ struct BrowserView: View {
     private func introStep(_ icon: String, _ title: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon).font(.system(size: 12)).foregroundStyle(tint)
-            Text(title).font(.system(size: 12)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+            Text(localizedUI(title)).font(.system(size: 12)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
         }
     }
 
@@ -173,35 +175,35 @@ struct BrowserView: View {
         VStack(alignment: .leading, spacing: 6) {
             DSSection("Статус") {
                 if isDefault {
-                    BRow(title: "Браузер по умолчанию", subtitle: "Utilitumus", minHeight: 44) {
+                    BRow(title: localizedUI("Браузер по умолчанию"), subtitle: "Utilitumus", minHeight: 44) {
                         symbolTile("checkmark.circle.fill")
                     } trailing: { EmptyView() }
                     if let fallback = catalog.fallback {
-                        BRow(title: "Вернуть системе", subtitle: fallback.name, minHeight: 44) {
+                        BRow(title: localizedUI("Вернуть системе"), subtitle: fallback.name, minHeight: 44) {
                             symbolTile("arrow.uturn.backward")
                         } trailing: {
                             DSButton("Вернуть", small: true) { setDefault(to: fallback.url) }.disabled(busy)
                         }
                     } else {
-                        BRow(title: "Нет основного браузера", subtitle: "Отметь звёздочкой, чтобы вернуть", minHeight: 44) {
+                        BRow(title: localizedUI("Нет основного браузера"), subtitle: localizedUI("Отметь звёздочкой, чтобы вернуть"), minHeight: 44) {
                             symbolTile("arrow.uturn.backward")
                         } trailing: { EmptyView() }
                     }
                 } else {
-                    BRow(title: "Не по умолчанию", subtitle: defaultName.map { localizedFormat("Сейчас: %@", "\($0)") }, minHeight: 44) {
+                    BRow(title: localizedUI("Не по умолчанию"), subtitle: defaultName.map { localizedFormat("Сейчас: %@", "\($0)") }, minHeight: 44) {
                         symbolTile("globe")
                     } trailing: { EmptyView() }
                 }
                 if let errorText {
                     BRow(title: errorText, minHeight: 44) { symbolTile("exclamationmark.triangle") } trailing: { EmptyView() }
                 }
-                BRow(title: "Тест-ссылка", subtitle: "example.com", minHeight: 44) {
+                BRow(title: localizedUI("Тест-ссылка"), subtitle: "example.com", minHeight: 44) {
                     symbolTile("checkmark.seal")
                 } trailing: {
                     DSButton("Проверить", small: true) { openTest() }
                 }
                 if introHidden && !isDefault {
-                    BRow(title: "Быстрый старт", minHeight: 44) { symbolTile("lightbulb") } trailing: {
+                    BRow(title: localizedUI("Быстрый старт"), minHeight: 44) { symbolTile("lightbulb") } trailing: {
                         DSButton("Показать", small: true) { introHidden = false }
                     }
                 }
@@ -260,10 +262,10 @@ struct BrowserView: View {
         return VStack(alignment: .leading, spacing: 6) {
             DSSection("Браузеры", trailing: "Порядок — перетаскиванием") {
                 if catalog.browsers.isEmpty {
-                    BRow(title: "Браузеры не найдены", dimmed: true, inset: 14) { EmptyView() } trailing: { EmptyView() }
+                    BRow(title: localizedUI("Браузеры не найдены"), dimmed: true, inset: 14) { EmptyView() } trailing: { EmptyView() }
                 } else {
                     if shown.isEmpty {
-                        BRow(title: "Все браузеры скрыты", dimmed: true, inset: 14, minHeight: rowHeight) { EmptyView() } trailing: { EmptyView() }
+                        BRow(title: localizedUI("Все браузеры скрыты"), dimmed: true, inset: 14, minHeight: rowHeight) { EmptyView() } trailing: { EmptyView() }
                     } else {
                         List {
                             ForEach(shown) { browser in
@@ -353,7 +355,7 @@ struct BrowserView: View {
         let keyCode = catalog.effectiveKeys[browser.id]
         let recording = recorder.recordingID == browser.id
         return BRow(title: browser.name,
-                    subtitle: recording ? "нажми клавишу · ⌫ снять · Esc" : nil,
+                    subtitle: recording ? localizedUI("нажми клавишу · ⌫ снять · Esc") : nil,
                     subtitleColor: recording ? tint : nil,
                     minHeight: rowHeight) {
             Image(nsImage: browser.icon).resizable().frame(width: 28, height: 28)
@@ -370,7 +372,7 @@ struct BrowserView: View {
                             .foregroundStyle(isMain ? Color.yellow : .white.opacity(0.4))
                     }
                     .buttonStyle(.plain)
-                    .help(isMain ? "Основной браузер" : "Сделать основным")
+                    .help(localizedUI(isMain ? "Основной браузер" : "Сделать основным"))
                 }
                 DSToggle("Показывать в панели", isOn: Binding(
                     get: { true },
@@ -396,7 +398,7 @@ struct BrowserView: View {
                     .stroke(.white.opacity(own ? 0.3 : 0.14), lineWidth: 0.7))
         }
         .buttonStyle(.plain)
-        .help(own ? "Своя клавиша: клик — сменить" : "Клавиша по порядку: клик — назначить свою")
+        .help(localizedUI(own ? "Своя клавиша: клик — сменить" : "Клавиша по порядку: клик — назначить свою"))
     }
 
     // MARK: - Правила
@@ -405,7 +407,7 @@ struct BrowserView: View {
         VStack(alignment: .leading, spacing: 6) {
             DSSection("Правила", trailing: catalog.rules.isEmpty ? nil : "\(catalog.rules.count)") {
                 if catalog.rules.isEmpty {
-                    BRow(title: "Правил нет", dimmed: true, inset: 14) { EmptyView() } trailing: { EmptyView() }
+                    BRow(title: localizedUI("Правил нет"), dimmed: true, inset: 14) { EmptyView() } trailing: { EmptyView() }
                 }
                 ForEach(catalog.rules) { rule in
                     ruleRow(rule)
@@ -492,7 +494,7 @@ struct BrowserView: View {
     private func hotkeyRow(_ keys: String, _ text: String) -> some View {
         HStack(spacing: 10) {
             DSKeyCaps(keys).frame(width: 74, alignment: .leading)
-            Text(text).font(.system(size: 12)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+            Text(localizedUI(text)).font(.system(size: 12)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14).padding(.vertical, 4)

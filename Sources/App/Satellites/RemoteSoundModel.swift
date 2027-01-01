@@ -63,6 +63,6 @@ final class RemoteSoundModel: RemoteModuleModel<SoundState, SoundAction>, SoundM
 
     // Карточка та же, что у встроенного: имя микрофона берётся из состояния, оно меняется со сменой устройства.
     override func dashboardState(base: DashState, status: LinkStatus?) -> DashState {
-        DashState(text: currentInputName == "—" ? "слежу за микрофоном" : currentInputName)
+        currentInputName == "—" ? DashState(text: "слежу за микрофоном") : DashState(text: currentInputName, verbatim: true)
     }
 }

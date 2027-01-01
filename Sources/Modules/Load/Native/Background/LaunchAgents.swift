@@ -5,6 +5,7 @@ import Foundation
 /// Здесь только чтение; менять состояние может только `BackgroundExecutor`. Правила один в один с lambscape (agents.py).
 
 enum LaunchAgents {
+    private static let maxNameLength = 2000
     static let guiDirs: [String] = {
         let home = NSHomeDirectory()
         return ["\(home)/Library/LaunchAgents", "/Library/LaunchAgents"]
@@ -74,14 +75,14 @@ enum LaunchAgents {
 
     static func botLabels(_ bots: [BotSpec]) -> Set<String> { Set(bots.flatMap(\.launchd)) }
 
-    /// Почему панель не трогает задание, или nil: службы macOS, запущенные приложения, боты (у них свои кнопки),
+    /// Почему панель не трогает задание, или nil: службы macOS, запущенные приложения, боты,
     /// сама панель и всё в системном домене (там нужен root).
     static func whyRefused(label: String, domain: String, botLabels: Set<String>, appleService: Bool) -> String? {
         if appleService { return "служба macOS" }
         if label.hasPrefix("application.") || label.hasPrefix("[") || label.hasPrefix("0x") {
             return "это запущенное приложение, а не агент"
         }
-        if botLabels.contains(label) { return "агент бота из bots.toml — только кнопками бота" }
+        if botLabels.contains(label) { return "агент бота из bots.toml защищён" }
         // Лаунчер, утилиты и помощники под launchd. Сравнение точное: `local.utilitumus.selftest`
         // проверки — обычный чужой агент, а префикс закрыл бы и его.
         if Kit.isOurs(label) { return "это сама панель" }
@@ -315,7 +316,7 @@ extension LaunchAgents {
             // они уже посчитаны в проектах, а остановить их отсюда всё равно нельзя.
             let held = why != nil ? Array(sub.suffix(1)) : sub
             items.append(AgentItem(
-                label: label, name: ScreenText.clean(name(program: program, label: label), BotRunner.maxShown), vendor: v.vendor, plist: job?.plist,
+                label: label, name: ScreenText.clean(name(program: program, label: label), maxNameLength), vendor: v.vendor, plist: job?.plist,
                 pids: main.map { [$0] } ?? [], memMB: Int(held.reduce(0.0) { $0 + (procs[$1]?.mem ?? 0) }.rounded()),
                 keepalive: job?.keepalive ?? false, runAtLoad: job?.runAtLoad ?? false, disabled: off, domain: "gui",
                 note: root ? rootNote : why.map { "Не трогаю: \($0)" } ?? v.note,
@@ -334,7 +335,7 @@ extension LaunchAgents {
             let sub = pids.flatMap { tree.subtree(of: $0) }
             let v = vendor(of: label, program: job.program)
             items.append(AgentItem(
-                label: label, name: ScreenText.clean(name(program: job.program, label: label), BotRunner.maxShown), vendor: v.vendor, plist: job.plist, pids: pids,
+                label: label, name: ScreenText.clean(name(program: job.program, label: label), maxNameLength), vendor: v.vendor, plist: job.plist, pids: pids,
                 memMB: Int(sub.reduce(0.0) { $0 + (procs[$1]?.mem ?? 0) }.rounded()), keepalive: job.keepalive,
                 runAtLoad: job.runAtLoad, disabled: job.disabled, domain: "system",
                 note: v.note == unknown ? unknownRoot : v.note, sudoHint: sudoHint(label), verbs: [],

@@ -20,14 +20,19 @@ final class WindowsModule: SatelliteModule, WindowsModel {
         stop()
         running = true
         snapshot.extendedLayout = true
+        snapshot.supportsTodoMenu = true
+        snapshot.supportsProfiles = true
         if let data = Kit.defaults.data(forKey: key),
            var saved = try? JSONDecoder().decode(WindowsSettings.self, from: data), saved.valid {
-            if !Kit.defaults.bool(forKey: "Windows.MonitorKeysMigrated") {
+            if !Kit.defaults.bool(forKey: "Windows.RectangleKeys.1") {
                 saved.migrateMonitorKeys()
                 Kit.defaults.set(LinkWire.encoded(saved), forKey: key)
-                Kit.defaults.set(true, forKey: "Windows.MonitorKeysMigrated")
+                Kit.defaults.set(true, forKey: "Windows.RectangleKeys.1")
             }
             snapshot.settings = saved
+        } else if Kit.defaults.data(forKey: key) == nil {
+            // Старые профили без repeatMode сохраняют прежнюю семантику repeatSizes.
+            snapshot.settings.repetition = .adjacentOrSizes
         }
         #if !KIT_TEST_DEFAULTS
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -88,15 +93,17 @@ final class WindowsModule: SatelliteModule, WindowsModel {
     private func registerKeys() {
         unregister()
         #if !KIT_TEST_DEFAULTS
-        if let id = NSWorkspace.shared.frontmostApplication?.bundleIdentifier, snapshot.settings.ignored.contains(id) { return }
+        let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let keys = snapshot.settings.activeKeys(for: app)
+        let profile = app.flatMap { snapshot.settings.profiles?[$0] != nil ? $0 : nil } ?? ""
         guard running, suspendedUntil == nil, snapshot.trusted else { return }
         var conflicts: [String] = []
-        let mouse = snapshot.settings.keys.filter { $0.value.isMouse }
+        let mouse = keys.filter { $0.value.isMouse }
         if !buttons.install(mouse, perform: { [weak self] in self?.execute($0, shortcut: true) }) {
             conflicts.append(contentsOf: mouse.keys)
         }
         for (index, item) in WindowCommand.all.enumerated() {
-            guard let hot = snapshot.settings.keys[item.id], !hot.isMouse else { continue }
+            guard let hot = keys[item.id], !hot.isMouse else { continue }
             let id = EventHotKeyID(signature: 0x5554574E, id: UInt32(index))
             var ref: EventHotKeyRef?
             if handler != nil, RegisterEventHotKey(hot.key, hot.flags, id, GetApplicationEventTarget(), 0, &ref) == noErr, let ref {
@@ -104,13 +111,24 @@ final class WindowsModule: SatelliteModule, WindowsModel {
             } else { conflicts.append(item.id) }
         }
         snapshot.conflicts = conflicts
+        if snapshot.profileConflicts == nil { snapshot.profileConflicts = [:] }
+        snapshot.profileConflicts?[profile] = conflicts.isEmpty ? nil : conflicts
         #endif
     }
 
     func execute(_ id: String, shortcut: Bool) {
         #if !KIT_TEST_DEFAULTS
-        guard running, snapshot.trusted, WindowCommand.byID[id] != nil else { return }
-        engine.execute(id, shortcut: shortcut)
+        guard running, snapshot.trusted, snapshot.settings.acceptsCommand(id) else { return }
+        switch id {
+        case "todoPause", "todoResume":
+            var settings = snapshot.settings
+            settings.todoPaused = id == "todoPause"
+            send(.configure(settings))
+        case "todoRefresh":
+            engine.refreshSidebar()
+        default:
+            engine.execute(id, shortcut: shortcut)
+        }
         #endif
     }
 
@@ -119,18 +137,21 @@ final class WindowsModule: SatelliteModule, WindowsModel {
         case .configure(var settings):
             settings.keepLayoutOptions(from: snapshot.settings)
             guard settings.valid else { snapshot.message = "Проверь настройки и сочетания"; return }
+            snapshot.profileConflicts = snapshot.profileConflicts?.filter { id, _ in
+                if id.isEmpty { return settings.keys == snapshot.settings.keys }
+                return settings.profiles?[id] != nil && settings.profiles?[id] == snapshot.settings.profiles?[id]
+                    && !settings.ignored.contains(id)
+            }
             snapshot.settings = settings
             snapshot.message = nil
             Kit.defaults.set(LinkWire.encoded(settings), forKey: key)
-            Kit.defaults.set(true, forKey: "Windows.MonitorKeysMigrated")
+            Kit.defaults.set(true, forKey: "Windows.RectangleKeys.1")
             register()
         case .access:
             #if !KIT_TEST_DEFAULTS
             let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
             _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                NSWorkspace.shared.open(url)
-            }
+            Kit.openAccessSettings(.accessibility) { AXIsProcessTrusted() }
             #endif
         case .suspend(let pause):
             suspendedUntil = pause ? Date().addingTimeInterval(60) : nil
@@ -156,16 +177,24 @@ final class WindowsModule: SatelliteModule, WindowsModel {
     func performSetupStep(_ id: String) -> String? { send(.access); return nil }
     var quickActions: [LinkQuickAction] {
         guard snapshot.trusted else { return [] }
-        return ["left", "right", "full", "restore"].compactMap { id in
-            guard let command = WindowCommand.byID[id] else { return nil }
-            return LinkQuickAction(title: command.title, action: LinkWire.encoded(WindowsAction.execute(id)))
+        return snapshot.settings.statusCommands.compactMap { id in
+            let title: String
+            switch id {
+            case "todoPause": title = "Приостановить закрепление"
+            case "todoResume": title = "Возобновить закрепление"
+            case "todoRefresh": title = "Обновить положение панели"
+            default:
+                guard let command = WindowCommand.byID[id] else { return nil }
+                title = command.title
+            }
+            return LinkQuickAction(title: title, action: LinkWire.encoded(WindowsAction.execute(id)))
         }
     }
     func state() -> Data { LinkWire.encoded(snapshot) }
     func handle(_ action: Data) -> Data {
         LinkWire.handle(action, as: WindowsAction.self, limit: 65536, state: { snapshot }) { action in
             if case .configure(let settings) = action, !settings.valid { return "Некорректные настройки" }
-            if case .execute(let id) = action, !running || !snapshot.trusted || WindowCommand.byID[id] == nil {
+            if case .execute(let id) = action, !running || !snapshot.trusted || !snapshot.settings.acceptsCommand(id) {
                 return "Команда недоступна"
             }
             send(action)

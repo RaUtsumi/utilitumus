@@ -2,13 +2,13 @@
 # Ставит личную утилиту (Module.isPersonal) на этот Mac: собирает, подписывает как build-app.sh, кладёт бандл и агента так же,
 # как установщик центра (SatelliteInstaller.install), только без скачивания. Никакой публикации: в каталог и в выпуски
 # личные утилиты не входят (scripts/release-all.sh их пропускает).
-#   scripts/install-personal.sh studio
+#   scripts/install-personal.sh <id>
 # Порядок как у установщика: сборка во временную папку → проверка подписи → копия рядом с местом назначения (тот же том) →
 # остановка прежней утилиты → замена бандла → плист агента (тот же, что SatelliteAgent.plist) → launchctl bootstrap.
 # Не вышло после начала замены — всё возвращается назад. Центр после этого видит бандл: опрос находит Info.plist, утилита
 # отвечает по метке launchd, модуль появляется в панели и Сторе при следующем запуске центра (ModuleScope), выключенным.
 #
-# Только для проверок (Tests/run-studio-install-check.sh): подмена мест назначения и сборки. Задаются все четыре сразу
+# Только для проверок: подмена мест назначения и сборки. Задаются все четыре сразу
 # и абсолютными путями, иначе отказ: частичная подмена могла бы смешать настоящее место с подставным.
 #   UTILITUMUS_PERSONAL_APPS_DIR   вместо /Applications/Utilitumus
 #   UTILITUMUS_PERSONAL_AGENTS_DIR вместо ~/Library/LaunchAgents
@@ -20,8 +20,9 @@ cd "$(dirname "$0")/.."
 
 fail() { echo "$1" >&2; exit 1; }
 
-# id:Имя. Список один с Module.isPersonal и PERSONAL в scripts/release-all.sh.
-PERSONAL="studio:Studio"
+# Формат id:Имя. Сейчас личных утилит для установки нет.
+PERSONAL=""
+[ -n "$PERSONAL" ] || fail "В этой версии нет личных утилит для установки."
 ID="${1:-}"
 NAME=""
 for pair in $PERSONAL; do [ "${pair%%:*}" = "$ID" ] && NAME="${pair##*:}"; done

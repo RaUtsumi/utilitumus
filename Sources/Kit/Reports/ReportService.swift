@@ -52,6 +52,12 @@ final class ReportService: ObservableObject {
         try self.init(store: ReportLocalStore(baseURL: baseURL), mockAPI: ReportMockAPI(baseURL: baseURL))
     }
 
+    #if KIT_TEST_DEFAULTS && REPORT_GUEST_TEST
+    convenience init(client: URL, receiver: URL) throws {
+        try self.init(store: ReportLocalStore(baseURL: client), mockAPI: ReportMockAPI(baseURL: receiver))
+    }
+    #endif
+
     private init(store: ReportLocalStore, mockAPI: ReportMockAPI, storageError: Error? = nil) {
         self.store = store
         self.mockAPI = mockAPI
@@ -153,7 +159,7 @@ final class ReportService: ObservableObject {
             title: "",
             description: "",
             priority: .normal,
-            includeDiagnostics: true,
+            includeDiagnostics: false,
             screenshots: screenshots,
             extraFiles: [],
             annotations: [],
@@ -434,7 +440,11 @@ final class ReportService: ObservableObject {
     /// Собирает неизменяемый пакет, фиксирует исходящую запись в SQLite и передаёт в локальный имитатор API.
     /// При нехватке места (disk full) транзакция откатывается и статус «Отправлено» не выставляется.
     @discardableResult
-    func submitDraft(_ draft: ReportDraft) throws -> ReportHistoryEntry {
+    func submitDraft(_ draft: ReportDraft, reviewed: ReportDraft?) throws -> ReportHistoryEntry {
+        // Подтверждение живёт только до правки. Повтор уже принятого в outbox пакета не меняет его байты.
+        guard reviewed == draft else {
+            throw ReportAPIError.localValidation(localizedUI("Подтверди состав репорта после последней правки"))
+        }
         try requireStorage()
         guard !isSubmitting else {
             throw ReportAPIError.localValidation("Отправка уже выполняется")

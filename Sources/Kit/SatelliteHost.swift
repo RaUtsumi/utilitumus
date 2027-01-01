@@ -28,6 +28,9 @@ enum SatelliteMain {
             let menu = NSMenu()
             let appMenu = NSMenu()
             menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = appMenu
+            appMenu.delegate = host.hubMenu
+            appMenu.addItem(host.hubMenu.makeItem())
+            appMenu.addItem(.separator())
             appMenu.addItem(withTitle: localizedFormat("Завершить «%@»", host.module.module.title), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             app.mainMenu = menu
         }
@@ -71,6 +74,68 @@ private final class SatelliteWindow: NSWindow {
 private typealias SatelliteWindow = NSWindow
 #endif
 
+/// Единственный источник действия для главного меню, значка и ссылки под статусом.
+@MainActor
+fileprivate final class SatelliteHubMenu: NSObject, NSMenuDelegate {
+    private let module: Module
+    private let update: (Bool) -> Void
+
+    init(module: Module, update: @escaping (Bool) -> Void) {
+        self.module = module
+        self.update = update
+        super.init()
+    }
+
+    func current() -> MenuBarIcon.HubAction {
+        #if KIT_TEST_DEFAULTS
+        return .download
+        #else
+        let action = MenuBarIcon.HubAction.resolve(running: SatelliteHub.bundleURL,
+            registered: NSWorkspace.shared.urlForApplication(withBundleIdentifier: Kit.hubBundleID))
+        update(action == .download)
+        return action
+        #endif
+    }
+
+    func makeItem() -> NSMenuItem {
+        let item = NSMenuItem(title: current().title, action: #selector(selectHub(_:)), keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.items.first(where: { $0.target === self })?.title = current().title
+    }
+
+    @objc private func selectHub(_ item: NSMenuItem) {
+        #if !KIT_TEST_DEFAULTS
+        let action = current()
+        // Если центр появился или исчез за время показа меню, не подменять выбранное действие.
+        guard item.title == action.title else { NSSound.beep(); return }
+        switch action {
+        case .download:
+            NSWorkspace.shared.open(MenuBarIcon.HubAction.downloadURL)
+        case .open(let url):
+            if SatelliteHub.bundleURL == url {
+                MenuBarIcon.requestOpen(module, hub: url)
+                return
+            }
+            // Регистрация в Launch Services сама по себе не подтверждает подпись.
+            let identifier = Kit.hubBundleID
+            Task {
+                do {
+                    try await Task.detached { try KitSigning.verifyApp(url, identifier: identifier) }.value
+                    guard current() == .open(url) else { return }
+                    MenuBarIcon.requestOpen(module, hub: url)
+                } catch {
+                    NSAlert(error: error).runModal()
+                }
+            }
+        }
+        #endif
+    }
+}
+
 /// Всё в утилите, кроме самого модуля: роль, связь, значок, окно, статус, обновление.
 @MainActor
 final class SatelliteHost: ObservableObject, LinkHandler {
@@ -90,6 +155,10 @@ final class SatelliteHost: ObservableObject, LinkHandler {
     private var server: LinkServer?
     private var window: NSWindow?
     private var statusItem: MenuBarIconItem?
+    fileprivate lazy var hubMenu = SatelliteHubMenu(module: module.module) { [weak self] show in
+        guard let self, self.recommendHub != show else { return }
+        self.recommendHub = show
+    }
     private var reportHotkeyMonitor: ReportHotkeyMonitor?
     /// Что показывает переключатель «Значок в строке меню»: явное «да» (пока ключа нет, он выключен).
     @Published private(set) var menuIconOn = false
@@ -190,13 +259,12 @@ final class SatelliteHost: ObservableObject, LinkHandler {
             module: module.module,
             content: { [weak self] in
                 guard let self else { return .init(status: "", actions: []) }
-                return .init(status: (self.mode == .active && self.enabled ? self.module.menuDetails : nil) ?? self.statusLine(), actions: self.mode == .active && self.enabled ? self.module.quickActions : [])
+                guard self.working else { return .init(status: self.statusLine(), actions: []) }
+                return .init(status: self.module.menuDetails ?? self.statusLine(),
+                             actions: self.module.quickActions, controls: self.module.makeMenuControls())
             },
             perform: { [weak self] quick in _ = self?.module.handle(quick.action) },
-            open: { [weak self] in
-                guard let self else { return }
-                MenuBarIcon.requestOpen(self.module.module, hub: SatelliteHub.bundleURL)
-            },
+            hubItem: { [hubMenu] in hubMenu.makeItem() },
             hide: { [weak self] in self?.setMenuIcon(false) },
             click: { [weak self] in self?.showWindow() })
         #endif
@@ -276,7 +344,8 @@ final class SatelliteHost: ObservableObject, LinkHandler {
         menuIconOn = MenuBarIcon.switchOn(setting)
         menuIconNotice = nil
         statusItem?.isVisible = shows
-        statusItem?.setUsesMenu(MenuBarIcon.utilityUsesMenu(hubRunning: launch == .service && hubRunning))
+        statusItem?.setUsesMenu(MenuBarIcon.utilityUsesMenu(hubRunning: launch == .service && hubRunning,
+                                                          usesMenuWithoutHub: module.usesMenuWithoutHub))
         #if KIT_TEST_DEFAULTS
         fputs("\(title): значок \(shows ? "виден" : "скрыт")\n", stderr)
         #endif
@@ -345,7 +414,7 @@ final class SatelliteHost: ObservableObject, LinkHandler {
 
     private func updateRecommendation() {
         #if !KIT_TEST_DEFAULTS
-        recommendHub = !hubRunning && NSWorkspace.shared.urlForApplication(withBundleIdentifier: Kit.hubBundleID) == nil
+        _ = hubMenu.current()
         #endif
     }
 
@@ -610,6 +679,7 @@ final class SatelliteHost: ObservableObject, LinkHandler {
 
     #if !KIT_TEST_DEFAULTS
     private var restartPending = false
+    private var updateInFlight = false
 
     private func scheduleUpdateChecks() {
         // Обновляется только по кнопке в центре: ни таймера, ни обращения к каталогу.
@@ -625,28 +695,45 @@ final class SatelliteHost: ObservableObject, LinkHandler {
         // Перезапуск снял бы то, что пользователь сам включил.
         guard module.mayRestart else { return }
         if restartPending { return restart() }
-        guard !SatelliteHub.isRunning else { return }
-        let key = "App.\(id).LastUpdateCheck"
-        if let last = Kit.defaults.object(forKey: key) as? Date, Date().timeIntervalSince(last) < 86400 { return }
+        let schedule = SatelliteSelfUpdate.Schedule(id: id)
+        guard !updateInFlight, SatelliteSelfUpdate.enabled, !SatelliteHub.isRunning, schedule.due() else { return }
+        updateInFlight = true
+        defer { updateInFlight = false }
         var stopped = false
+        var installingVersion: String?
         do {
             let (data, _) = try await URLSession.shared.data(from: SatelliteCatalog.url)
             let catalog = try SatelliteCatalog.decode(data)
-            // Только после удачного чтения: Mac без сети проверит снова через час, а не через сутки.
-            Kit.defaults.set(Date(), forKey: key)
-            guard let app = SatelliteSelfUpdate.newer(in: catalog, id: id, than: linkHello().version) else { return }
-            try await SatelliteSelfUpdate.install(app, target: Bundle.main.bundleURL) {
-                stopped = true
-                self.working = false
-                self.syncScreen()
-                self.module.stopForUpdate()
+            guard SatelliteSelfUpdate.enabled, !SatelliteHub.isRunning, module.mayRestart else { return }
+            guard let app = SatelliteSelfUpdate.newer(in: catalog, id: id, than: linkHello().version) else {
+                schedule.completed()
+                return
             }
+            installingVersion = app.version
+            try await SatelliteSelfUpdate.install(app, target: Bundle.main.bundleURL) {
+                try self.prepareForReplacement()
+                stopped = true
+            }
+            schedule.completed()
             restartPending = true
             if module.mayRestart { restart() }
+        } catch is CancellationError where !stopped {
+            // Условия изменились во время скачивания. Следующий тик проверит их заново.
+            return
         } catch {
+            if let installingVersion { schedule.failed(version: installingVersion) }
             fputs("\(title): обновление не вышло: \(error.localizedDescription)\n", stderr)
             if stopped { applyRole() }
         }
+    }
+
+    private func prepareForReplacement() throws {
+        guard SatelliteSelfUpdate.enabled, !SatelliteHub.isRunning, module.mayRestart else {
+            throw CancellationError()
+        }
+        working = false
+        syncScreen()
+        module.stopForUpdate()
     }
 
     private func restart() {
@@ -701,17 +788,18 @@ private struct SatelliteWindowRoot: View {
                     SatelliteSetupBar(host: host, step: step).id(step.id)
                 }
                 host.module.windowRoot()
+                    .environment(\.visibleSetupStepID, host.windowStep?.id)
             }
             HStack(spacing: 8) {
                 if host.launch == .standalone {
                     LanguagePicker().labelsHidden().controlSize(.small)
                 }
                 VStack(spacing: 3) {
-                    Text(localizedUI(host.statusLine()))
+                    Text(MenuBarIcon.statusTitle(host.statusLine(), module: host.module.module))
                         .font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.6))
                     if host.recommendHub {
                         Link(localizedUI("Скачать Utilitumus — все утилиты в одном окне"),
-                             destination: URL(string: "https://github.com/RaUtsumi/utilitumus/releases/latest/download/Utilitumus.zip")!)
+                             destination: MenuBarIcon.HubAction.downloadURL)
                             .font(DS.rowSubtitle)
                     }
                 }
@@ -723,6 +811,18 @@ private struct SatelliteWindowRoot: View {
         .background(SatelliteBackground(module: host.module.module))
         .environment(\.moduleControls) { _ in AnyView(SatelliteControls(host: host)) }
         .dsThemed()
+    }
+}
+
+private struct VisibleSetupStepKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
+extension EnvironmentValues {
+    /// Экран может скрыть дублирующую кнопку, пока этот же шаг виден над ним.
+    var visibleSetupStepID: String? {
+        get { self[VisibleSetupStepKey.self] }
+        set { self[VisibleSetupStepKey.self] = newValue }
     }
 }
 
@@ -777,14 +877,6 @@ private struct SatelliteControls: View {
     @ObservedObject var host: SatelliteHost
     var body: some View {
         HStack(spacing: 10) {
-            DSButton("Репорт", icon: "exclamationmark.bubble", style: .plain, small: true) {
-                host.openReportEditor()
-            }
-            .help("Создать репорт по текущему окну (⌃↩ или ⌘↩)")
-            DSButton("История", icon: "clock", style: .plain, small: true) {
-                host.openReportHistory()
-            }
-            .help("Локальные репорты этой утилиты")
             if let notice = host.menuIconNotice {
                 Text(notice).font(.system(size: 11)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
             }
@@ -796,5 +888,94 @@ private struct SatelliteControls: View {
                 DSToggle("Модуль включён", isOn: Binding(get: { host.enabled }, set: { host.setEnabled($0) }))
             }
         }
+    }
+}
+
+// MARK: - Выдача доступа из утилиты
+
+extension Kit {
+    enum AccessPane: String {
+        case accessibility = "Privacy_Accessibility"
+        case input = "Privacy_ListenEvent"
+
+        var title: String {
+            switch self {
+            case .accessibility: localizedUI("Универсальный доступ")
+            case .input: localizedUI("Мониторинг ввода")
+            }
+        }
+    }
+
+    /// И из Центра по XPC, и в отдельном окне сюда приходит процесс самой утилиты.
+    /// Системные вызовы остаются в контроллерах, чтобы лаунчер не импортировал API запроса прав.
+    @MainActor static func openAccessSettings(_ pane: AccessPane, granted: @escaping @MainActor () -> Bool) {
+        guard !standRefuses("системные настройки"),
+              let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane.rawValue)") else { return }
+        let app = Bundle.main.bundleURL
+        guard app.pathExtension == "app", Bundle.main.bundleIdentifier?.hasPrefix(hubBundleID + ".app.") == true else { return }
+        _ = NSWorkspace.shared.open(url)
+        AccessGuide.show(app: app, title: pane.title, granted: granted)
+    }
+}
+
+@MainActor
+private enum AccessGuide {
+    private static var current: NSPanel?
+
+    static func show(app: URL, title: String, granted: @escaping @MainActor () -> Bool) {
+        current?.close()
+        guard !granted() else { return }
+        let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .nonactivatingPanel],
+                            backing: .buffered, defer: false)
+        panel.title = title
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+        panel.level = .floating
+        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        let view = NSHostingView(rootView: AccessDragCard(app: app))
+        panel.contentView = view
+        panel.setContentSize(view.fittingSize)
+        let pointer = NSEvent.mouseLocation
+        if let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) }) ?? NSScreen.main {
+            let area = screen.visibleFrame
+            // Слева от списка переключателей. За заголовок можно сдвинуть подсказку.
+            panel.setFrameTopLeftPoint(NSPoint(x: area.minX + 12, y: area.maxY - 12))
+        }
+        current = panel
+        panel.orderFrontRegardless()
+        Task { @MainActor [weak panel] in
+            while let panel, current === panel, panel.isVisible {
+                try? await Task.sleep(for: .seconds(1))
+                guard current === panel, panel.isVisible else { break }
+                if granted() { panel.close() }
+            }
+            if current === panel { current = nil }
+        }
+    }
+}
+
+private struct AccessDragCard: View {
+    let app: URL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(localizedUI("Включи утилиту в списке. Если её там нет, перетащи значок в список."))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: app.path))
+                    .resizable().frame(width: 32, height: 32)
+                Text(verbatim: FileManager.default.displayName(atPath: app.path)).font(.headline).lineLimit(2)
+                Spacer(minLength: 0)
+            }
+            .padding(8)
+            .background(.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(Rectangle())
+            .onDrag { NSItemProvider(object: app as NSURL) }
+            .help(app.path)
+            Button(localizedUI("Показать в Finder")) {
+                NSWorkspace.shared.activateFileViewerSelecting([app])
+            }
+        }
+        .padding(14).frame(width: 252)
     }
 }

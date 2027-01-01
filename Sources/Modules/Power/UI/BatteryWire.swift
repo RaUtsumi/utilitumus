@@ -33,23 +33,44 @@ struct BatteryDevice: Codable, Equatable, Sendable, Identifiable {
     var lifetime = [String: String]()
     var timeText: String {
         guard let minutes else { return "—" }
-        return "\(minutes / 60) ч \(minutes % 60) мин"
+        return localizedFormat("%@ ч %@ мин", String(minutes / 60), String(minutes % 60))
     }
+    var displayName: String { id == "mac" && name == "Этот Mac" ? localizedUI(name) : name }
+
+    // Older snapshots carry preformatted units. Keep the original wire keys and device data.
+    private static func displayReading(_ key: String, _ value: String) -> String {
+        let unit: String
+        switch key {
+        case "Адаптер": unit = " Вт"
+        case "Напряжение ячеек", "Максимальное напряжение", "Минимальное напряжение": unit = " В"
+        case "Пиковый ток зарядки", "Пиковый ток разрядки": unit = " А"
+        case "Время работы": unit = " ч"
+        case "Номинальная ёмкость": unit = " мА·ч"
+        default: return value
+        }
+        return value.replacingOccurrences(of: unit, with: localizedUI(unit))
+    }
+
+    var lifetimeReadings: [String: String] {
+        Dictionary(uniqueKeysWithValues: lifetime.map { ($0.key, Self.displayReading($0.key, $0.value)) })
+    }
+
+    var menuLine: String { "\(displayName) · \(chargeText) · \(localizedUI(source))" }
     var chargeText: String { sample.level.map { "\($0)%" } ?? "—" }
     var values: [String: String] {
-        var rows = details
+        var rows = Dictionary(uniqueKeysWithValues: details.map { ($0.key, Self.displayReading($0.key, $0.value)) })
         rows["Заряд"] = chargeText
-        rows["Питание"] = source
+        rows["Питание"] = localizedUI(source)
         if minutes != nil { rows[charging ? "До полной зарядки" : "До разрядки"] = timeText }
         rows["Полных циклов"] = sample.cycles.map(String.init)
-        rows["Текущий заряд"] = sample.current.map { "\($0) мА·ч" }
-        rows["Полная ёмкость"] = sample.full.map { "\($0) мА·ч" }
-        rows["Проектная ёмкость"] = sample.design.map { "\($0) мА·ч" }
+        rows["Текущий заряд"] = sample.current.map { localizedFormat("%@ мА·ч", String($0)) }
+        rows["Полная ёмкость"] = sample.full.map { localizedFormat("%@ мА·ч", String($0)) }
+        rows["Проектная ёмкость"] = sample.design.map { localizedFormat("%@ мА·ч", String($0)) }
         rows["Остаточная ёмкость"] = sample.health.map { String(format: "%.1f%%", $0) }
         rows["Температура"] = sample.temperature.map { String(format: "%.1f °C", $0) }
-        rows["Напряжение"] = sample.volts.map { String(format: "%.3f В", $0) }
-        rows["Ток"] = sample.amps.map { String(format: "%+.3f А", $0) }
-        rows["Мощность батареи"] = sample.watts.map { String(format: "%+.1f Вт", $0) }
+        rows["Напряжение"] = sample.volts.map { String(format: localizedUI("%.3f В"), $0) }
+        rows["Ток"] = sample.amps.map { String(format: localizedUI("%+.3f А"), $0) }
+        rows["Мощность батареи"] = sample.watts.map { String(format: "%+.1f", $0) + localizedUI(" Вт") }
         return rows
     }
 }
@@ -60,7 +81,7 @@ enum BatteryMenu: String, Codable, Sendable, CaseIterable {
         switch self {
         case .level: return device.chargeText
         case .time: return device.timeText
-        case .power: return device.sample.watts.map { String(format: "%+.1f Вт", $0) } ?? "—"
+        case .power: return device.sample.watts.map { String(format: "%+.1f", $0) + localizedUI(" Вт") } ?? "—"
         case .temperature: return device.sample.temperature.map { String(format: "%.1f°", $0) } ?? "—"
         case .health: return device.sample.health.map { String(format: "%.1f%%", $0) } ?? "—"
         case .none: return ""
@@ -76,11 +97,11 @@ struct BatteryAlerts: Codable, Equatable, Sendable {
     func active(_ device: BatteryDevice) -> Set<String> {
         var alerts = Set<String>()
         if let level = device.sample.level {
-            if low > 0 && !device.plugged && level <= low { alerts.insert("Заряд снизился до \(low)% или ниже") }
-            if high > 0 && device.plugged && level >= high { alerts.insert("Заряд достиг \(high)%") }
+            if low > 0 && !device.plugged && level <= low { alerts.insert(localizedFormat("Заряд снизился до %@% или ниже", String(low))) }
+            if high > 0 && device.plugged && level >= high { alerts.insert(localizedFormat("Заряд достиг %@%", String(high))) }
         }
         if time > 0 && !device.plugged, let minutes = device.minutes, minutes <= time {
-            alerts.insert("Осталось не больше \(time) мин")
+            alerts.insert(localizedFormat("Осталось не больше %@ мин", String(time)))
         }
         return alerts
     }
@@ -123,8 +144,8 @@ enum BatteryCalibrationPhase: String, Codable, Sendable {
     var message: String {
         switch self {
         case .unavailable: return "В этой версии нет управления разрядом Mac при подключённом адаптере."
-        case .ready: return "Один раз разрядить Mac до \(Self.floor)% и вернуть управление зарядкой системе."
-        case .discharging: return "Разряд до \(Self.floor)% при подключённом адаптере."
+        case .ready: return localizedFormat("Один раз разрядить Mac до %@% и вернуть управление зарядкой системе.", String(Self.floor))
+        case .discharging: return localizedFormat("Разряд до %@% при подключённом адаптере.", String(Self.floor))
         case .waitingForCharge: return "Разряд выключен. Жду подтверждения зарядки."
         case .charging: return "После разряда зарядка возобновилась."
         case .stopped: return "Цикл остановлен. Управление зарядкой возвращено системе."

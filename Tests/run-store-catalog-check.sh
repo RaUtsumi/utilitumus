@@ -22,10 +22,9 @@ forbid() {
 }
 # Ни один тест не имеет права дотянуться до настоящих путей и настоящей связи.
 # Ищем настоящие `.live`, `Тип.live` и `liveИмя`; поле `state.live` и слова вроде keepalive сюда не попадают.
-# Кроме `liveVerify`: он только читает бандл (HelperIdentityCheck). И кроме `BotsMonitor.liveProbe(getpid())`: читает libproc про сам тест.
+# Кроме `liveVerify`: он только читает бандл (HelperIdentityCheck).
 status=0
 found="$(grep -rnE '(^|[^A-Za-z0-9_])\.live\b|[A-Z][A-Za-z0-9]*\.live\b|\blive([A-UW-Z(]|V[^e])' Tests --include='*.swift')" || status=$?
-if [ "$status" = 0 ]; then found="$(printf '%s\n' "$found" | grep -vF 'BotsMonitor.liveProbe(getpid())')" || status=$?; fi
 case "$status" in
   0) echo "ПРОВАЛ: настоящие замыкания и пути в тестах:"; echo "$found"; exit 1 ;;
   1) echo "ok   настоящие замыкания и пути в тестах: нет" ;;

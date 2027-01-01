@@ -51,15 +51,6 @@ enum ModuleScope {
         ModuleCategory.all.filter { !shown($0.modules).isEmpty }
     }
 
-    /// Плитки «скоро» к модулям не относятся: в суженной сборке им делать нечего.
-    static var showsSoon: Bool {
-        #if KIT_DEV_SCOPE
-        ids == nil
-        #else
-        true
-        #endif
-    }
-
     /// Что сказать вместо витрины, когда модулей в сборке нет вообще (`scripts/dev.sh --hub`).
     static var emptyNote: String? {
         #if KIT_DEV_SCOPE

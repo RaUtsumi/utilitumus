@@ -127,25 +127,6 @@ struct HostInfo: Sendable, Codable, Equatable {
     var uptime: TimeInterval { Date().timeIntervalSince1970 - bootTime }
 }
 
-struct BotItem: Sendable, Codable, Equatable, Identifiable {
-    var id: String
-    var name: String
-    var state: BotState
-    var pids: [Int32]
-    var memMB: Int
-    var uptime: TimeInterval
-    var ports: [String]
-    var url: String?
-    var note: String
-    var actions: [BotVerb]
-    /// Команды из bots.toml: остаются в модуле, в связь не идут.
-    var spec = BotSpec.none
-
-    var isOn: Bool { state == .running || state == .partial }
-
-    private enum CodingKeys: String, CodingKey { case id, name, state, pids, memMB, uptime, ports, url, note, actions }
-}
-
 enum AgentVerb: String, Sendable, Codable {
     case stop, disable, enable
 }
@@ -194,12 +175,19 @@ struct AgentItem: Sendable, Codable, Equatable, Identifiable {
     }
 }
 
-/// Готовый список для экрана: сторонние агенты launchd и боты из bots.toml.
+/// Готовый список для экрана: сторонние агенты launchd.
 struct BackgroundData: Sendable, Codable, Equatable {
     var agents: [AgentItem] = []
-    var bots: [BotItem] = []
 
-    var isEmpty: Bool { agents.isEmpty && bots.isEmpty }
+    var isEmpty: Bool { agents.isEmpty }
+
+    // Старый лаунчер требует массив bots. При чтении старых снимков игнорируем его.
+    func encode(to encoder: Encoder) throws {
+        enum Key: CodingKey { case agents, bots }
+        var container = encoder.container(keyedBy: Key.self)
+        try container.encode(agents, forKey: .agents)
+        try container.encode([String](), forKey: .bots)
+    }
 }
 
 enum AdviceSeverity: Int, Sendable, Codable, Comparable {
@@ -236,7 +224,7 @@ struct LoadStopPrompt: Codable, Equatable, Identifiable {
     var totalMB: Double
 }
 
-/// Подтверждение действия над агентом или ботом. `command` — только подпись, обратно не принимается.
+/// Подтверждение действия над агентом. `command` — только подпись, обратно не принимается.
 struct LoadBackgroundPrompt: Codable, Equatable, Identifiable {
     var id: UUID
     var title: String

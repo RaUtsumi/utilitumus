@@ -9,20 +9,13 @@ struct StoreView: View {
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        // Панель живёт только на «Витрине» и лежит поверх неё: раскладка страницы не меняется.
-        let detail = store.tab == .showcase ? store.detail : nil
+        let detail = store.detail
         ZStack(alignment: .trailing) {
             VStack(alignment: .leading, spacing: 12) {
                 DSHeaderLayout(title: "Стор", subtitle: "Ресурсы и доступы видно до установки",
                                primary: nil, badge: { DSBadge(icon: "bag.fill") },
-                               controls: {
-                    DSSegmented(StoreTab.allCases, selection: $store.tab) { $0.title }
-                })
-                switch store.tab {
-                case .showcase: StoreShowcase()
-                case .packs: StorePacksTab()
-                }
-                Spacer(minLength: 0)
+                               controls: { EmptyView() })
+                DSScroll { StoreShowcase() }
                 StoreBar()
             }
             .overlay(alignment: .bottom) {
@@ -157,27 +150,13 @@ private struct StoreMeta: View {
     }
 }
 
-/// Ряд категории: заголовок с цветной меткой и плитки по `columns` в строке.
+/// Ряд категории: заголовок с цветной меткой и плитки по ширине окна.
 private struct StoreShelf: View {
     let category: ModuleCategory
-    private let columns = 3
-    @ObservedObject private var store = StoreModel.shared
     @Environment(\.dsTheme) private var theme
 
-    private enum Item: Identifiable {
-        case module(Module), soon(StoreSoon)
-        var id: String {
-            switch self {
-            case .module(let m): return m.rawValue
-            case .soon(let s): return s.id
-            }
-        }
-    }
-
     var body: some View {
-        let soon = ModuleScope.showsSoon ? StoreSoon.all.filter { $0.categoryID == category.id } : []
-        let items = ModuleScope.shown(category.modules).map(Item.module) + soon.map(Item.soon)
-        let rows = stride(from: 0, to: items.count, by: columns).map { Array(items[$0..<min($0 + columns, items.count)]) }
+        let items = ModuleScope.shown(category.modules)
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 7) {
                 Capsule().fill(theme.categoryColor(category)).frame(width: 3, height: 12)
@@ -185,19 +164,9 @@ private struct StoreShelf: View {
                 Text(category.subtitle).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.42)).lineLimit(1)
             }
             .padding(.horizontal, 4)
-            VStack(spacing: 6) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    HStack(spacing: 8) {
-                        ForEach(row) { item in
-                            switch item {
-                            case .module(let m): StoreTile(module: m)
-                            case .soon(let s): StoreSoonTile(soon: s, category: category)
-                            }
-                        }
-                        if row.count < columns {
-                            ForEach(0..<(columns - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
-                        }
-                    }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 208), spacing: 8)], spacing: 6) {
+                ForEach(items) { module in
+                    StoreTile(module: module)
                 }
             }
         }
@@ -221,12 +190,8 @@ private struct StoreTile: View {
                     StoreGlyph(state: state, update: store.hasUpdate(module), tint: cat).offset(x: 5, y: 5)
                 }
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(module.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                        .fixedSize().layoutPriority(2)
-                    Spacer(minLength: 2)
-                    StoreInfoButton(module: module)
-                }
+                Text(module.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    .truncationMode(.tail)
                 Text(localizedUI(StoreCatalog.line(module))).font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.62))
                     .lineLimit(1)
                 if installed {
@@ -242,18 +207,19 @@ private struct StoreTile: View {
                         }
                         .font(.system(size: 11, weight: .semibold)).foregroundStyle(.green).lineLimit(1)
                     }
-                } else if state == .available {
-                    // Кнопка прямо на плитке: без неё не было понятно, как ставить (только через (i)).
-                    HStack(spacing: 6) {
-                        StoreMeta(module: module, short: true).layoutPriority(0)
-                        Spacer(minLength: 4)
-                        StoreTileInstall(module: module).layoutPriority(1)
-                    }
                 } else {
                     StoreMeta(module: module, short: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: 4) {
+                StoreInfoButton(module: module)
+                    .frame(width: 22, height: 22)
+                if state == .available {
+                    StoreTileInstall(module: module, tint: cat)
+                }
+            }
+            .fixedSize()
         }
         .padding(.horizontal, 11)
         .frame(height: 62)
@@ -284,6 +250,7 @@ struct StoreUpdateTeaser: View {
 /// Кнопка «＋» на плитке Стора: ставит модуль сразу.
 private struct StoreTileInstall: View {
     let module: Module
+    let tint: Color
     @ObservedObject private var store = StoreModel.shared
 
     var body: some View {
@@ -291,10 +258,13 @@ private struct StoreTileInstall: View {
             Image(systemName: "plus")
                 .font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 22, height: 22)
-                .background(Circle().fill(Color.accentColor))
+                .background(Circle().fill(tint.opacity(0.28)))
+                .overlay(Circle().strokeBorder(tint.opacity(0.6)))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
+        .accessibilityLabel(Text(localizedUI("Установить модуль") + " " + module.title))
         .help(localizedUI("Установить модуль"))
     }
 }
@@ -311,7 +281,6 @@ private struct StoreToast: View {
             Text("·").foregroundStyle(.white.opacity(0.4))
             if !store.missingPermissions(module).isEmpty {
                 DSButton("Разрешения", style: .plain, small: true) {
-                    store.tab = .showcase
                     store.open(module)
                 }
             } else {
@@ -364,34 +333,6 @@ private struct StoreInfoButton: View {
         .focusEffectDisabled()
         .onHover { hover = $0 }
         .help(localizedUI("Что скачается и какие нужны доступы"))
-    }
-}
-
-/// Плитка «Скоро»: пунктир, нормальная плашка в третьей строке, не открывается.
-private struct StoreSoonTile: View {
-    let soon: StoreSoon
-    let category: ModuleCategory
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        let cat = theme.categoryColor(category)
-        HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(cat.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                .frame(width: 36, height: 36)
-                .overlay(Image(systemName: soon.icon).font(.system(size: 16)).foregroundStyle(cat))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(localizedUI(soon.title)).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize()
-                Text(localizedUI(soon.tagline)).font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
-                DSChip("Скоро", color: cat).fixedSize()
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 11)
-        .frame(height: 62)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.03)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .strokeBorder(.white.opacity(0.14), style: StrokeStyle(lineWidth: 0.7, dash: [4, 3])))
     }
 }
 
@@ -479,58 +420,6 @@ struct StoreActionButton: View {
                 DSChip("Установлен", color: .green, icon: "checkmark")
             }
         }
-    }
-}
-
-// MARK: - Наборы контента
-
-private struct StorePacksTab: View {
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                Image(systemName: "checkmark.seal.fill").font(.system(size: 20)).foregroundStyle(.green)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(localizedUI("Наборы контента появятся позже")).font(.system(size: 13, weight: .semibold))
-                    Text(localizedUI("Сейчас в сторе ставятся только модули; наборы будут подписаны ключом Utilitumus"))
-                        .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                DSChip("Скоро", color: .green)
-            }
-            .padding(.horizontal, 16).padding(.vertical, 11)
-            .background(RoundedRectangle(cornerRadius: DS.groupRadius, style: .continuous).fill(.green.opacity(0.10)))
-            .overlay(RoundedRectangle(cornerRadius: DS.groupRadius, style: .continuous).stroke(.green.opacity(0.28), lineWidth: 0.7))
-
-            let groups = PackGroup.allCases
-            VStack(spacing: 16) {
-                ForEach([Array(groups[0..<2]), Array(groups[2..<4])], id: \.first) { pair in
-                    HStack(alignment: .top, spacing: 16) {
-                        ForEach(pair.filter { ModuleScope.shows($0.module) }) { PackSection(group: $0) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private struct PackSection: View {
-    let group: PackGroup
-    @Environment(\.dsTheme) private var theme
-
-    var body: some View {
-        let packs = StorePack.all.filter { $0.group == group }
-        let tint = theme.tone(group.module)
-        DSSection(group.title, trailing: "скоро", mark: theme.categoryColor(group.module.category)) {
-            ForEach(packs) { pack in
-                DSRow(icon: group.icon, title: pack.title, subtitle: "\(pack.sizeText) · \(localizedUI(pack.detail))", iconTint: tint) {
-                    DSChip("Скоро", color: tint).fixedSize()
-                }
-                .opacity(0.6)
-            }
-        }
-        .frame(maxWidth: .infinity)
     }
 }
 

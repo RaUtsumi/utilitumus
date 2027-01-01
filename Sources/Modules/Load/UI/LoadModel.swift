@@ -11,7 +11,6 @@ protocol LoadBackgroundModel: ObservableObject {
     func setTabOpen(_ open: Bool)
     func reloadJournal()
     func request(_ agent: AgentItem, _ verb: AgentVerb)
-    func request(_ bot: BotItem, _ verb: BotVerb)
     func cancel()
     func confirm(_ planID: UUID)
 }

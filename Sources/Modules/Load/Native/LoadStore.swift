@@ -48,7 +48,7 @@ final class LoadStore: LoadModel {
     @Published var notice: LoadNotice?
 
     let engine: any LoadMeasuring
-    /// Вкладка «Фоновое»: агенты launchd и боты.
+    /// Вкладка «Фоновое»: агенты launchd.
     let background: BackgroundStore
     private var historyLoop: Task<Void, Never>?
     private var liveLoop: Task<Void, Never>?
@@ -189,7 +189,7 @@ final class LoadStore: LoadModel {
         }
     }
 
-    /// Действие над агентом или ботом выполнено: баннер и свежий замер (launchctl list обновится не сразу — второй замер позже).
+    /// Действие над агентом выполнено: баннер и свежий замер (launchctl list обновится не сразу — второй замер позже).
     private func backgroundFinished(_ r: StopResult) {
         show(LoadNotice(text: r.message, isError: !r.ok))
         Task {

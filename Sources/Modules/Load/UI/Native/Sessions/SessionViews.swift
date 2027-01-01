@@ -17,7 +17,7 @@ struct SessionStatusDot: View {
     }
 
     var body: some View {
-        Circle().fill(color).frame(width: 8, height: 8).help(status.title)
+        Circle().fill(color).frame(width: 8, height: 8).help(localizedUI(status.title))
     }
 }
 
@@ -25,7 +25,7 @@ struct SessionStatusLabel: View {
     let status: SessionStatus
 
     var body: some View {
-        Text(status.title).font(.caption).foregroundStyle(.secondary).fixedSize()
+        Text(localizedUI(status.title)).font(.caption).foregroundStyle(.secondary).fixedSize()
     }
 }
 
@@ -51,7 +51,7 @@ func hotLabel(_ kids: [SessionChild]) -> String? {
 }
 
 private func since(_ ts: TimeInterval?, now: TimeInterval) -> String? {
-    ts.map { Fmt.duration(max(0, now - $0)) }
+    ts.map { LoadDisplayText.duration(max(0, now - $0)) }
 }
 
 /// «~/…» вместо /Users/имя/….
@@ -87,7 +87,7 @@ struct SessionChildRow: View {
             }
             Spacer()
             Text(child.memMB.map { Fmt.mb($0) } ?? "—").monospacedDigit().frame(width: 76, alignment: .trailing)
-            Text(Fmt.duration(child.age)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
+            Text(LoadDisplayText.duration(child.age)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
             if child.stoppable {
                 StopButton(help: localizedFormat("Остановить %@", "\(child.name)"), action: onStop)
             } else {
@@ -204,7 +204,7 @@ struct SessionCard: View {
                 // Последний шаг и запрос — из хвоста транскрипта.
                 if !s.activity.lastAction.isEmpty {
                     HStack(spacing: 4) {
-                        Text(s.status.isWorking ? "Сейчас:" : "Последнее:").foregroundStyle(.secondary)
+                        Text(localizedUI(s.status.isWorking ? "Сейчас:" : "Последнее:")).foregroundStyle(.secondary)
                         Text(s.activity.lastAction).lineLimit(1).truncationMode(.tail).help(s.activity.lastAction)
                         if let ago = since(s.activity.lastActionTS, now: now) {
                             Text(localizedFormat("· %@ назад", "\(ago)")).foregroundStyle(.secondary).monospacedDigit().fixedSize()
@@ -249,8 +249,8 @@ struct SessionCard: View {
     private var meta: String {
         let s = session
         var parts = ["PID \(s.pid)"]
-        if s.startedAt > 0 { parts.append(localizedFormat("возраст %@", "\(Fmt.duration(max(0, now - s.startedAt)))")) }
-        parts.append(s.lastActivity > 0 ? localizedFormat("активность %@ назад", "\(Fmt.duration(max(0, now - s.lastActivity)))") : "активность —")
+        if s.startedAt > 0 { parts.append(localizedFormat("возраст %@", "\(LoadDisplayText.duration(max(0, now - s.startedAt)))")) }
+        parts.append(s.lastActivity > 0 ? localizedFormat("активность %@ назад", "\(LoadDisplayText.duration(max(0, now - s.lastActivity)))") : "активность —")
         if !s.children.isEmpty { parts.append(localizedFormat("сам %@", "\(Fmt.mb(max(0, s.memMB - s.kidsMB)))")) }
         if !s.version.isEmpty { parts.append("v\(s.version)") }
         return parts.joined(separator: " · ")
@@ -283,7 +283,7 @@ struct SessionsSimpleSection: View {
                 LoadLine {
                     HStack(spacing: 10) {
                         SessionStatusDot(status: s.status)
-                        Text(s.name).font(DS.rowTitle).lineLimit(1).help(s.isSelf ? "это текущая сессия — её отсюда не останавливают" : s.name)
+                        Text(s.name).font(DS.rowTitle).lineLimit(1).help(s.isSelf ? localizedUI("это текущая сессия — её отсюда не останавливают") : s.name)
                         Spacer()
                         SessionStatusLabel(status: s.status)
                         Text(Fmt.mb(s.memMB)).monospacedDigit()
@@ -332,7 +332,7 @@ struct SessionsCompactSection: View {
                             Spacer()
                             if let hot = hotLabel(s.children) { SessionChip(text: hot, tint: .orange).monospacedDigit() }
                             Text(Fmt.mb(s.memMB)).monospacedDigit()
-                            Text(Fmt.duration(max(0, now - s.startedAt))).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                            Text(LoadDisplayText.duration(max(0, now - s.startedAt))).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                                 .frame(width: 44, alignment: .trailing)
                             DisclosureChevron(open: false)
                         }
@@ -412,7 +412,7 @@ struct MuxSection: View {
             HStack(spacing: 8) {
                 Circle().fill(on ? Color.green : Color.secondary.opacity(0.4)).frame(width: 8, height: 8)
                 Text(name).font(DS.rowTitle)
-                Text(!on ? "не запущен" : items.isEmpty ? "запущен, пусто" : items.joined(separator: " · "))
+                Text(!on ? localizedUI("не запущен") : items.isEmpty ? localizedUI("запущен, пусто") : items.joined(separator: " · "))
                     .foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 0)
             }
@@ -439,7 +439,7 @@ struct OrphansSection: View {
                         }
                         Spacer()
                         Text(Fmt.mb(o.memMB)).monospacedDigit()
-                        Text(Fmt.duration(o.age)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
+                        Text(LoadDisplayText.duration(o.age)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
                         if stoppable.contains(o.pid) {
                             StopButton(help: localizedFormat("Остановить %@", "\(o.name)")) { onStop(o) }
                         } else {
@@ -464,7 +464,7 @@ struct AIMemoryKPI: View {
             open.toggle()
         } label: {
             KPITile(title: "ИИ", value: Fmt.gb(ai.totalMB), unit: "GB",
-                    subtitle: Fmt.plural(ai.count, "процесс", "процесса", "процессов"))
+                    subtitle: LoadDisplayText.processes(ai.count))
                 .overlay(alignment: .topTrailing) { DisclosureChevron(open: open) }
                 .contentShape(Rectangle())
                 .hoverRow(selected: open)
@@ -489,7 +489,7 @@ struct AIDrillPanel: View {
             ForEach(ai.parts) { p in
                 HStack {
                     Text(p.label).lineLimit(1)
-                    Text(p.count > 0 ? localizedFormat("%@ проц.", "\(p.count)") : "не запущено").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    Text(p.count > 0 ? localizedFormat("%@ проц.", "\(p.count)") : localizedUI("не запущено")).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                     Spacer()
                     Text(Fmt.mb(p.memMB)).monospacedDigit()
                     ShareBar(values: [p.memMB], maximum: total, width: 60)

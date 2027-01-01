@@ -2,7 +2,7 @@ import SwiftUI
 import os
 
 enum InterfaceLanguage: String, CaseIterable {
-    case russian = "ru", english = "en", spanish = "es", chinese = "zh-Hans"
+    case russian = "ru", english = "en", spanish = "es"
 
     static let key = "Interface.Language"
     var name: String {
@@ -10,18 +10,24 @@ enum InterfaceLanguage: String, CaseIterable {
         case .russian: "Русский"
         case .english: "English"
         case .spanish: "Español"
-        case .chinese: "简体中文"
         }
     }
 
-    // Russian is the source text. Each resource row has three translations in this order.
+    static func stored() -> Self {
+        let value = Kit.defaults.string(forKey: key)
+        if value == "zh-Hans" {
+            Kit.defaults.set(russian.rawValue, forKey: key)
+        }
+        return Self(rawValue: value ?? "") ?? .russian
+    }
+
+    // Russian is the source. Keep EN and ES at their original indices in older tables.
     func translate(_ source: String, in table: [String: [String]]) -> String {
         let index: Int
         switch self {
         case .russian: return source
         case .english: index = 0
         case .spanish: index = 1
-        case .chinese: index = 2
         }
         guard let row = table[source], row.indices.contains(index), !row[index].isEmpty else { return source }
         return row[index]
@@ -43,8 +49,7 @@ enum InterfaceLanguage: String, CaseIterable {
 @Observable final class InterfaceStrings: Sendable {
     static let shared = InterfaceStrings()
     private static let table = InterfaceLanguage.load(Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Translations"))
-    private let current = OSAllocatedUnfairLock(initialState:
-        InterfaceLanguage(rawValue: Kit.defaults.string(forKey: InterfaceLanguage.key) ?? "") ?? .russian)
+    private let current = OSAllocatedUnfairLock(initialState: InterfaceLanguage.stored())
 
     var language: InterfaceLanguage {
         get {

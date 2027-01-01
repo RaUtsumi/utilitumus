@@ -226,8 +226,19 @@ func hasCyrillic(_ text: String) -> Bool { text.range(of: "[а-яА-Я]", option
 @MainActor func catalogDownScenario(_ store: StoreModel, _ registry: SatelliteRegistry, _ modules: ModuleManager) async {
     await registry.update()
     check(Module.allCases.allSatisfy { store.state($0) == .available }, "каталог недоступен: все модули с «＋»")
-    check(Set(ModuleCategory.all.flatMap(\.modules)) == Set(Module.allCases), "витрина перечисляет все модули")
+    let shelves = ModuleCategory.all.flatMap(\.modules)
+    check(shelves.count == 14 && Set(shelves) == Set(Module.allCases), "витрина перечисляет все 14 утилит ровно один раз")
     await snapshot("store-catalog-down", StoreWithSidebar())
+    store.open(.voice)
+    for height: CGFloat in [718, 600] {
+        var actual: CGFloat = 0
+        let page = StoreView().background(GeometryReader { proxy in
+            Color.clear.onAppear { actual = proxy.size.height }
+        })
+        await snapshot("store-voice-\(Int(height))", width: 730, height: height, page)
+        check(actual > 0 && actual <= height, "Стор с карточкой «Голос» помещается в окно высотой \(height), высота страницы \(actual)")
+    }
+    store.close()
 
     // «＋» без каталога: ставить нечего. Отказ внизу Стора, и ни один ключ не поменялся.
     modules.setHidden(.awake, true)
@@ -252,21 +263,21 @@ func hasCyrillic(_ text: String) -> Bool { text.range(of: "[а-яА-Я]", option
 
     // Отказ сам просит каталог снова: сеть вернулась, второй «＋» находит запись.
     let readAt = registry.catalogReadAt
-    store.install(.mouse)
+    store.install(.windows)
     await pause(0.05)
-    check(store.failure?.module == .mouse, "второй отказ: виден модуль, по которому нажали")
+    check(store.failure?.module == .windows, "второй отказ: виден модуль, по которому нажали")
     check(registry.catalogReadAt != readAt, "отказ просит каталог снова")
     store.dismissFailure()
 
     // Включённый модуль без утилиты: не «Установлен», а тот же «＋». Удаление убирает только его строку.
-    modules.setOn(.mouse, true)
-    check(modules.wantsUtility(.mouse) && store.state(.mouse) == .available, "включён, утилиты нет: плитка с «＋», а не «Установлен»")
-    check(!store.buildModules.contains(.mouse), "включён, утилиты нет: в полосу «Установлено» не считается")
-    store.install(.mouse)
+    modules.setOn(.windows, true)
+    check(modules.wantsUtility(.windows) && store.state(.windows) == .available, "включён, утилиты нет: плитка с «＋», а не «Установлен»")
+    check(!store.buildModules.contains(.windows), "включён, утилиты нет: в полосу «Установлено» не считается")
+    store.install(.windows)
     await pause(0.05)
-    check(store.failure?.module == .mouse && modules.wantsUtility(.mouse), "включён, каталога нет: отказ, модуль так и ждёт")
-    store.remove(.mouse)
-    check(!modules.isOn(.mouse) && journal.count("quit") == 0, "включён, утилиты нет: удаление снимает строку, установщик не зван")
+    check(store.failure?.module == .windows && modules.wantsUtility(.windows), "включён, каталога нет: отказ, модуль так и ждёт")
+    store.remove(.windows)
+    check(!modules.isOn(.windows) && journal.count("quit") == 0, "включён, утилиты нет: удаление снимает строку, установщик не зван")
     store.dismissFailure()
 
     // Зависшая сеть: отказ сразу, а не ожидание.
@@ -318,7 +329,7 @@ func hasCyrillic(_ text: String) -> Bool { text.range(of: "[а-яА-Я]", option
     let model = VoiceModel.gigaam
     check(!VoiceModelFiles.isInstalled(model) && store.buildMegabytes == 0, "моделей на стенде нет")
     try! fm.createDirectory(at: VoiceModelFiles.folder(of: model), withIntermediateDirectories: true)
-    for file in model.requiredFiles { fm.createFile(atPath: VoiceModelFiles.folder(of: model).appendingPathComponent(file).path, contents: Data()) }
+    for file in model.requiredFiles { fm.createFile(atPath: VoiceModelFiles.folder(of: model).appendingPathComponent(file).path, contents: Data([1])) }
     check(VoiceModelFiles.isInstalled(model), "модель на месте")
     check(StoreCatalog.removal(.voice).contains { $0.contains(model.title) }, "в подтверждении удаления названа модель")
     // Утилита ведёт модуль, а опроса ещё не было: бандла не видно, но стирать модели из-под неё нельзя.

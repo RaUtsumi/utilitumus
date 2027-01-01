@@ -9,7 +9,7 @@ struct AwakeView<Model: AwakeModel>: View {
             DSSection("Сейчас") {
                 HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(model.isActive ? "Mac не уснёт" : "Mac засыпает как обычно")
+                        Text(localizedUI(model.isActive ? "Mac не уснёт" : "Mac засыпает как обычно"))
                             .font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
                         status
                     }
@@ -56,7 +56,7 @@ struct AwakeView<Model: AwakeModel>: View {
                     .font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
             }
         } else {
-            Text(model.isActive ? "Пока не выключишь" : "Включи, когда нужно")
+            Text(localizedUI(model.isActive ? "Пока не выключишь" : "Включи, когда нужно"))
                 .font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
         }
     }

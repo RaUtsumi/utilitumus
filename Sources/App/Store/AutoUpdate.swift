@@ -12,7 +12,7 @@ enum AutoUpdateRefusal: Error, Equatable {
 /// Правила автообновления без времени, сети и состояния.
 enum AutoUpdatePolicy {
     /// Читается как «нет ключа — включено»: при переходе на эту версию писать ничего не нужно.
-    static let enabledKey = "AutoUpdate.Enabled"
+    static let enabledKey = SatelliteSelfUpdate.enabledKey
     static let lastCheckKey = "AutoUpdate.LastCheck"
     static let lastRecordKey = "AutoUpdate.LastRecord"
     static func failuresKey(_ id: String) -> String { "AutoUpdate.Failures.\(id)" }

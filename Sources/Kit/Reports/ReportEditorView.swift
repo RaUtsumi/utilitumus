@@ -118,6 +118,7 @@ struct ReportEditorView: View {
     var onClose: () -> Void
 
     @State private var draft: ReportDraft
+    @State private var reviewed: ReportDraft?
     @State private var selectedScreenshotId: String?
     @State private var selectedAnnotationId: String?
     @State private var activeTool: ReportEditorTool = .annotation(.point)
@@ -189,6 +190,7 @@ struct ReportEditorView: View {
                 undoStack = ReportUndoStack()
             }
         }
+        .onChange(of: draft) { _, _ in reviewed = nil }
         .onReceive(NotificationCenter.default.publisher(for: .submitActiveReport)) { _ in
             submitNow()
         }
@@ -1270,7 +1272,17 @@ struct ReportEditorView: View {
     }
 
     private var panelFooter: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(localizedUI("Только на этом Mac. Автор не получит сообщение."))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+            Toggle(localizedUI("Подтверждаю состав репорта"), isOn: Binding(
+                get: { reviewed == draft },
+                set: { reviewed = $0 ? draft : nil }
+            ))
+            .toggleStyle(.checkbox)
+            .accessibilityIdentifier("report.consent")
             Button {
                 submitNow()
             } label: {
@@ -1278,7 +1290,7 @@ struct ReportEditorView: View {
                     if service.isSubmitting {
                         ProgressView().controlSize(.small)
                     }
-                    Text(localizedFormat("В %@", "\(activeTarget.title)"))
+                    Text(localizedUI("Передать в локальный имитатор"))
                         .font(.system(size: 13.5, weight: .semibold))
                     Text("⌘↩")
                         .font(.system(size: 12, weight: .medium))
@@ -1290,7 +1302,7 @@ struct ReportEditorView: View {
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(accentBlue))
             }
             .buttonStyle(.plain)
-            .disabled(service.isSubmitting)
+            .disabled(service.isSubmitting || reviewed != draft)
 
             HStack(spacing: 8) {
                 Button {
@@ -1409,8 +1421,9 @@ struct ReportEditorView: View {
     func submitNow() {
         guard service.isEditorPresented, service.activeDraft?.draftId == draft.draftId else { return }
         do {
-            _ = try service.submitDraft(draft)
+            let entry = try service.submitDraft(draft, reviewed: reviewed)
             onClose()
+            service.openHistory(targetId: entry.targetId)
         } catch {
             localMessage = error.localizedDescription
         }

@@ -49,6 +49,32 @@ struct BrowserPickerView: View {
     @ObservedObject var model: BrowserPickerModel
     let choose: (Int, NSEvent.ModifierFlags) -> Void
 
+    // Utilitumus Links собирается без Kit. Словари лежат в приложении, содержащем помощник.
+    @AppStorage("Interface.Language", store: BrowserHelper.defaults) private var language = "ru"
+    private static let strings: [String: [String]] = {
+        let bundle = Bundle.main.bundleURL
+        let contents = Bundle.main.bundleIdentifier == BrowserHelper.bundleID
+            ? bundle.deletingLastPathComponent().deletingLastPathComponent()
+            : bundle.appendingPathComponent("Contents")
+        let directory = contents.appendingPathComponent("Resources/Translations")
+        var result = [String: [String]]()
+        for file in ["dynamic.json", "remaining.json"] {
+            guard let data = try? Data(contentsOf: directory.appendingPathComponent(file)),
+                  let rows = try? JSONDecoder().decode([String: [String]].self, from: data) else { continue }
+            result.merge(rows) { current, _ in current }
+        }
+        return result
+    }()
+
+    private func copyText(_ key: String, _ value: String? = nil) -> String {
+        let column = ["en", "es"].firstIndex(of: language)
+        let text = column.flatMap { index in
+            Self.strings[key].flatMap { $0.indices.contains(index) ? $0[index] : nil }
+        } ?? key
+        guard let value else { return text }
+        return text.replacingOccurrences(of: "%@", with: value)
+    }
+
     static let width: CGFloat = 272
     static let rowHeight: CGFloat = 38
     /// Больше строк — список прокручивается, высота панели ограничена.
@@ -102,24 +128,24 @@ struct BrowserPickerView: View {
                     if let icon = model.sourceIcon {
                         Image(nsImage: icon).resizable().frame(width: 12, height: 12)
                     }
-                    Text("из \(name)").lineLimit(1)
+                    Text(copyText("из %@", name)).lineLimit(1)
                 }
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
-                .help("Приложение, из которого пришла ссылка")
+                .help(copyText("Приложение, из которого пришла ссылка"))
             }
             HStack(spacing: 8) {
                 if let domain = model.rememberDomain {
                     Toggle(isOn: $model.remember) {
-                        Text("Запомнить для \(domain)").lineLimit(1).truncationMode(.middle)
+                        Text(copyText("Запомнить для %@", domain)).lineLimit(1).truncationMode(.middle)
                     }
                     .toggleStyle(.checkbox)
                     .controlSize(.small)
-                    .help("Ссылки с этого сайта дальше открываются в этом браузере (⇧ при выборе — то же)")
+                    .help(copyText("Ссылки с этого сайта дальше открываются в этом браузере (⇧ при выборе — то же)"))
                 }
                 Spacer(minLength: 0)
                 if model.optionHeld {
-                    Label("Приватно", systemImage: "eyeglasses")
+                    Label(copyText("Приватно"), systemImage: "eyeglasses")
                         .foregroundStyle(Color.accentColor)
                 }
             }

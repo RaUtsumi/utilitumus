@@ -103,11 +103,10 @@ import Combine
         state.trusted = AXIsProcessTrusted()
         switch action {
         case .requestAccess:
+            guard !Kit.standRefuses("запросить разрешение") else { return }
             let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
             _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                NSWorkspace.shared.open(url)
-            }
+            Kit.openAccessSettings(.accessibility) { AXIsProcessTrusted() }
         case .toggle: toggle()
         case let .setAutoCollapse(delay):
             Kit.defaults.set(delay.rawValue, forKey: Self.delayKey)

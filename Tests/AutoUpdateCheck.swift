@@ -200,7 +200,7 @@ let awakeOff = LinkWire.encoded(AwakeState(isActive: false, endDate: nil, keepDi
     auto.now = { fakeNow }
     let defaults = Kit.defaults
 
-    /// Как после установки на чистый Mac: стоит 1.0.0, кроме `stash`, в настройках ничего, каталог читали.
+    /// Как после установки на чистый Mac: стоит 1.0.0, кроме `power`, в настройках ничего, каталог читали.
     func fresh(_ apps: [[String: Any]]) async {
         stage.reset()
         try? fm.removeItem(at: paths.appsDir)
@@ -279,25 +279,25 @@ let awakeOff = LinkWire.encoded(AwakeState(isActive: false, endDate: nil, keepDi
     // MARK: Что обновлять
     await fresh([entry("sound"), entry("mixer"),
                  entry("fans"), entry("clipboard"),
-                 entry("stash"),
+                 entry("power"),
                  entry("load", minHub: "9.9.0"),
-                 entry("mouse", version: "0.9.0"),
+                 entry("windows", version: "0.9.0"),
                  entry("keyboard", version: "1.0.0"),
-                 entry("bots", manual: true),
+                 entry("speak", manual: true),
                  entry("browser")])
     let windowsBefore = NSApp.windows.count
     await tick()
     check(Set(stage.downloads) == ["sound", "mixer", "browser"], "скачаны только подходящие: \(stage.downloads)")
     check(installedVersion("Sound") == "2.0.0" && installedVersion("Mixer") == "2.0.0" && installedVersion("Browser") == "2.0.0", "подходящие обновились")
-    check(!fm.fileExists(atPath: paths.appsDir.appendingPathComponent("Stash.app").path) && !stage.downloads.contains("stash"), "не установленная не ставится")
+    check(!fm.fileExists(atPath: paths.appsDir.appendingPathComponent("Power.app").path) && !stage.downloads.contains("power"), "не установленная не ставится")
     check(installedVersion("Load") == "1.0.0" && !stage.downloads.contains("load"), "нужен центр новее: не трогаем")
-    check(installedVersion("Mouse") == "1.0.0" && !stage.downloads.contains("mouse"), "понижение: версия старше не качается и не ставится")
+    check(installedVersion("Windows") == "1.0.0" && !stage.downloads.contains("windows"), "понижение: версия старше не качается и не ставится")
     check(installedVersion("Keyboard") == "1.0.0" && !stage.downloads.contains("keyboard"), "понижение: та же версия не качается")
     check(installedVersion("Fans") == "1.0.0" && !stage.downloads.contains("fans"), "вентиляторы только по кнопке: пароль службы")
     check(installedVersion("Clipboard") == "1.0.0" && !stage.downloads.contains("clipboard"), "буфер только по кнопке: окно связки")
-    check(installedVersion("Bots") == "1.0.0" && !stage.downloads.contains("bots"), "отметка каталога: только по кнопке")
+    check(installedVersion("Speak") == "1.0.0" && !stage.downloads.contains("speak"), "отметка каталога: только по кнопке")
     check(Set(AutoUpdatePolicy.personOnly.map(\.rawValue)) == SatelliteCatalog.personOnly, "только по кнопке: в общем списке только настоящие модули")
-    check(Set(noticeModules()).isSuperset(of: [.fans, .clipboard, .bots]) && noticeHeight() > 0, "только по кнопке: остались на плашке")
+    check(Set(noticeModules()).isSuperset(of: [.fans, .clipboard, .speak]) && noticeHeight() > 0, "только по кнопке: остались на плашке")
     check(updates.startable.contains(.fans) && updates.startable.contains(.clipboard), "и в «Обновить всё»")
     check(linkCalls.register == 1 && linkCalls.setDefault == 0, "браузер: регистрация есть, браузер по умолчанию не менялся (\(linkCalls.register), \(linkCalls.setDefault))")
     check(NSApp.windows.count == windowsBefore && !updates.listShown && store.failure == nil, "ни окна, ни листа, ни сообщения внизу Стора")
@@ -307,7 +307,7 @@ let awakeOff = LinkWire.encoded(AwakeState(isActive: false, endDate: nil, keepDi
     // Клик: вентиляторы ставит та же очередь, служба и пароль в установке не участвуют.
     updates.start()
     await waitUntil("конца прохода по кнопке") { !updates.running }
-    check(installedVersion("Fans") == "2.0.0" && installedVersion("Clipboard") == "2.0.0" && installedVersion("Bots") == "2.0.0", "по кнопке вентиляторы, буфер и отмеченный ставятся")
+    check(installedVersion("Fans") == "2.0.0" && installedVersion("Clipboard") == "2.0.0" && installedVersion("Speak") == "2.0.0", "по кнопке вентиляторы, буфер и отмеченный ставятся")
     await shoot("list", width: 520, height: 560, ZStack { DSBackground(module: .mixer, neutral: true); UpdateAllSheet() })
     await shoot("settings", width: 640, height: 500, ZStack { DSBackground(module: .mixer, neutral: false); SettingsView() })
 
@@ -338,16 +338,16 @@ let awakeOff = LinkWire.encoded(AwakeState(isActive: false, endDate: nil, keepDi
     check(defaults.object(forKey: AutoUpdatePolicy.failuresKey("awake")) == nil, "непонятное состояние не считается сбоем")
 
     // MARK: Занятые
-    var botsBusy = BotsState.empty
-    botsBusy.running = true
+    var speakBusy = SpeakState.stored()
+    speakBusy.phase = .speaking
     var voiceBusy = VoiceState.stored()
     voiceBusy.recording = true
-    await fresh([entry("awake"), entry("bots"), entry("voice"), entry("sound")])
+    await fresh([entry("awake"), entry("speak"), entry("voice"), entry("sound")])
     stage.setState("awake", awakeOn)
-    stage.setState("bots", LinkWire.encoded(botsBusy))
+    stage.setState("speak", LinkWire.encoded(speakBusy))
     stage.setState("voice", LinkWire.encoded(voiceBusy))
     await tick()
-    check(!stage.quits.contains("awake") && !stage.quits.contains("bots") && !stage.quits.contains("voice"), "занятые не остановлены: \(stage.quits)")
+    check(!stage.quits.contains("awake") && !stage.quits.contains("speak") && !stage.quits.contains("voice"), "занятые не остановлены: \(stage.quits)")
     check(stage.downloads == ["sound"], "занятые пропущены, не скачаны, остальные обновились: \(stage.downloads)")
     check(phase(.awake) == .ready && noticeModules().isEmpty, "занятые не висят на плашке: обновятся сами")
     check(defaults.object(forKey: AutoUpdatePolicy.failuresKey("awake")) == nil, "занятость не считается сбоем")
@@ -359,25 +359,25 @@ let awakeOff = LinkWire.encoded(AwakeState(isActive: false, endDate: nil, keepDi
     await tick()
     check(!stage.quits.contains("awake") && installedVersion("Awake") == "1.0.0", "следующий виток: всё ещё занята, занятые не тронуты")
     stage.setState("awake", awakeOff)
-    stage.setState("bots", LinkWire.encoded(BotsState.empty))
+    stage.setState("speak", LinkWire.encoded(SpeakState.stored()))
     stage.setState("voice", nil)
     // У архива голоса нет помощника, поставить его стенд не может; занятость проверена выше.
     defaults.set("2.0.0", forKey: AutoUpdatePolicy.manualVersionKey("voice"))
     advance(AutoUpdatePolicy.tickInterval)
     await tick()
-    check(installedVersion("Awake") == "2.0.0" && installedVersion("Bots") == "2.0.0", "освободились: обновились на следующем витке")
+    check(installedVersion("Awake") == "2.0.0" && installedVersion("Speak") == "2.0.0", "освободились: обновились на следующем витке")
 
     // Заняли себя, пока качалось: установщик спрашивает ещё раз.
-    await fresh([entry("bots")])
-    stage.setState("bots", LinkWire.encoded(BotsState.empty))
-    stage.busyOnDownload("bots", LinkWire.encoded(botsBusy))
+    await fresh([entry("speak")])
+    stage.setState("speak", LinkWire.encoded(SpeakState.stored()))
+    stage.busyOnDownload("speak", LinkWire.encoded(speakBusy))
     await tick()
-    check(!stage.quits.contains("bots") && installedVersion("Bots") == "1.0.0", "занялась во время скачивания: занятые не остановлены")
-    check(noticeModules().isEmpty && defaults.object(forKey: AutoUpdatePolicy.failuresKey("bots")) == nil, "и это не сбой")
-    stage.setState("bots", LinkWire.encoded(BotsState.empty))
+    check(!stage.quits.contains("speak") && installedVersion("Speak") == "1.0.0", "занялась во время скачивания: занятые не остановлены")
+    check(noticeModules().isEmpty && defaults.object(forKey: AutoUpdatePolicy.failuresKey("speak")) == nil, "и это не сбой")
+    stage.setState("speak", LinkWire.encoded(SpeakState.stored()))
     advance(AutoUpdatePolicy.tickInterval)
     await tick()
-    check(installedVersion("Bots") == "2.0.0", "следующий виток обновил")
+    check(installedVersion("Speak") == "2.0.0", "следующий виток обновил")
 
     // MARK: Подмена файла и версии
     func refused(_ what: String, _ apps: [[String: Any]], _ expected: String) async {
@@ -437,11 +437,11 @@ let awakeOff = LinkWire.encoded(AwakeState(isActive: false, endDate: nil, keepDi
     defaults.set("1.9.0", forKey: AutoUpdatePolicy.failedVersionKey("sound"))
     check(auto.willHandle(.sound), "другая версия: пауза не действует")
     // Утилита не ответила: откат и пауза.
-    await fresh([entry("mouse")])
-    stage.helloFails = ["mouse"]
+    await fresh([entry("windows")])
+    stage.helloFails = ["windows"]
     await tick()
-    check(installedVersion("Mouse") == "1.0.0" && stage.down.isEmpty, "не ответила: прежняя версия на месте и запущена")
-    check(defaults.integer(forKey: AutoUpdatePolicy.failuresKey("mouse")) == 1, "и пауза началась")
+    check(installedVersion("Windows") == "1.0.0" && stage.down.isEmpty, "не ответила: прежняя версия на месте и запущена")
+    check(defaults.integer(forKey: AutoUpdatePolicy.failuresKey("windows")) == 1, "и пауза началась")
     let afterRollback = stage.downloads.count
     advance(1800)
     await tick()
@@ -449,7 +449,7 @@ let awakeOff = LinkWire.encoded(AwakeState(isActive: false, endDate: nil, keepDi
     advance(1900)
     stage.helloFails = []
     await tick()
-    check(installedVersion("Mouse") == "2.0.0" && defaults.object(forKey: AutoUpdatePolicy.failuresKey("mouse")) == nil, "пауза кончилась: обновилось, счётчик сброшен")
+    check(installedVersion("Windows") == "2.0.0" && defaults.object(forKey: AutoUpdatePolicy.failuresKey("windows")) == nil, "пауза кончилась: обновилось, счётчик сброшен")
 
     // MARK: Нет сети
     await fresh([entry("sound")])
@@ -467,14 +467,14 @@ let awakeOff = LinkWire.encoded(AwakeState(isActive: false, endDate: nil, keepDi
     await tick()
     check(installedVersion("Sound") == "2.0.0", "сеть вернулась: обновилось само")
     // Сеть пропала посреди скачивания.
-    await fresh([entry("mouse")])
-    stage.offline = ["mouse"]
+    await fresh([entry("windows")])
+    stage.offline = ["windows"]
     await tick()
-    check(phase(.mouse) == .ready && noticeModules().isEmpty && defaults.object(forKey: AutoUpdatePolicy.failuresKey("mouse")) == nil, "пропала посреди скачивания: тихо, без паузы и без строки")
+    check(phase(.windows) == .ready && noticeModules().isEmpty && defaults.object(forKey: AutoUpdatePolicy.failuresKey("windows")) == nil, "пропала посреди скачивания: тихо, без паузы и без строки")
     stage.offline = []
     advance(AutoUpdatePolicy.tickInterval)
     await tick()
-    check(installedVersion("Mouse") == "2.0.0", "следующий виток обновил")
+    check(installedVersion("Windows") == "2.0.0", "следующий виток обновил")
 
     // MARK: Выход посреди очереди
     // Прямой вызов: идёт скачивание, в очереди есть ещё. Порядок очереди по `Module.allCases`, держим первого.

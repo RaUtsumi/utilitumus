@@ -196,7 +196,9 @@ struct ReportsHistoryView: View {
 
     private func historySubtitle(_ item: ReportHistoryEntry, target: ReportTarget?) -> String {
         var parts: [String] = [target?.title ?? item.targetId]
-        if item.status == "intake" { parts.append("Автор не подтверждён · только на этом Mac") }
+        if item.isMockDelivery {
+            parts.append(localizedUI("Только на этом Mac. Автор не получит сообщение."))
+        }
         if let id = item.taskBotId { parts.append(item.isMockDelivery ? localizedFormat("тестовая карточка #%@", "\(id)") : localizedFormat("карточка #%@", "\(id)")) }
         if let pos = item.position { parts.append(localizedFormat("очередь: %@", "\(pos)")) }
         parts.append("rev \(item.revision)")

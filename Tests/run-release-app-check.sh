@@ -139,11 +139,15 @@ chmod +x "$FAKE/gh" "$FAKE/launchctl" "$OUT/curl-stub" "$NOCERT/security"
 # Подставной репозиторий с настоящим Kit и заготовкой утилиты: заготовка читает каталог настоящим SatelliteCatalog.
 G=(/usr/bin/git -C "$FX" -c core.hooksPath=/dev/null -c commit.gpgsign=false -c user.name=Test -c user.email=test@example.invalid)
 mkdir -p "$FX/scripts" "$FX/Sources/Apps/Awake" "$FX/Sources/Modules/Awake" "$FX/Catalog" "$FX/Resources"
-cp scripts/build-app.sh scripts/release-app.sh scripts/unlock-signing.sh scripts/check-no-seam.sh "$FX/scripts/"
+cp scripts/build-app.sh scripts/bundle-identity.sh scripts/bundle-notices.sh scripts/release-app.sh scripts/unlock-signing.sh scripts/check-no-seam.sh "$FX/scripts/"
 cp -R Resources/Translations "$FX/Resources/"
+cp LICENSE "$FX/"
+mkdir -p "$FX/docs/licenses"
+cp docs/licenses/lambscape-MIT.txt "$FX/docs/licenses/"
 cp install.sh "$FX/install.sh"
 echo '{}' > "$FX/Sources/Apps/Awake/manifest.json"
 cp -R Sources/Kit "$FX/Sources/Kit"
+cp scripts/catalog-write.py "$FX/scripts/"
 cp Info.plist "$FX/Info.plist"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$FX/Resources/"
 cat > "$FX/Sources/Apps/Awake/main.swift" <<'EOF'
@@ -322,6 +326,14 @@ LIMIT_CATALOG="$(sed -n 's/^Каталог: //p' "$LIMIT_PLAN")"
 same "восемь заметок по 200 знаков записаны" "$(plutil -extract apps.1.notes raw -o - "$LIMIT_CATALOG") $(plutil -extract apps.1.notes.7 raw -o - "$LIMIT_CATALOG")" "8 $LETTERS_200"
 : > "$GH_LOG"
 BEFORE="$(state)"
+for name in Bots Mouse Studio Stash; do
+  excluded="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+  refused "сборка: исключённый id $excluded" "Утилита $excluded исключена из поставки" "$BA" "$excluded" Awake 1.2.3 "$OUT/x"
+  refused "dev-сборка: исключённый id $excluded" "Утилита $excluded.dev исключена из поставки" "$BA" "$excluded.dev" Awake 1.2.3 "$OUT/x"
+  refused "сборка: исключённое имя $name" "Утилита $name исключена из поставки" "$BA" awake "$name" 1.2.3 "$OUT/x"
+  refused "выпуск: исключённый id $excluded" "Утилита $excluded исключена из поставки" dry "$excluded" Awake 1.2.3 "${NOTE[@]}" --dry-run
+  refused "выпуск: исключённое имя $name" "Утилита $name исключена из поставки" dry awake "$name" 1.2.3 "${NOTE[@]}" --dry-run
+done
 refused "без заметок выпуска нет" "--note" dry awake Awake 1.2.3 --dry-run
 refused "--note без текста" "--note" dry awake Awake 1.2.3 --note
 refused "--note не съедает --dry-run" "--note" dry awake Awake 1.2.3 --note --dry-run
@@ -409,6 +421,12 @@ done
 MISSING="$OUT/no-such-catalog.json"
 for bad_id in AWAKE ../x a/b -rf "" .hidden $'awake\n' "бодрость"; do
   refused "id «${bad_id}» отвергнут до обращения к сети" "Недопустимый id" inst "$MISSING" "$bad_id" --dry-run
+done
+for excluded in bots mouse studio stash; do
+  refused "личная установка: отказ для $excluded" "нет личных утилит для установки" \
+    env HOME="$OUT/home" UTILITUMUS_PERSONAL_APPS_DIR="$OUT/personal-apps" UTILITUMUS_PERSONAL_AGENTS_DIR="$OUT/personal-agents" \
+    UTILITUMUS_PERSONAL_BUILD=/usr/bin/false UTILITUMUS_PERSONAL_LAUNCHCTL=/usr/bin/false "$ROOT/scripts/install-personal.sh" "$excluded"
+  refused "установка: исключённый id $excluded" "Утилита $excluded исключена из поставки" inst "$MISSING" "$excluded" --dry-run
 done
 check "неверный id: скачивать не пытался" test ! -s "$CURL_LOG"
 refused "опечатка в --dry-run не ставит" "--dryrun" inst "$GOOD_CATALOG" awake --dryrun

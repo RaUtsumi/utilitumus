@@ -22,7 +22,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/png" "$OUT/work" "$CACHE/src" "$CACHE/scoped" "$CACHE/plain"
 
 echo "== разбор: чьи файлы менялись"
-APPS=" awake:Awake sound:Sound mouse:Mouse mixer:Mixer stash:Stash load:Load voice:Voice keyboard:Keyboard clipboard:Clipboard fans:Fans browser:Browser bots:Bots speak:Speak windows:Windows menubar:Menubar brightness:Brightness power:Power studio:Studio"
+APPS=" awake:Awake sound:Sound mixer:Mixer load:Load voice:Voice keyboard:Keyboard clipboard:Clipboard fans:Fans browser:Browser speak:Speak windows:Windows menubar:Menubar brightness:Brightness power:Power"
 . scripts/dev-scope.sh
 classify() { dev_scope_classify <<<"$1"; echo "build=${PICK[*]:-} screens=$SCREENS kit=$KIT"; }
 same "файл утилиты: пересборка" "$(classify Sources/Apps/Mixer/main.swift)" "build=mixer screens= kit="
@@ -120,7 +120,7 @@ swiftc ${INC_FLAGS[@]+"${INC_FLAGS[@]}"} -target "$TARGET" -module-name DevScope
 # Домен Kit у этой сборки — домен бинарника: значки переезжают туда, остальное уже там.
 for id in sound mixer awake; do defaults write "$BIN" "MenuBarIcon.$id" -bool true; done
 run_stand "*" plain
-# Тот же бинарник, своя папка утилит без бандла Студии: скрыта. Настоящая /Applications/Utilitumus не читается ни там, ни там.
+# Тот же бинарник, своя папка утилит без бандлов. Настоящая /Applications/Utilitumus не читается ни там, ни там.
 run_stand "*" plain-nobundle
 
 echo "== check-no-seam"

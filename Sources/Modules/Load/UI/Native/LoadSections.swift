@@ -24,7 +24,7 @@ struct AdviceSection: View {
                 LoadEmpty(text: "Подсказок нет — всё спокойно.")
             }
             ForEach(Array(items.prefix(limit ?? items.count))) { item in
-                DSRow(icon: icon(item.severity), title: item.title, subtitle: item.detail) {
+                DSRow(icon: icon(item.severity), title: LoadDisplayText.advice(item.title), subtitle: LoadDisplayText.advice(item.detail)) {
                     HStack(spacing: 8) {
                         SeverityBadge(severity: item.severity)
                         if let stopID = item.stopID {

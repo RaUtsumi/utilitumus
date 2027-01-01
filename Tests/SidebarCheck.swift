@@ -86,23 +86,23 @@ func differingInPage(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep) -> Int {
 func pure() {
     print("== раскладка: зоны и переносы")
     let all = Module.allCases
-    let layout = SidebarLayout.resolve(order: all, present: Set(all), pins: [.fans, .sound], hidden: [.mouse, .fans])
+    let layout = SidebarLayout.resolve(order: all, present: Set(all), pins: [.fans, .sound], hidden: [.windows, .fans])
     check(layout.pinned == [.sound, .fans].sorted { all.firstIndex(of: $0)! < all.firstIndex(of: $1)! }, "закреплённые идут в общем порядке")
-    check(layout.hidden == [.mouse], "скрытый, но закреплённый — в закреплённых (закрепление сильнее)")
-    check(layout.list.count == all.count - 3 && !layout.list.contains(.mouse), "в списке остальные")
+    check(layout.hidden == [.windows], "скрытый, но закреплённый — в закреплённых (закрепление сильнее)")
+    check(layout.list.count == all.count - 3 && !layout.list.contains(.windows), "в списке остальные")
     let absent = SidebarLayout.resolve(order: all, present: [.sound], pins: [.fans], hidden: [])
     check(absent.flattened == [.sound], "модуль, которого нет среди установленных, в раскладку не входит, вместе с закреплением")
 
-    var l = SidebarLayout(pinned: [.sound], list: [.fans, .load, .stash], hidden: [.mouse])
-    check(l.move(.stash, to: .list, at: 0) && l.list == [.stash, .fans, .load], "внутри зоны: на первое место")
-    check(l.move(.stash, to: .list, at: 99) && l.list == [.fans, .load, .stash], "индекс за краем — в конец")
-    check(l.move(.load, to: .pinned, at: 0) && l.pinned == [.load, .sound] && l.list == [.fans, .stash], "список -> закреплённые, между соседями")
-    check(l.move(.sound, to: .hidden, at: 1) && l.hidden == [.mouse, .sound] && l.pinned == [.load], "закреплённые -> скрытые")
-    check(l.move(.mouse, to: .list, at: 1) && l.list == [.fans, .mouse, .stash] && l.hidden == [.sound], "скрытые -> список")
+    var l = SidebarLayout(pinned: [.sound], list: [.fans, .load, .power], hidden: [.windows])
+    check(l.move(.power, to: .list, at: 0) && l.list == [.power, .fans, .load], "внутри зоны: на первое место")
+    check(l.move(.power, to: .list, at: 99) && l.list == [.fans, .load, .power], "индекс за краем — в конец")
+    check(l.move(.load, to: .pinned, at: 0) && l.pinned == [.load, .sound] && l.list == [.fans, .power], "список -> закреплённые, между соседями")
+    check(l.move(.sound, to: .hidden, at: 1) && l.hidden == [.windows, .sound] && l.pinned == [.load], "закреплённые -> скрытые")
+    check(l.move(.windows, to: .list, at: 1) && l.list == [.fans, .windows, .power] && l.hidden == [.sound], "скрытые -> список")
     check(l.move(.fans, to: .list, at: -5) && l.list.first == .fans, "отрицательный индекс — в начало")
-    check(l.nudge(.mouse, by: 1) && l.list == [.fans, .stash, .mouse], "⌘⌥↓ сдвигает на одно место")
-    check(!l.nudge(.mouse, by: 1), "на краю сдвигать некуда")
-    check(l.nudge(.mouse, by: -1) && l.list == [.fans, .mouse, .stash], "⌘⌥↑")
+    check(l.nudge(.windows, by: 1) && l.list == [.fans, .power, .windows], "⌘⌥↓ сдвигает на одно место")
+    check(!l.nudge(.windows, by: 1), "на краю сдвигать некуда")
+    check(l.nudge(.windows, by: -1) && l.list == [.fans, .windows, .power], "⌘⌥↑")
     let before = l
     check(!l.move(.awake, to: .list, at: 0) && l == before, "модуль не из раскладки — отказ без изменений")
     check(l.mergedOrder([.awake, .sound]) == l.flattened + [.awake], "общий порядок: зоны подряд, не установленные следом")
@@ -151,7 +151,8 @@ func pure() {
     check(moving[.pinned]! == [nil, .sound] && moving[.list]! == [.load], "перетаскивание в закреплённые: пустота на месте вставки, список сомкнулся")
     let back = p.preview(.fans, target: nil)
     check(back[.list]! == [nil, .load] && back[.pinned]! == [.sound], "без цели: пустота на прежнем месте")
-    let fullDrag = SidebarLayout(pinned: Array(all.prefix(9)), list: [.awake]).preview(.awake, target: .init(zone: .pinned, index: 0))
+    let tenth = all[9]
+    let fullDrag = SidebarLayout(pinned: Array(all.prefix(9)), list: [tenth]).preview(tenth, target: .init(zone: .pinned, index: 0))
     check(fullDrag[.pinned]!.compactMap { $0 }.count == 9 && !fullDrag[.pinned]!.contains { $0 == nil }, "десятая плитка: места не открывается")
 }
 
@@ -214,8 +215,8 @@ func pure() {
     let model = SidebarModel.shared
 
     check(model.layout().pinned.isEmpty && model.layout().list.count == ModuleScope.shown(Module.allCases).count, "первый запуск: ничего не закреплено, все показанные в списке")
-    modules.setHidden(.mouse, true)
-    check(model.layout().hidden == [.mouse], "уже скрытые модули — в «Скрытых»")
+    modules.setHidden(.windows, true)
+    check(model.layout().hidden == [.windows], "уже скрытые модули — в «Скрытых»")
     defaults.set(false, forKey: MenuBarIcon.key(.fans))
     defaults.set(true, forKey: MenuBarIcon.key(.sound))
     icons.set(.sound, true)
@@ -243,35 +244,29 @@ func pure() {
     check(model.layout().hidden.contains(.sound) && modules.isOn(.sound), "скрытый продолжает работать")
     check(model.send(.sound, to: .list) && !modules.isHidden(.sound), "«показать» возвращает в список")
 
-    print("== личный модуль виден только с бандлом")
-    check(Module.studio.isPersonal && !Module.allCases.filter(\.isPersonal).contains(.sound), "личный только «Студия»")
-    check(!ModuleScope.shows(.studio) && !modules.order.contains(.studio) && !ModuleScope.shown(Module.allCases).contains(.studio),
-          "без бандла: нет ни в панели, ни в общем списке")
-    check(!ModuleScope.categories.flatMap { ModuleScope.shown($0.modules) }.contains(.studio), "без бандла: нет ни в одной группе Стора и дашборда")
-    check(ModuleScope.merged([.sound, .load], into: Module.allCases).contains(.studio), "порядок после перестановки не теряет скрытый модуль")
-    ModuleScope.personalPresent = [.studio]
-    check(ModuleScope.shows(.studio) && modules.order.contains(.studio) && ModuleScope.shown(Module.allCases).contains(.studio),
-          "бандл на месте: виден в панели и списке")
-    check(ModuleScope.categories.first { $0.id == "ai" }.map { ModuleScope.shown($0.modules).contains(.studio) } == true, "бандл на месте: в группе «С ИИ»")
-    ModuleScope.personalPresent = []
-    check(!ModuleScope.shows(.studio), "бандл убрали: снова скрыт")
-    let unmoved = ModuleCategory.all.first { $0.id == "ai" }!
-    check(abs(unmoved.hue(of: .load) - (unmoved.hue - 0.5 * unmoved.spread + 1).truncatingRemainder(dividingBy: 1)) < 1e-9
-          && abs(unmoved.hue(of: .bots) - (unmoved.hue + 0.5 * unmoved.spread)) < 1e-9, "оттенки «Нагрузки» и «Ботов» те же, что без личного модуля")
-
-    // Старый центр и старые утилиты не знают «studio»: чужая строка из настроек или каталога их не роняет.
-    check(Module(rawValue: "module-from-the-future") == nil && Module(rawValue: "studio") == .studio, "неизвестная строка модуля — nil, не падение")
-    check(ModuleManager.normalizedOrder(["module-from-the-future", "sound", "studio", "sound"]).prefix(2) == [.sound, .studio]
-          && !ModuleManager.normalizedOrder(["module-from-the-future"]).isEmpty, "порядок с неизвестной строкой разбирается, лишнее отбрасывается")
+    print("== состав панели и совместимость со старым порядком")
+    check(ModuleScope.categories.map(\.id) == ["workspace", "media", "input", "system"],
+          "общий порядок четырёх разделов для Стора и дашборда")
+    let grouped = ModuleScope.categories.flatMap { ModuleScope.shown($0.modules) }
+    check(grouped.count == 14 && Set(grouped) == Set(Module.allCases) && modules.order.count == grouped.count,
+          "все 14 утилит показаны, каждая в одной группе")
+    let media = Module.mixer.category
+    check(abs(media.hue(of: .mixer) - (media.hue - media.spread)) < 1e-9
+          && abs(media.hue(of: .brightness) - (media.hue + media.spread)) < 1e-9, "оттенки по краям группы звука и изображения")
+    let obsolete = ["bots", "studio", "stash", "mouse", "module-from-the-future"]
+    check(obsolete.allSatisfy { Module(rawValue: $0) == nil }, "удалённые и неизвестные модули пропускаются")
+    let restored = ModuleManager.normalizedOrder(["keyboard"] + obsolete + ["sound", "keyboard"])
+    check(restored.prefix(2) == [.keyboard, .sound] && restored.count == 14 && Set(restored) == Set(Module.allCases),
+          "старый порядок сохраняет действующие модули и отбрасывает дубликаты")
 
     print("== порядок сохраняется")
     modules.applyOrder(Module.allCases)
-    model.send(.keyboard, to: .pinned); model.send(.stash, to: .pinned)
+    model.send(.keyboard, to: .pinned); model.send(.power, to: .pinned)
     var l = model.layout()
-    check(l.pinned == [.keyboard, .stash], "новое закрепление встаёт в конец закреплённых")
-    check(model.nudge(.stash, by: -1) && model.layout().pinned == [.stash, .keyboard], "⌘⌥↑ меняет порядок закреплённых")
+    check(l.pinned == [.keyboard, .power], "новое закрепление встаёт в конец закреплённых")
+    check(model.nudge(.power, by: -1) && model.layout().pinned == [.power, .keyboard], "⌘⌥↑ меняет порядок закреплённых")
     let stored = ModuleManager.normalizedOrder(UserDefaults.standard.stringArray(forKey: "ModuleOrder") ?? [])
-    check(ModuleScope.shown(stored) == modules.order && stored.firstIndex(of: .stash)! < stored.firstIndex(of: .keyboard)!, "порядок записан в настройки")
+    check(ModuleScope.shown(stored) == modules.order && stored.firstIndex(of: .power)! < stored.firstIndex(of: .keyboard)!, "порядок записан в настройки")
     l = model.layout()
     var moved = l
     check(moved.move(.load, to: .list, at: 0) && moved.list.first == .load, "перенос внутри списка")
@@ -319,11 +314,11 @@ func pure() {
         registry.statusPinged.send(module)
         await pause(0.1)
     }
-    await writeFromOutside(.mouse, true)
-    check(icons.isOn(.mouse) && model.layout().pinned.contains(.mouse), "закрепили из окна утилиты: плитка появилась в центре")
-    await writeFromOutside(.mouse, false)
-    check(!icons.isOn(.mouse) && !model.layout().pinned.contains(.mouse), "«Скрыть значок» в утилите: плитка ушла из закреплённых")
-    defaults.removeObject(forKey: MenuBarIcon.key(.mouse))
+    await writeFromOutside(.windows, true)
+    check(icons.isOn(.windows) && model.layout().pinned.contains(.windows), "закрепили из окна утилиты: плитка появилась в центре")
+    await writeFromOutside(.windows, false)
+    check(!icons.isOn(.windows) && !model.layout().pinned.contains(.windows), "«Скрыть значок» в утилите: плитка ушла из закреплённых")
+    defaults.removeObject(forKey: MenuBarIcon.key(.windows))
     await pause(0.05)
 
     print("== старая утилита: значок появится после обновления")
@@ -344,7 +339,7 @@ func pure() {
     modules.setOn(.fans, true)
     await pause(0.1)
     check(SatelliteRegistry.isOutdated(.sound, installed: "1.0.0") && SatelliteRegistry.isOutdated(.sound, installed: "0") && !SatelliteRegistry.isOutdated(.sound, installed: "1.1.0")
-          && !SatelliteRegistry.isOutdated(.sound, installed: "1.10.0") && !SatelliteRegistry.isOutdated(.sound, installed: nil) && !SatelliteRegistry.isOutdated(.bots, installed: "1.0.0")
+          && !SatelliteRegistry.isOutdated(.sound, installed: "1.10.0") && !SatelliteRegistry.isOutdated(.sound, installed: nil)
           && !SatelliteRegistry.isOutdated(.speak, installed: "1.0.0") && SatelliteRegistry.isOutdated(.speak, installed: "0"), "кто считается старым")
 
     for module in [Module.windows, .menubar, .power, .brightness] {
@@ -416,9 +411,9 @@ final class FixtureCard: RemoteModuleSurface {
         .fans: DashState(text: "59° · По датчику · 3101 об/мин"),
         .keyboard: DashState(text: "ABC"),
         .sound: DashState(text: "Микрофон: MacBook Pro"),
-        .mouse: DashState(text: "Скорость 1,2 · Прокрутка как у мыши"),
+        .windows: DashState(text: "Раскладка окон"),
         .browser: DashState(text: "нужен доступ", attention: true),
-        .stash: DashState(text: "5 программ в списке"),
+        .power: DashState(text: "Заряд 75 %"),
         .voice: DashState(text: "Готов · ⌥ Пробел"),
         .clipboard: DashState(text: "34 записи"),
         .awake: DashState(text: "Не спит ещё 1 ч 20 мин"),
@@ -458,7 +453,7 @@ final class FixtureCard: RemoteModuleSurface {
         check(differing(rows["\(themeName)-normal"]!, rows["\(themeName)-pins1"]!) > 0, "\(themeName): плитка видна")
         check(differingInPage(rows["\(themeName)-normal"]!, rows["\(themeName)-pins9"]!) == 0, "\(themeName): область страницы не изменилась (0 пикселей)")
         reset()
-        for m in [Module.mouse, .mixer] { _ = model.send(m, to: .hidden) }
+        for m in [Module.windows, .mixer] { _ = model.send(m, to: .hidden) }
         _ = model.send(.sound, to: .pinned); _ = model.send(.fans, to: .pinned)
         UserDefaults.standard.set(true, forKey: "HiddenModulesExpanded")
         await pause(0.1)
@@ -473,7 +468,7 @@ final class FixtureCard: RemoteModuleSurface {
         UserDefaults.standard.set(false, forKey: "HiddenModulesExpanded")
         // Перетаскивание на середине: плитка поднята, в закреплённых открыт зазор.
         reset()
-        for m in [Module.sound, .fans, .stash] { _ = model.send(m, to: .pinned) }
+        for m in [Module.sound, .fans, .power] { _ = model.send(m, to: .pinned) }
         await pause(0.1)
         SidebarContent.testDrag = (.load, .init(zone: .pinned, index: 1), CGPoint(x: 80, y: 90))
         rows["\(themeName)-mid-drag"] = await snapshot("\(themeName)-mid-drag", theme: theme)

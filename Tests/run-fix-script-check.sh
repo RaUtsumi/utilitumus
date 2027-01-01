@@ -52,7 +52,7 @@ for dir in Sources/Apps/*/; do
 done
 . scripts/dev-scope.sh
 . scripts/fix-scope.sh
-same "утилит 17" "$(echo $APPS | wc -w | tr -d ' ')" 17
+same "в поставке 14 утилит" "$(echo $APPS | wc -w | tr -d ' ')" 14
 for pair in $APPS; do
   id="${pair%%:*}"
   if ! row="$(fix_checks_of "$id")" || [ -z "$row" ]; then bad "нет строки для $id"; continue; fi
@@ -72,7 +72,7 @@ check "hub: в таблице есть оболочка и следы шва" te
 if fix_checks_of nosuch >/dev/null; then bad "таблица ответила на чужой id"; else pass "чужого id в таблице нет"; fi
 
 # --- Стенд
-cp scripts/fix.sh scripts/fix-scope.sh scripts/dev-scope.sh scripts/release-app.sh scripts/release.sh scripts/check-no-seam.sh "$FX/scripts/"
+cp scripts/fix.sh scripts/fix-scope.sh scripts/dev-scope.sh scripts/release-app.sh scripts/catalog-write.py scripts/release.sh scripts/check-no-seam.sh "$FX/scripts/"
 mkdir -p "$FX/Resources" "$FX/Tests" "$FX/Catalog" "$FX/Sources/Kit" "$FX/Sources/App/Satellites" "$FX/Sources/Shared" "$FX/docs"
 cp Tests/with-check-lock.sh "$FX/Tests/"
 cp Sources/Kit/KitSigning.swift "$FX/Sources/Kit/"
@@ -98,7 +98,7 @@ echo '# пилот' > "$FX/scripts/build-pilot.sh"
 echo '# доки' > "$FX/docs/a.md"
 # Проверка стенда пишет своё имя в журнал. FAKE_RED — кому покраснеть.
 for name in run-mixer-eq-check run-mixer-remote-check run-mixer-wire-check run-awake-app-check run-awake-remote-check run-awake-settings-check \
-  run-voice-remote-check run-voice-remote-pure-check run-voice-security-check run-voice-wire-check run-module-defaults-guard $(fix_checks_of hub); do
+  run-voice-notices-check run-voice-remote-check run-voice-remote-pure-check run-voice-security-check run-voice-wire-check run-module-defaults-guard $(fix_checks_of hub); do
   cat > "$FX/Tests/$name.sh" <<EOF
 #!/bin/bash
 echo "$name" >> "$CHECK_LOG"
@@ -311,6 +311,9 @@ args_refused "--note не съедает --dry-run" "--note" mixer --note --dry-
 args_refused "без заметок нет выпуска" "Нет заметок" mixer --dry-run
 args_refused "длинная заметка: отказ до проверок" "длиннее" mixer --note "$(printf 'ы%.0s' $(seq 1 201))" --dry-run
 args_refused "перевод строки в заметке: отказ до проверок" "управляющий" mixer --note $'две\nстроки' --dry-run
+for excluded in bots mouse studio stash; do
+  args_refused "исключена из поставки: $excluded" "Утилита $excluded исключена из поставки" "$excluded" "${NOTE[@]}" --dry-run
+done
 args_refused "нет такой утилиты" "Нет такой утилиты" nosuch "${NOTE[@]}" --dry-run
 echo untracked > "$FX/untracked"
 args_refused "грязное дерево: отказ" "незакоммиченные" mixer "${NOTE[@]}" --dry-run

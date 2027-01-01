@@ -7,7 +7,6 @@ extension BackgroundStore {
         // Без полей, которые в связь не идут: так состояние после разбора равно исходному.
         var d = data
         for i in d.agents.indices { d.agents[i].targets = []; d.agents[i].loaded = false }
-        for i in d.bots.indices { d.bots[i].spec = .none }
         var j = journal
         for i in j.indices { j[i].kind = ""; j[i].label = "" }
         return LoadBackgroundState(data: d, prompt: prompt, running: running, journal: j)
@@ -21,16 +20,6 @@ extension BackgroundStore {
             return "Такого действия на экране уже нет — обнови экран"
         }
         request(agent, verb)
-        return nil
-    }
-
-    fileprivate func handleRequest(id: String, verb: BotVerb) -> String? {
-        guard id.utf8.count <= LoadStore.maxIDBytes else { return "Непонятная команда" }
-        guard !running else { return "Уже выполняется другое действие" }
-        guard let bot = data.bots.first(where: { $0.id == id }), bot.actions.contains(verb) else {
-            return "Такого действия на экране уже нет — обнови экран"
-        }
-        request(bot, verb)
         return nil
     }
 
@@ -49,7 +38,7 @@ extension BackgroundStore {
 }
 
 extension LoadStore {
-    /// Длиннее настоящих меток launchd и id групп и ботов.
+    /// Длиннее настоящих меток launchd и id групп.
     static let maxIDBytes = 1024
     /// Экран открыт один; с запасом на вкладку, открытую ещё раз до закрытия прошлой.
     static let maxWatchers = 4
@@ -91,8 +80,6 @@ extension LoadStore {
             dismissNotice()
         case .requestAgent(let label, let verb):
             return background.handleRequest(label: label, verb: verb)
-        case .requestBot(let id, let verb):
-            return background.handleRequest(id: id, verb: verb)
         case .cancelBackground:
             return background.handleCancel()
         case .confirmBackground(let planID):

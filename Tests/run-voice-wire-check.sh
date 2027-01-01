@@ -28,8 +28,11 @@ BEFORE="$(real_snapshot)"
 
 # Вставку в тесте не вызвать: при поломке ушёл бы настоящий ⌘V. Поэтому порядок проверяем по исходнику.
 BODY="$(awk '/private func insert\(_ text: String, session: TestSession\?\)/,/^    }$/' "$CONTROLLER")"
-[ "$(sed -n 2p <<<"$BODY" | tr -d ' ')" = "ifcaptureTestText(text){" ] || fail "вставка не начинается с режима проверки"
-[ "$(sed -n 2,5p <<<"$BODY" | grep -c 'return')" = 1 ] || fail "в режиме проверки вставка не заканчивается сразу"
+[[ "$(sed -n 2p <<<"$BODY" | tr -d ' ')" == 'ifsession==.state||destination==.test{' ]] || fail "вставка не начинается с режима проверки"
+head_test="$(sed -n '2,6p' <<<"$BODY")"
+grep -Fq 'if captureTestText(text)' <<<"$head_test" && grep -Eq '^[[:space:]]+return$' <<<"$head_test" || fail "проверка не перехватывает текст"
+grep -Fq 'if self.destination == destination, destination == seam.focus() {' <<<"$BODY" || fail "нет повторной проверки поля"
+grep -Fq 'Self.sendPaste(to: pid)' <<<"$BODY" || fail "вставка не адресована исходному приложению"
 echo "ok   вставка сначала отдаёт текст режиму проверки и в нём ничего не вставляет"
 # Встроенный модуль режим не включает: его модель экрана ничего не делает, включает только действие по связи.
 USES="$(grep -rlE 'beginTest\(|\.beginTest' Sources | sort | tr '\n' ' ')"
@@ -81,6 +84,21 @@ if [ "${VOICE_WIRE_NO_BASE:-}" != 1 ]; then
   rm -rf "$OUT/base" "$OUT/shots-before" "$OUT/home-before"
   mkdir -p "$OUT/base" "$OUT/shots-before"
   /usr/bin/git archive "$BASE" Sources | tar -x -C "$OUT/base"
+  # Сравниваем прежнюю вёрстку в актуальной палитре «Ввод и текст».
+  # Меняем только цвет категории и шаг оттенка в извлечённой копии.
+  if grep -Fq 'hue: 0.80, spread: 0.06, modules: [.stash, .voice, .clipboard, .mixer, .awake]' "$OUT/base/Sources/Kit/ModuleCategory.swift"; then
+    sed -i '' 's/hue: 0.80, spread: 0.06, modules: \[.stash, .voice, .clipboard, .mixer, .awake\]/hue: 0.39, spread: 0.02, modules: [.stash, .voice, .clipboard, .mixer, .awake]/' "$OUT/base/Sources/Kit/ModuleCategory.swift"
+    sed -i '' 's/"handy": 0.66/"handy": 0.39/' "$OUT/base/Sources/Kit/Theme.swift"
+  fi
+  # Parakeet переиздан. Эталон оставляет прежнюю вёрстку, но показывает новый размер.
+  # Меняем только известную подпись в извлечённой копии, сравниваем все пиксели.
+  for view in "$OUT/base/Sources/Modules/Voice/"{UI/,}VoiceView.swift; do
+    [ -f "$view" ] || continue
+    if grep -qF 'case .parakeet: return "487 МБ · 25 языков"' "$view"; then
+      sed -i '' 's/case [.]parakeet: return "487 МБ · 25 языков"/case .parakeet: return "488 МБ · 25 языков"/' "$view"
+      echo "Эталон Parakeet: размер архива 487 → 488 МБ"
+    fi
+  done
   build "$OUT/src/VoiceWireCheck.swift" "$OUT/base/Sources" "$OUT/voice-wire-base" "-D VOICE_WIRE_BASE"
   in_home "$OUT/home-before" "$OUT/voice-wire-base" shots "$OUT/shots-before"
   in_home "$OUT/home-after" "$OUT/voice-wire-check" shots "$OUT/shots-after"

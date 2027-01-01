@@ -93,7 +93,7 @@ struct WelcomeScene: View {
 
 // MARK: - Фон
 
-/// Тёмная основа и три больших цветных пятна — по цвету на категорию, — медленно плывущих по кругу.
+/// Тёмная основа и цветные пятна — по цвету на категорию, — медленно плывущих по кругу.
 /// Перерисовка раз в 0,1 с: пятна движутся плавно за счёт малой скорости, а нагрузка почти нулевая.
 /// Пока сцена в дереве, идёт только эта таймерная отрисовка; после ухода сцены её нет вовсе.
 private struct WelcomeBackdrop: View {
@@ -161,12 +161,6 @@ private struct WelcomeIntroStep: View {
 private struct WelcomeCategoriesStep: View {
     @State private var shown = false
 
-    private static let lines: [String: String] = [
-        "background": "Настроил и забыл",
-        "handy": "Каждый день",
-        "ai": "Когда агенты съедают память",
-    ]
-
     var body: some View {
         VStack(spacing: 30) {
             VStack(spacing: 10) {
@@ -175,7 +169,7 @@ private struct WelcomeCategoriesStep: View {
                 Text(localizedUI("Модули лежат в Сторе. Что поставил, то и появится в панели"))
                     .font(.system(size: 16, weight: .medium)).foregroundStyle(.white.opacity(0.65))
             }
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 ForEach(Array(ModuleCategory.all.enumerated()), id: \.element.id) { index, category in
                     card(category)
                         .opacity(shown ? 1 : 0)
@@ -202,13 +196,13 @@ private struct WelcomeCategoriesStep: View {
                 .font(.system(size: 26, weight: .semibold)).foregroundStyle(tint)
                 .frame(width: 60, height: 60)
                 .background(Circle().fill(tint.opacity(0.18)))
-            Text(category.title).font(.system(size: 20, weight: .bold, design: .rounded)).foregroundStyle(.white)
-            Text(localizedUI(Self.lines[category.id] ?? category.subtitle))
+            Text(category.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.82).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(.white)
+            Text(category.subtitle)
                 .font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16).padding(.vertical, 24)
-        .frame(width: 210, height: 200, alignment: .top)
+        .frame(maxWidth: 198, minHeight: 218, alignment: .top)
         .background(
             RoundedRectangle(cornerRadius: 20, style: .continuous).fill(tint.opacity(0.12))
                 .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(tint.opacity(0.4), lineWidth: 0.8))

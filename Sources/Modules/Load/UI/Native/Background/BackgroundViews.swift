@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// Строки вкладки «Фоновое»: агент, бот, журнал и подтверждение действия. Только системные цвета и шрифты.
+// Строки вкладки «Фоновое»: агент, журнал и подтверждение действия. Только системные цвета и шрифты.
 
 /// Точка состояния: запущен — зелёная, выключен — пустое кольцо, остальное — серая.
 private struct StateDot: View {
@@ -27,12 +27,12 @@ private struct TagLabel: View {
     let help: String
 
     var body: some View {
-        Text(text)
+        Text(localizedUI(text))
             .font(.caption2)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 6).padding(.vertical, 1)
             .background(Color.white.opacity(0.1), in: Capsule())
-            .help(help)
+            .help(localizedUI(help))
     }
 }
 
@@ -53,21 +53,30 @@ extension AgentItem {
     }
 }
 
-extension BotItem {
-    fileprivate var dotKind: StateDot.Kind {
-        switch state {
-        case .running: return .on
-        case .partial: return .warn
-        case .stopped: return .off
-        case .noConfig: return .hollow
+// Translate known legacy messages at display time. Leave log contents and identifiers intact.
+enum BackgroundCopy {
+    static func text(_ source: String) -> String {
+        let protected = "Не трогаю: "
+        if source.hasPrefix(protected) {
+            return localizedFormat("Не трогаю: %@", localizedUI(String(source.dropFirst(protected.count))))
         }
-    }
-
-    /// «292 MB · 2 д» — память и аптайм работающего бота.
-    var useText: String {
-        guard isOn else { return "" }
-        return [memMB > 0 || !pids.isEmpty ? Fmt.mb(memMB) : "", uptime > 0 ? Fmt.duration(uptime) : ""]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
+        for prefix in ["Остановлен до следующего входа", "Убран из автозапуска",
+                       "Остановлен и убран из автозапуска", "Возвращён в автозапуск",
+                       "Агент не остановился: launchctl list всё ещё показывает pid"] {
+            let separator = prefix.hasSuffix("pid") ? " " : ": "
+            if source.hasPrefix(prefix + separator) {
+                return localizedUI(prefix) + String(source.dropFirst(prefix.count))
+            }
+        }
+        if source.hasPrefix("Остановлено "),
+           let split = source.range(of: ", освобождено ≈"),
+           let count = source.split(separator: " ").dropFirst().first.flatMap({ Int($0) }) {
+            let amount = String(source[split.upperBound...])
+            if InterfaceLanguage.stored() == .russian { return source }
+            if count == 1 { return localizedFormat("Остановлен один процесс, освобождено ≈%@", amount) }
+            return localizedFormat("Остановлено процессов: %@, освобождено ≈%@", String(count), amount)
+        }
+        return localizedUI(source)
     }
 }
 
@@ -85,7 +94,7 @@ struct AgentRow: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                StateDot(kind: agent.dotKind).help(agent.disabled ? "выключен" : agent.isRunning ? "работает" : "не запущен")
+                StateDot(kind: agent.dotKind).help(localizedUI(agent.disabled ? "выключен" : agent.isRunning ? "работает" : "не запущен"))
                 Text(agent.title).font(DS.rowTitle).lineLimit(1).truncationMode(.middle)
                 if agent.domain == "system" { TagLabel(text: "root", help: "Системный демон: нужен sudo") }
                 if agent.runAtLoad, !agent.disabled { TagLabel(text: "автозапуск", help: "Запускается при входе") }
@@ -93,11 +102,11 @@ struct AgentRow: View {
                     TagLabel(text: "KeepAlive", help: "launchd поднимет его снова, если просто убить процесс")
                 }
                 Spacer(minLength: 8)
-                Text(agent.stateText).foregroundStyle(.secondary).monospacedDigit()
-                    .help(agent.refusal != nil && agent.isRunning ? "Не входит в итог: отсюда не остановить" : "")
+                Text(localizedUI(agent.stateText)).foregroundStyle(.secondary).monospacedDigit()
+                    .help(agent.refusal != nil && agent.isRunning ? localizedUI("Не входит в итог: отсюда не остановить") : "")
             }
             if !agent.note.isEmpty {
-                Text(agent.note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(BackgroundCopy.text(agent.note)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if let place = agent.place { PlaceLabel(place: place, showHome: false) }
             HStack(spacing: 8) {
@@ -125,82 +134,6 @@ struct AgentRow: View {
     }
 }
 
-// MARK: Бот
-
-/// Кнопки бота: «Включить» / «Выключить» / «Перезапустить» — только те, что есть в bots.toml и подходят состоянию.
-struct BotButtons: View {
-    let bot: BotItem
-    let busy: Bool
-    let onAction: (BotVerb) -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if bot.actions.contains(.start) { DSButton(BotVerb.start.title, small: true) { onAction(.start) } }
-            if bot.actions.contains(.stop) { DSButton(BotVerb.stop.title, small: true) { onAction(.stop) } }
-            if bot.actions.contains(.restart) {
-                DSButton("", icon: "arrow.clockwise", small: true) { onAction(.restart) }
-                    .help(localizedUI("Перезапустить")).accessibilityLabel(localizedUI("Перезапустить"))
-            }
-        }
-        .disabled(busy)
-    }
-}
-
-struct BotRow: View {
-    let bot: BotItem
-    let busy: Bool
-    let onAction: (BotVerb) -> Void
-
-    private var link: URL? {
-        guard let s = bot.url, let u = URL(string: s), ["http", "https"].contains(u.scheme?.lowercased()) else { return nil }
-        return u
-    }
-
-    var body: some View {
-        LoadLine { content }
-    }
-
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                StateDot(kind: bot.dotKind)
-                Text(bot.name).font(DS.rowTitle).lineLimit(1).truncationMode(.middle)
-                if let link {
-                    Link(destination: link) {
-                        Label(link.absoluteString.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""),
-                              systemImage: "arrow.up.right.square")
-                    }
-                    .font(.caption).help(localizedUI("Панель бота — в браузере"))
-                }
-                Spacer(minLength: 8)
-                Text(bot.state.title).foregroundStyle(.secondary)
-                if !bot.useText.isEmpty { Text(bot.useText).foregroundStyle(.secondary).monospacedDigit().help(localizedUI("память · аптайм")) }
-            }
-            if bot.state == .noConfig {
-                Label(bot.note, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if !bot.note.isEmpty {
-                Text(bot.note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: 8) {
-                if bot.state != .noConfig {
-                    Text(facts).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                }
-                Spacer(minLength: 8)
-                BotButtons(bot: bot, busy: busy, onAction: onAction)
-            }
-        }
-    }
-
-    /// «порт 8765 · PID 27252 32086 +1»
-    private var facts: String {
-        let ports = bot.ports.isEmpty ? "—" : bot.ports.joined(separator: ", ")
-        let shown = bot.pids.prefix(2).map(String.init).joined(separator: " ")
-        let pids = bot.pids.isEmpty ? "—" : shown + (bot.pids.count > 2 ? " +\(bot.pids.count - 2)" : "")
-        return localizedFormat("порт %@ · PID %@", "\(ports)", "\(pids)")
-    }
-}
-
 // MARK: Журнал
 
 struct JournalSection: View {
@@ -213,7 +146,7 @@ struct JournalSection: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Image(systemName: e.ok ? "checkmark.circle" : "xmark.circle")
                             .foregroundStyle(e.ok ? Color.green : Color.orange)
-                        Text(e.message).lineLimit(2).truncationMode(.middle)
+                        Text(BackgroundCopy.text(e.message)).lineLimit(2).truncationMode(.middle)
                         Spacer(minLength: 8)
                         Text(e.time, format: .dateTime.day().month().hour().minute())
                             .font(.caption).foregroundStyle(.secondary).monospacedDigit()
@@ -228,7 +161,7 @@ struct JournalSection: View {
 
 // MARK: Подтверждение
 
-/// Подтверждение действия над агентом или ботом: что именно будет сделано, какие процессы остановятся
+/// Подтверждение действия над агентом: что именно будет сделано, какие процессы остановятся
 /// и какая команда запустится.
 struct BackgroundConfirmSheet<Background: LoadBackgroundModel>: View {
     @ObservedObject var background: Background

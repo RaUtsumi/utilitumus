@@ -67,10 +67,12 @@ matches() { local LC_ALL=C; [[ "$1" =~ $2 ]]; }
 
 # Те же правила, что у SatelliteCatalog.isValidID и isValidVersion: иначе каталог не прочитается.
 matches "$ID" '^[a-z0-9][a-z0-9.-]*$' || fail "Недопустимый id: ${ID}"
+case "${ID%.dev}" in bots|mouse|studio|stash) fail "Утилита ${ID} исключена из поставки." ;; esac
 matches "$VERSION" '^[0-9]{1,18}(\.[0-9]{1,18})*$' || fail "Недопустимая версия: ${VERSION}"
 # Имя становится именем модуля swiftc, путём и именем ассета: GitHub заменяет в нём пробелы и не-ASCII.
 matches "$NAME" '^[A-Za-z][A-Za-z0-9]*$' || fail "Недопустимое имя: ${NAME}"
 
+case "$(printf '%s' "$NAME" | LC_ALL=C tr '[:upper:]' '[:lower:]')" in bots|mouse|studio|stash) fail "Утилита ${NAME} исключена из поставки." ;; esac
 [ -z "$ALONE" ] || { [ -n "$DEV_CACHE" ] && [[ "$ID" == *.dev ]]; } || fail "--dev-alone: нужны UTILITUMUS_DEV_CACHE и id вида <id>.dev"
 BUILD_CACHE="${UTILITUMUS_BUILD_CACHE:-}"
 case "$BUILD_CACHE" in
@@ -245,15 +247,25 @@ check_helper() {
 
 DECLARED=""
 # Файлы и папки, от которых зависит бандл, сверх исходников самой утилиты: для UTILITUMUS_BUILD_CACHE.
-INPUTS=(scripts/build-app.sh Resources/Translations "$MANIFEST" "Sources/Apps/$NAME/Info.plist" Info.plist ${EXTRA_SOURCES[@]+"${EXTRA_SOURCES[@]}"})
+. scripts/bundle-notices.sh
+INPUTS=(scripts/build-app.sh scripts/bundle-identity.sh "${BUNDLE_NOTICE_INPUTS[@]}" Resources/Translations "$MANIFEST" "Sources/Apps/$NAME/Info.plist" Info.plist ${EXTRA_SOURCES[@]+"${EXTRA_SOURCES[@]}"})
 NOTICE_PATH=""
 case "$NAME" in
-  Voice) NOTICE_PATH=docs/licenses/voice ;;
-  Load) NOTICE_PATH=docs/licenses/lambscape-MIT.txt ;;
+  Voice)
+    NOTICE_PATH=docs/licenses/voice
+    check_voice_notices "$NOTICE_PATH"
+    ;;
 esac
 [ -z "$NOTICE_PATH" ] || INPUTS+=("$NOTICE_PATH")
 [ -z "${ENTITLEMENTS:-}" ] || INPUTS+=("$ENTITLEMENTS")
 [ ! -f Resources/AppIcon.icns ] || INPUTS+=(Resources/AppIcon.icns)
+# Имя пакета одинаково у обычной и dev-копии, в том числе у <id>.dev.
+APP_ICON="Resources/AppIcons/$NAME.icns"
+if [ -f "$APP_ICON" ]; then
+  INPUTS+=("$APP_ICON")
+elif [ -d Resources/AppIcons ] || plutil -extract CFBundleDisplayName raw -o - "Sources/Apps/$NAME/Info.plist" >/dev/null 2>&1; then
+  fail "Нет значка для $NAME"
+fi
 i=0
 while [ "$i" -lt "$HELPER_COUNT" ]; do
   check_helper "$i"
@@ -326,6 +338,7 @@ if [ -n "$BUILD_CACHE" ] && [ "$SIGN_ID" != "-" ]; then
     rm -rf -- "$APP"
     cp -cR "$CACHED" "$APP"
     if SEAL="$(bundle_seal "$APP")" && [ -n "$SEAL" ] && [ "$SEAL" = "$(sed -n 2p "$BUILD_CACHE/key")" ]; then
+      if [ -n "$NOTICE_PATH" ]; then check_voice_notices "$APP/Contents/Resources/Licenses/voice"; fi
       echo "Собрано: $APP (входы те же, компиляции не было)"
       exit 0
     fi
@@ -447,16 +460,14 @@ if [ -z "$SEAM" ] && [ -z "$DEV_CACHE" ] && [ "$ID" != studio ]; then
   plutil -replace UtilitumusStandalone -bool true "$INFO"
 fi
 if [ -n "$DEV_CACHE" ]; then plutil -replace UtilitumusDevBuild -bool true "$INFO"; fi
-# Копию видно в Dock и в списке программ.
-[ -z "$ALONE" ] || plutil -replace CFBundleName -string "$NAME dev" "$INFO"
 cp -R Resources/Translations "$APP/Contents/Resources/"
+copy_bundle_notices "$APP"
 if [ -n "$NOTICE_PATH" ]; then
-  mkdir -p "$APP/Contents/Resources/Licenses"
   cp -R "$NOTICE_PATH" "$APP/Contents/Resources/Licenses/"
+  check_voice_notices "$APP/Contents/Resources/Licenses/voice"
 fi
-if [ -f Resources/AppIcon.icns ]; then
-  cp Resources/AppIcon.icns "$APP/Contents/Resources/"
-  plutil -replace CFBundleIconFile -string AppIcon "$INFO"
+if [ -f "$APP_ICON" ]; then
+  bash scripts/bundle-identity.sh "$APP" "$ALONE"
 fi
 
 codesign --force --options runtime --sign "$SIGN_ID" --identifier "local.utilitumus.app.$ID" ${ENTITLEMENT_ARGS[@]+"${ENTITLEMENT_ARGS[@]}"} "$APP"

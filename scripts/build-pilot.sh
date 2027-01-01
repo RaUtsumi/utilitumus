@@ -1,7 +1,7 @@
 #!/bin/bash
 # Сборка для пилота без публикации: центр читает каталог из папки вывода, а не с GitHub.
 #   scripts/build-pilot.sh <папка-вывода>
-#   PILOT_ONLY="voice bots" scripts/build-pilot.sh <папка-вывода> — только эти утилиты и центр, в уже собранную папку:
+#   PILOT_ONLY="voice awake" scripts/build-pilot.sh <папка-вывода> — только эти утилиты и центр, в уже собранную папку:
 #     остальные записи каталога остаются как были. PILOT_ONLY="-" — один центр. PILOT_HUB_DIR — куда положить центр.
 # Адрес каталога подменяется только флагом компилятора KIT_PILOT_CATALOG: окружением, аргументами и настройками
 # обычную сборку не перенаправить. Утилита ставится в /Applications/Utilitumus как настоящая.
@@ -25,7 +25,10 @@ cd "$(dirname "$0")/.."
 
 VERSION="${PILOT_VERSION:-1.0.0}"
 # Все модули. Автопереход в пилоте выключен: утилита встаёт только по «＋» автора.
-PILOT_APPS="awake:Awake sound:Sound mouse:Mouse mixer:Mixer stash:Stash load:Load voice:Voice keyboard:Keyboard clipboard:Clipboard fans:Fans browser:Browser bots:Bots speak:Speak windows:Windows menubar:Menubar brightness:Brightness power:Power"
+PILOT_APPS="awake:Awake sound:Sound mixer:Mixer load:Load voice:Voice keyboard:Keyboard clipboard:Clipboard fans:Fans browser:Browser speak:Speak windows:Windows menubar:Menubar brightness:Brightness power:Power"
+case " ${PILOT_ONLY:-} " in
+  *" bots "*|*" mouse "*|*" studio "*|*" stash "*) fail "PILOT_ONLY содержит исключённую утилиту." ;;
+esac
 MIN_HUB="0.6.0"
 LEAF="$(grep -oE '"[0-9a-f]{40}"' Sources/Kit/KitSigning.swift | head -1 | tr -d '"')"
 HUB_VERSION="$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)"
@@ -62,7 +65,7 @@ import json, os, sys
 path = sys.argv[1]
 catalog = json.load(open(path))
 fresh = {a["id"]: a for a in json.loads("[" + os.environ["ENTRIES"] + "]")}
-apps = [fresh.pop(a["id"], a) for a in catalog["apps"]] + list(fresh.values())
+apps = [fresh.pop(a["id"], a) for a in catalog["apps"] if a["id"] not in ("bots", "mouse", "studio", "stash")] + list(fresh.values())
 catalog["apps"] = apps
 json.dump(catalog, open(path, "w"), ensure_ascii=False)
 PY

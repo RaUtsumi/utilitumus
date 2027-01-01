@@ -122,7 +122,7 @@ struct StopPlanner {
             counts[n, default: 0] += 1
         }
         let parts = order.map { counts[$0]! > 1 ? "\($0) ×\(counts[$0]!)" : $0 }
-        return parts.prefix(4).joined(separator: ", ") + (parts.count > 4 ? " и ещё \(parts.count - 4)" : "")
+        return parts.prefix(4).joined(separator: ", ") + (parts.count > 4 ? localizedFormat(" и ещё %@", String(parts.count - 4)) : "")
     }
 
     private func target(_ q: Int32, root: Bool) -> StopPlan.Target {
@@ -131,7 +131,7 @@ struct StopPlanner {
     }
 
     /// Остановка процесса и его потомков. nil — сам процесс трогать нельзя.
-    func plan(process pid: Int32) -> StopPlan? {
+    func plan(process pid: Int32, heading: String? = nil) -> StopPlan? {
         guard let p = procs[pid], Protection.why(p, fence: fence, root: true) == nil else { return nil }
         let order = tree.subtree(of: pid)
         var targets: [StopPlan.Target] = []
@@ -146,9 +146,10 @@ struct StopPlanner {
         }
         let others = targets.filter { $0.pid != pid }.sorted { $0.memMB > $1.memMB }
         let total = targets.reduce(0.0) { $0 + $1.memMB }
-        var text = "Остановит \(Kinds.label(p)), освободит ≈\(Fmt.mb(total))."
-        if !others.isEmpty { text += " Остановятся также: \(names(others.map(\.pid)))." }
-        if !kept.isEmpty { text += " Не тронет защищённые: \(kept.prefix(4).map(\.name).joined(separator: ", "))." }
+        let head = heading ?? localizedFormat("Остановит %@", Kinds.label(p))
+        var text = localizedFormat("%@, освободит ≈%@.", head, Fmt.mb(total))
+        if !others.isEmpty { text += localizedFormat(" Остановятся также: %@.", names(others.map(\.pid))) }
+        if !kept.isEmpty { text += localizedFormat(" Не тронет защищённые: %@.", kept.prefix(4).map(\.name).joined(separator: ", ")) }
         return StopPlan(scope: .process(pid), title: "Остановить \(p.name)", message: text, targets: targets, kept: kept, totalMB: total)
     }
 
@@ -179,8 +180,11 @@ struct StopPlanner {
         guard !targets.isEmpty else { return nil }
         targets.sort { depth($0.pid) > depth($1.pid) }
         let total = targets.reduce(0.0) { $0 + $1.memMB }
-        var text = "Остановит \(Fmt.plural(targets.count, "процесс", "процесса", "процессов")) группы «\(group.name)», освободит ≈\(Fmt.mb(total))."
-        if !kept.isEmpty { text += " Не тронет защищённые: \(kept.count)." }
+        let count = InterfaceStrings.shared.language == .russian
+            ? Fmt.plural(targets.count, "процесс", "процесса", "процессов")
+            : String(targets.count) + " " + localizedUI(targets.count == 1 ? "процесс" : "процессов")
+        var text = localizedFormat("Остановит %@ группы «%@», освободит ≈%@.", count, group.name, Fmt.mb(total))
+        if !kept.isEmpty { text += localizedFormat(" Не тронет защищённые: %@.", String(kept.count)) }
         return StopPlan(scope: .group(group.id), title: "Остановить группу «\(group.name)»", message: text,
                         targets: targets, kept: kept, totalMB: total)
     }

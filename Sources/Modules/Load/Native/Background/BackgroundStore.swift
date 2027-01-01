@@ -9,8 +9,7 @@ enum BackgroundCollector {
         // В снимке защита ботов уже есть; добавляем её и здесь, чтобы список не зависел от того, кто собрал снимок.
         let fenced = s.fence.merging(BotRegistry.fence(bots, procs: s.procs, tree: s.tree, launchd: s.launchd)) { cur, _ in cur }
         return BackgroundData(
-            agents: LaunchAgents.collect(procs: s.procs, tree: s.tree, launchd: s.launchd, bots: bots, fenced: fenced),
-            bots: bots.map { BotRegistry.status($0, procs: s.procs, tree: s.tree, launchd: s.launchd) })
+            agents: LaunchAgents.collect(procs: s.procs, tree: s.tree, launchd: s.launchd, bots: bots, fenced: fenced))
     }
 }
 
@@ -92,11 +91,6 @@ final class BackgroundStore: LoadBackgroundModel {
     func request(_ agent: AgentItem, _ verb: AgentVerb) {
         guard !running else { return }
         pending = BackgroundPlan.agent(agent, verb)
-    }
-
-    func request(_ bot: BotItem, _ verb: BotVerb) {
-        guard !running else { return }
-        pending = BackgroundPlan.bot(bot, verb)
     }
 
     func cancel() {

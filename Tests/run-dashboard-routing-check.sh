@@ -33,5 +33,7 @@ swiftc ${INC_FLAGS[@]+"${INC_FLAGS[@]}"} -target "$TARGET" -D KIT_TEST_DEFAULTS 
 defaults delete "$BIN" >/dev/null 2>&1 || true
 defaults delete "$SUITE" >/dev/null 2>&1 || true
 trap 'defaults delete "$BIN" >/dev/null 2>&1 || true; defaults delete "$SUITE" >/dev/null 2>&1 || true; defaults delete dashboard-routing-stand-manager >/dev/null 2>&1 || true' EXIT
+mkdir -p "$OUT/Contents/Resources"
+cp -R Resources/Translations "$OUT/Contents/Resources/"
 cd "$OUT"
 KIT_TEST_SUITE="$SUITE" "./$BIN" "$OUT/work" "$OUT/png"

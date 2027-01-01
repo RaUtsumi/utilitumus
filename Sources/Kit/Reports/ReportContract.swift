@@ -143,7 +143,10 @@ struct ReportDiagnostics: Codable, Equatable, Hashable {
 
 /// Подпись локального профиля. Проверяем весь манифест, включая ID и хеши вложений.
 enum ReportOwner {
-    #if KIT_TEST_DEFAULTS
+    #if KIT_TEST_DEFAULTS && REPORT_GUEST_TEST
+    static let privateKey: Curve25519.Signing.PrivateKey? = nil
+    static let publicKey: Curve25519.Signing.PublicKey? = nil
+    #elseif KIT_TEST_DEFAULTS
     static let privateKey: Curve25519.Signing.PrivateKey? = .init()
     static let publicKey = privateKey?.publicKey
     #else

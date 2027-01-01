@@ -142,7 +142,7 @@ struct KeyboardView<Model: KeyboardModel>: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .bold))
-                Text(model.newAppLayout.map(model.layoutName) ?? "Как было")
+                Text(model.newAppLayout.map(model.layoutName) ?? localizedUI("Как было"))
                     .font(.system(size: 12, weight: .semibold))
             }
             .foregroundStyle(.white.opacity(0.9))

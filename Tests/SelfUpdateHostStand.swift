@@ -11,9 +11,13 @@ import Foundation
     var catalog = Data()
     var reads = 0
     var downloads = 0
+    var onRead: (@MainActor () async -> Void)?
 
     func data(from url: URL) async throws -> (Data, Foundation.URLResponse) {
         reads += 1
+        let callback = onRead
+        onRead = nil
+        await callback?()
         return (catalog, Foundation.URLResponse())
     }
 
@@ -44,6 +48,7 @@ struct StandHello {
     let title = "Стенд"
     var working = true
     var restartPending = false
+    var updateInFlight = false
 
     init(id: String, version: String) {
         self.id = id
@@ -72,6 +77,7 @@ func catalogData(_ id: String, version: String, manual: Bool = false) -> Data {
 /// Один запуск утилиты: что она успела спросить у сети. Ждём не дольше 5 с и ещё немного на лишнее.
 @MainActor func run(_ id: String, catalog: Data, expecting expected: Int) async -> (reads: Int, downloads: Int) {
     Kit.defaults.removeObject(forKey: "App.\(id).LastUpdateCheck")
+    Kit.defaults.removeObject(forKey: "App.\(id).UpdateRetry")
     let session = URLSession.shared
     session.catalog = catalog
     session.reads = 0
@@ -86,7 +92,59 @@ func catalogData(_ id: String, version: String, manual: Bool = false) -> Data {
     return (session.reads, session.downloads)
 }
 
+@MainActor func soundScenarios() async {
+    let defaults = Kit.defaults
+    let keys = ["AutoUpdate.Enabled", "App.sound.LastUpdateCheck", "App.sound.UpdateRetry"]
+    for key in keys { defaults.removeObject(forKey: key) }
+    defer { for key in keys { defaults.removeObject(forKey: key) } }
+    let host = HostStand(id: "sound", version: "1.0.0")
+    let session = URLSession.shared
+    session.catalog = catalogData("sound", version: "2.0.0")
+    session.reads = 0
+    session.downloads = 0
+    defaults.set(false, forKey: "AutoUpdate.Enabled")
+    await host.checkForUpdate()
+    check(session.reads == 0 && session.downloads == 0, "Звук: общий выключатель блокирует сеть без центра")
+
+    defaults.set(true, forKey: "AutoUpdate.Enabled")
+    session.onRead = { defaults.set(false, forKey: "AutoUpdate.Enabled") }
+    await host.checkForUpdate()
+    check(session.reads == 1 && session.downloads == 0, "Звук: выключение во время чтения отменяет скачивание")
+
+    do {
+        try host.prepareForReplacement()
+        check(false, "выключение перед заменой должно отменять установку")
+    } catch is CancellationError {
+        check(host.working, "Звук: выключение перед заменой не останавливает модуль")
+    } catch {
+        check(false, "неожиданный отказ перед заменой")
+    }
+    defaults.removeObject(forKey: "AutoUpdate.Enabled")
+    session.onRead = { await host.checkForUpdate() }
+    await host.checkForUpdate()
+    check(session.reads == 2 && session.downloads == 1, "Звук: без ключа включено, одновременный вызов не дублирует запрос")
+    check(defaults.object(forKey: "App.sound.LastUpdateCheck") == nil, "сбой установки не закрывает сутки")
+    let schedule = SatelliteSelfUpdate.Schedule(id: "sound")
+    let now = Date()
+    check(!schedule.due(now: now) && schedule.due(now: now.addingTimeInterval(3601)), "первый повтор через час")
+    let nextHost = HostStand(id: "sound", version: "1.0.0")
+    await nextHost.checkForUpdate()
+    check(session.reads == 2 && session.downloads == 1, "задержка сохраняется после перезапуска")
+    for hours in [2, 4, 6, 6] {
+        schedule.failed(version: "2.0.0", now: now)
+        let deadline = now.addingTimeInterval(TimeInterval(hours * 3600))
+        check(!schedule.due(now: deadline.addingTimeInterval(-1)) && schedule.due(now: deadline), "повтор через \(hours) ч")
+    }
+    schedule.failed(version: "2.0.1", now: now.addingTimeInterval(-3601))
+    session.catalog = catalogData("sound", version: "1.0.0")
+    await nextHost.checkForUpdate()
+    check(session.reads == 3 && session.downloads == 1, "после задержки служба повторно читает каталог")
+    check(defaults.object(forKey: "App.sound.UpdateRetry") == nil && !schedule.due(now: Date().addingTimeInterval(86300)),
+          "успешная проверка очищает задержку и возвращает суточный интервал")
+}
+
 @MainActor func scenarios() async {
+    await soundScenarios()
     for id in ["fans", "clipboard", "studio"] {
         let result = await run(id, catalog: catalogData(id, version: "2.0.0"), expecting: 0)
         check(result.reads == 0, "\(id): каталог не читается, есть новее или нет (чтений \(result.reads))")

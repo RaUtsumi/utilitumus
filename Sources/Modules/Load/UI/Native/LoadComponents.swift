@@ -128,7 +128,7 @@ struct KPITile: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 if warn { Circle().fill(.orange).frame(width: 6, height: 6) }
-                Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(localizedUI(title)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value).font(.system(.title2, design: .rounded).weight(.semibold)).monospacedDigit()
@@ -185,7 +185,7 @@ struct SeverityBadge: View {
 struct EmptyNote: View {
     let text: String
     var body: some View {
-        Text(text).font(.callout).foregroundStyle(.secondary)
+        Text(localizedUI(text)).font(.callout).foregroundStyle(.secondary)
     }
 }
 
@@ -420,7 +420,7 @@ struct MemoryCard: View {
                 } label: {
                     HStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 2).fill(p.baseColor).frame(width: 10, height: 10)
-                        Text(p.title)
+                        Text(localizedUI(p.title))
                         Spacer(minLength: 4)
                         Text(Fmt.mb(p.mb(m))).fontWeight(.semibold).monospacedDigit()
                         if mode == .full { DisclosureChevron(open: drill == p) }
@@ -429,7 +429,7 @@ struct MemoryCard: View {
                     .hoverRow(selected: drill == p, enabled: mode == .full)
                 }
                 .buttonStyle(.plain)
-                .help(p == .wired ? "Ядро macOS, драйверы, видеопамять" : p.title)
+                .help(localizedUI(p == .wired ? "Ядро macOS, драйверы, видеопамять" : p.title))
                 .allowsHitTesting(mode == .full)
             }
         }
@@ -583,7 +583,7 @@ struct LoadEmpty: View {
 struct LoadNote: View {
     let text: String
     var body: some View {
-        LoadLine { Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+        LoadLine { Text(localizedUI(text)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
     }
 }
 
@@ -628,5 +628,46 @@ struct FlowGrid: Layout {
             }
             y += rowHeight + rowSpacing
         }
+    }
+}
+
+enum LoadDisplayText {
+    static func duration(_ seconds: Double) -> String {
+        let text = Fmt.duration(seconds)
+        let parts = text.split(separator: " ")
+        guard parts.count == 2 else { return text }
+        return localizedFormat("%@ " + parts[1], String(parts[0]))
+    }
+
+    static func tips(_ n: Int) -> String {
+        if n == 0 { return localizedUI("нечего") }
+        if InterfaceStrings.shared.language == .russian {
+            return "по " + Fmt.plural(n, "подсказке", "подсказкам", "подсказкам")
+        }
+        return localizedFormat(n == 1 ? "по %@ подсказке" : "по %@ подсказкам", String(n))
+    }
+
+    static func processes(_ n: Int) -> String {
+        if InterfaceStrings.shared.language == .russian {
+            return Fmt.plural(n, "процесс", "процесса", "процессов")
+        }
+        return String(n) + " " + localizedUI(n == 1 ? "процесс" : "процессов")
+    }
+
+    static func advice(_ text: String) -> String {
+        guard InterfaceStrings.shared.language != .russian else { return text }
+        for prefix in ["Что выключить первым: ", "Родитель завершился. Кнопка — для самого большого: "] where text.hasPrefix(prefix) {
+            return localizedFormat(prefix + "%@", String(text.dropFirst(prefix.count)))
+        }
+        for phrase in [" осиротевший процесс держит ", " осиротевших процесса держат ", " осиротевших процессов держат "] {
+            if let range = text.range(of: phrase), let n = Int(text[..<range.lowerBound]) {
+                return localizedFormat(n == 1 ? "%@ осиротевший процесс держит %@" : "%@ осиротевших процессов держат %@",
+                                       String(n), String(text[range.upperBound...]))
+            }
+        }
+        if text.hasPrefix("Своп растёт: +"), text.hasSuffix(" за 30 мин") {
+            return localizedFormat("Своп растёт: +%@ за 30 мин", String(text.dropFirst("Своп растёт: +".count).dropLast(" за 30 мин".count)))
+        }
+        return localizedUI(text)
     }
 }

@@ -175,11 +175,14 @@ struct CustomPalette: Hashable {
 
     var backgroundBrightness: Double { min(Self.maxBackground, 0.12 + 0.30 * bright.clamped01) }
 
-    func hue(of c: ModuleCategory) -> Double { hues[c.id] ?? c.hue }
+    func hue(of c: ModuleCategory) -> Double {
+        let legacy = ["workspace": "background", "media": "handy", "input": "handy", "system": "ai"]
+        return hues[c.id] ?? legacy[c.id].flatMap { hues[$0] } ?? c.hue
+    }
     func hue(of m: Module) -> Double { m.category.hue(of: m, base: hue(of: m.category)) }
 
     /// «Сумерки»: палитра, на которой сидит пользователь (насыщенность и яркость фона — как были на ползунках).
-    static let dusk = CustomPalette(hues: ["background": 0.55, "handy": 0.69, "ai": 0.125],
+    static let dusk = CustomPalette(hues: ["workspace": 0.55, "media": 0.69, "input": 0.39, "system": 0.125],
                                     sat: 0.5653, bright: 0.3487)
 
     /// Значения, при которых «Своя» выглядит как пресет (оттенки — штатные).
@@ -230,7 +233,9 @@ final class CustomPaletteStore: ObservableObject {
     private static func stored() -> CustomPalette {
         let d = Kit.defaults
         var hues: [String: Double] = [:]
-        for c in ModuleCategory.all { if let h = d.object(forKey: hueKey(c)) as? Double { hues[c.id] = h } }
+        for id in ModuleCategory.all.map(\.id) + ["background", "handy", "ai"] {
+            if let h = d.object(forKey: "Design.Custom.Hue." + id) as? Double { hues[id] = h }
+        }
         let base = CustomPalette.from(.calm)
         return CustomPalette(hues: hues,
                              sat: d.object(forKey: satKey) as? Double ?? base.sat,

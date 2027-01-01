@@ -27,21 +27,21 @@ printf '#!/bin/bash\necho "codesign $*" >> "%s/codesign.log"\n[ -z "${FAKE_BAD_S
 chmod +x "$OUT/bin/gh" "$OUT/bin/codesign"
 
 # Подставная сборка: бандл с версией, меткой выпуска и помощниками из манифеста.
-mkdir -p "$FX/scripts" "$FX/Sources/Kit" "$FX/Resources" "$FX/Catalog" "$FX/Sources/Apps/Awake" "$FX/Sources/Apps/Fans" "$FX/Sources/Apps/Load" "$FX/Sources/Apps/Mouse"
-cp scripts/release-all.sh scripts/check-no-seam.sh "$FX/scripts/"
+mkdir -p "$FX/scripts" "$FX/Sources/Kit" "$FX/Resources" "$FX/Catalog" "$FX/Sources/Apps/Awake" "$FX/Sources/Apps/Fans" "$FX/Sources/Apps/Load" "$FX/Sources/Apps/Power"
+cp scripts/release-all.sh scripts/catalog-write.py scripts/check-no-seam.sh "$FX/scripts/"
 cp Sources/Kit/KitSigning.swift "$FX/Sources/Kit/"
 cp Info.plist "$FX/Info.plist"
 HUB="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)"
 EPOCH="$(sed -n 's/.*static let securityEpoch = "\(.*\)".*/\1/p' Sources/Kit/KitSigning.swift)"
 printf '[{"version":"%s","items":[{"icon":"x","text":"Проверка"}]}]\n' "$HUB" > "$FX/Resources/WhatsNew.json"
 printf '{"schema":1,"apps":[]}\n' > "$FX/Catalog/catalog.json"
-for name in Awake Fans Load Mouse; do
+for name in Awake Fans Load Power; do
   /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.0.0" -c "Add :UtilitumusSecurityEpoch string $EPOCH" \
     "$FX/Sources/Apps/$name/Info.plist" >/dev/null 2>&1 || {
     printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>1.0.0</string></dict></plist>' > "$FX/Sources/Apps/$name/Info.plist"
   }
 done
-for name in Awake Load Mouse; do printf '{}\n' > "$FX/Sources/Apps/$name/manifest.json"; done
+for name in Awake Load Power; do printf '{}\n' > "$FX/Sources/Apps/$name/manifest.json"; done
 printf '{"helpers":[{"kind":"swift-tool","path":"Contents/MacOS/utilitumus-fan","identifier":"local.utilitumus.fan"}]}\n' > "$FX/Sources/Apps/Fans/manifest.json"
 cat > "$FX/scripts/build-app.sh" <<'FAKE'
 #!/bin/bash
@@ -106,7 +106,7 @@ work="$(grep -F 'рабочая папка: ' "$OUT/dry.out" | head -1)"; work="
 check "каталог в рабочей папке с заметкой" has "$work/catalog.json" "Первая"
 check "у записи minHub и сумма" has "$work/catalog.json" '"sha256"'
 check "проверка подписи вызвана" has "$OUT/codesign.log" "certificate leaf"
-check "--only: Mouse и Load не в плане и не в каталоге" lacks "$OUT/dry.out" "mouse-v"
+check "--only: Power и Load не в плане и не в каталоге" lacks "$OUT/dry.out" "power-v"
 check "--only: Load не в плане" lacks "$OUT/dry.out" "load-v"
 check "--only: в каталоге рабочей папки только выбранные" test "$(grep -c '"id"' "$work/catalog.json")" -eq 2
 
@@ -122,6 +122,12 @@ ARGS=(--only awake,fans --note awake="Первая" --note fans="Вторая")
 expect_refused "помощник не собран: отказ" "нет помощника" FAKE_NO_HELPER=1
 expect_refused "нет метки выпуска: отказ" "UtilitumusSecurityEpoch" FAKE_NO_EPOCH=1
 expect_refused "подпись не та: отказ" "подпись не" FAKE_BAD_SIGN=1
+for excluded in bots mouse studio stash; do
+  ARGS=(--only "awake,$excluded")
+  expect_refused "--only: отказ для $excluded" "--only содержит исключённую утилиту"
+  ARGS=(--note "$excluded=Заметка")
+  expect_refused "--note: отказ для $excluded" "Заметка для исключённой утилиты: $excluded"
+done
 ARGS=(--note nosuch="Вторая")
 expect_refused "заметка к несуществующей утилите: отказ" "такой утилиты нет"
 ARGS=(--only awake,fans --publish --note awake="Первая" --note fans="Вторая")
@@ -134,8 +140,8 @@ ARGS=(--only awake,fans --note awake="Первая" --note fans="Вторая")
 echo dirty > "$FX/dirty.txt"
 expect_refused "грязное дерево: отказ" "незакоммиченные"
 rm "$FX/dirty.txt"
-# Поэтапный выпуск: три утилиты, теги, каталог, потом центр. Каталог уже с чужой записью: она остаётся.
-printf '{"schema":1,"apps":[{"id":"stash","version":"1.0.0","minHub":"0.6.0","url":"u","sha256":"s","sizeMB":1,"notes":["x"]}]}\n' > "$FX/Catalog/catalog.json"
+# Поэтапный выпуск: три утилиты, теги, каталог, потом центр. Из старого каталога остаётся Sound, исключённый Stash исчезает.
+printf '{"schema":1,"apps":[{"id":"sound","version":"1.0.0","minHub":"0.6.0","url":"u","sha256":"s","sizeMB":1,"notes":["x"]},{"id":"stash","version":"1.0.0","minHub":"0.6.0","url":"u","sha256":"s","sizeMB":1,"notes":["x"]}]}\n' > "$FX/Catalog/catalog.json"
 git -C "$FX" -c user.name=t -c user.email=t@t commit -q -am "catalog"
 git -C "$FX" push -q origin main
 BEFORE="$(git -C "$FX" rev-parse HEAD)"
@@ -144,8 +150,8 @@ status=0; run env > "$OUT/three.out" || status=$?
 check "--only с тремя утилитами проходит" test "$status" -eq 0
 tags="$(grep -oE '^\+ git tag [a-z]+-v[0-9.]+' "$OUT/three.out" | sed 's/+ git tag //' | tr '\n' ' ')"
 check "в плане ровно три тега по порядку: $tags" test "$tags" = "awake-v1.0.0 fans-v1.0.0 load-v1.0.0 "
-check "в плане нет Mouse" lacks "$OUT/three.out" "mouse"
-check "в каталоге после выпуска: чужая запись и три новые" has "$OUT/three.out" "== Каталог после выпуска (в нём: stash 1.0.0, awake 1.0.0, fans 1.0.0, load 1.0.0)"
+check "в плане нет Power" lacks "$OUT/three.out" "power"
+check "в каталоге после выпуска: Sound и три новые, без Stash" has "$OUT/three.out" "== Каталог после выпуска (в нём: sound 1.0.0, awake 1.0.0, fans 1.0.0, load 1.0.0)"
 check "последний шаг центр" test "$(grep '^+ ' "$OUT/three.out" | tail -1)" = "+ scripts/release.sh $HUB"
 ARGS=(--only awake,nosuch --note awake="Первая")
 expect_refused "--only с неизвестной утилитой: отказ" "нет в Sources/Apps"
@@ -259,7 +265,7 @@ git -C "$FX" config user.name t
 git -C "$FX" config user.email t@t
 BASE="$(git -C "$FX" rev-parse HEAD)"
 ORIGIN="$OUT/origin.git"
-ALL_NOTES=(--note awake="Первая" --note fans="Вторая" --note load="Третья" --note mouse="Четвёртая")
+ALL_NOTES=(--note awake="Первая" --note fans="Вторая" --note load="Третья" --note power="Четвёртая")
 
 fresh() { # чистое начало: без тегов, релизов и журнала, HEAD на базе
   local t
@@ -327,7 +333,7 @@ commits_since_base() { git -C "$FX" rev-list --count "$BASE..HEAD"; }
 
 # Сборки разом
 fresh
-ARGS=(--only awake,fans,load,mouse "${ALL_NOTES[@]}")
+ARGS=(--only awake,fans,load,power "${ALL_NOTES[@]}")
 dry "$OUT/par.out" FAKE_BUILD_BARRIER=4
 check "параллельный --dry-run проходит" test "$LAST" -eq 0
 check "все 4 сборки шли одновременно" test "$(ev 'barrier-met build')" -eq 4
@@ -338,7 +344,7 @@ check "сборка не открывает связку сама и огран�
 par_work="$(grep -F 'рабочая папка: ' "$OUT/par.out" | head -1)"; par_work="${par_work#*: }"
 check "лог каждой сборки отдельно" has "$par_work/logs/fans.log" "лог сборки fans"
 check "в чужом логе чужой сборки нет" lacks "$par_work/logs/fans.log" "лог сборки awake"
-check "в каталоге порядок утилит, а не порядок окончания" has "$OUT/par.out" "(в нём: awake 1.0.0, fans 1.0.0, load 1.0.0, mouse 1.0.0)"
+check "в каталоге порядок утилит, а не порядок окончания" has "$OUT/par.out" "(в нём: awake 1.0.0, fans 1.0.0, load 1.0.0, power 1.0.0)"
 
 # Предел одновременных сборок
 fresh
@@ -351,7 +357,7 @@ check "RELEASE_ALL_JOBS не число: отказ" test "$LAST" -ne 0 -a "$(ev
 
 # Красная сборка или проверка: ничего не выложено, начатые доходят, новые не начинаются
 fresh
-ARGS=(--only awake,fans,load,mouse "${ALL_NOTES[@]}")
+ARGS=(--only awake,fans,load,power "${ALL_NOTES[@]}")
 publish "$OUT/red.out" "$HUB" RELEASE_ALL_JOBS=1 FAKE_RED_BUILD=fans
 check "красная сборка: код не ноль" test "$LAST" = 1
 check "красная сборка: виден лог и причина" has "$OUT/red.out" "красная сборка fans"
@@ -367,7 +373,7 @@ check "версия не та: ничего не выложено" test "$LAST" 
 
 # Полный выпуск: релизы и теги разом, каталог после всех, центр последним
 fresh
-ARGS=(--only awake,fans,load,mouse "${ALL_NOTES[@]}")
+ARGS=(--only awake,fans,load,power "${ALL_NOTES[@]}")
 publish "$OUT/pub.out" "$HUB" FAKE_GH_BARRIER=4 FAKE_PUSH_BARRIER=4
 check "выпуск дошёл" test "$LAST" = 0
 check "все 4 релиза шли одновременно" test "$(ev 'barrier-met create')" -eq 4
@@ -389,7 +395,7 @@ check "сбой релиза: центра нет" test "$(ev 'hub-release')" -e
 check "сбой релиза: дерево чистое" test -z "$(git -C "$FX" status --porcelain)"
 check "сбой релиза: напечатано сорвавшееся" has "$OUT/one.out" "сорвалось: fans-v1.0.0"
 check "сбой релиза: напечатано выложенное" has "$OUT/one.out" "выложено: awake-v1.0.0"
-check "сбой релиза: напечатана команда" has "$OUT/one.out" "--publish --only awake,fans,load,mouse"
+check "сбой релиза: напечатана команда" has "$OUT/one.out" "--publish --only awake,fans,load,power"
 
 # Повтор той же командой: готовое не повторяется, сумма от выложенного архива, а не от пересборки
 : > "$FAKE/events.log"
@@ -426,13 +432,13 @@ check "сбой центра: напечатан упавший шаг" has "$OU
 : > "$FAKE/events.log"
 publish "$OUT/hubagain.out" "$HUB"
 check "повтор после центра: дошёл только центр" test "$LAST" = 0 -a "$(ev 'hub-release')" -eq 1 -a "$(ev 'build-start|create-start|git-commit')" -eq 0
-ARGS=(--only awake,fans,load,mouse --note awake="Другая" --note fans="Вторая" --note load="Третья" --note mouse="Четвёртая")
+ARGS=(--only awake,fans,load,power --note awake="Другая" --note fans="Вторая" --note load="Третья" --note power="Четвёртая")
 expect_refused_fake() { # описание, шаблон
   dry "$OUT/ref.out"
   if [ "$LAST" -ne 0 ] && grep -qF -- "$2" "$OUT/ref.out"; then pass "$1"; else bad "$1 (код $LAST): $(cat "$OUT/ref.out")"; fi
 }
 expect_refused_fake "другая заметка к утилите из каталога: отказ, как раньше" "такой утилиты нет"
-ARGS=(--only awake,fans,load,mouse "${ALL_NOTES[@]}")
+ARGS=(--only awake,fans,load,power "${ALL_NOTES[@]}")
 
 # Отказы по состоянию GitHub и тегов
 fresh
@@ -475,7 +481,7 @@ check "--utilities-only: план заканчивается пушем ката
 rm -f "$FAKE/releases/v$HUB.state"
 # Версии разные и сравниваются как версии: 1.10.0 больше 1.9.0.
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.10.0" "$FX/Sources/Apps/Fans/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.9.0" "$FX/Sources/Apps/Mouse/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.9.0" "$FX/Sources/Apps/Power/Info.plist"
 git -C "$FX" commit -q -am "разные версии"
 git -C "$FX" push -q origin main
 git -C "$FX" tag -f "v$HUB" >/dev/null
@@ -499,7 +505,7 @@ check "--utilities-only: нечего выпускать — выход без �
 
 # Отмена: начатые задания снимаются, а не доходят в фоне
 fresh
-ARGS=(--only awake,fans,load,mouse "${ALL_NOTES[@]}")
+ARGS=(--only awake,fans,load,power "${ALL_NOTES[@]}")
 (cd "$FX" && exec env PATH="$OUT/bin:$PATH" TMPDIR="$OUT" "${fake_env[@]}" FAKE_BUILD_SLEEP=87 scripts/release-all.sh "${ARGS[@]}" </dev/null >"$OUT/int.out" 2>&1) &
 int_pid=$!
 n=0
@@ -514,9 +520,12 @@ check "отмена: напечатано, как продолжить" has "$OU
 # Настоящий scripts/build-app.sh: что он делает с переменными общего выпуска. swiftc, codesign и security подставные.
 BA="$OUT/ba"
 mkdir -p "$BA/scripts" "$BA/Sources/Kit" "$BA/Sources/Apps/Awake" "$BA/Sources/Modules/Awake" "$OUT/ba-bin"
-cp scripts/build-app.sh scripts/check-no-seam.sh "$BA/scripts/"
+cp scripts/build-app.sh scripts/bundle-identity.sh scripts/bundle-notices.sh scripts/check-no-seam.sh "$BA/scripts/"
 mkdir -p "$BA/Resources"
 cp -R Resources/Translations "$BA/Resources/"
+cp LICENSE "$BA/"
+mkdir -p "$BA/docs/licenses"
+cp docs/licenses/lambscape-MIT.txt "$BA/docs/licenses/"
 cp install.sh Info.plist "$BA/"
 cp Sources/Kit/KitSigning.swift "$BA/Sources/Kit/"
 cp "$FX/Sources/Apps/Awake/Info.plist" "$BA/Sources/Apps/Awake/Info.plist"

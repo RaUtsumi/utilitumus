@@ -2,6 +2,12 @@ import Foundation
 
 /// Координаты Accessibility. Ноль находится в левом верхнем углу основного экрана.
 enum WindowLayout {
+    static func matches(_ actual: CGRect?, _ requested: CGRect) -> Bool {
+        guard let actual else { return false }
+        return abs(actual.minX - requested.minX) <= 2 && abs(actual.minY - requested.minY) <= 2
+            && abs(actual.width - requested.width) <= 2 && abs(actual.height - requested.height) <= 2
+    }
+
     static func flip(_ rect: CGRect, top: CGFloat) -> CGRect {
         CGRect(x: rect.minX, y: top - rect.maxY, width: rect.width, height: rect.height)
     }
@@ -35,7 +41,34 @@ enum WindowLayout {
                              cycle: Int) -> (index: Int, cycle: Int) {
         let negative = ["left", "moveLeft", "up", "moveUp"].contains(id)
         let positive = ["right", "moveRight", "down", "moveDown"].contains(id)
-        if mode == .cycle || mode == .adjacent || mode == .adjacentOrSizes,
+        if mode == .adjacentOrSizes, negative || positive, screens.indices.contains(index) {
+            let current = screens[index]
+            let horizontal = ["left", "right", "moveLeft", "moveRight"].contains(id)
+            // Сравниваем границы экранов, чтобы разная высота двух соседей
+            // не превращала их в пару «сверху — снизу».
+            let candidates = screens.indices.filter { other in
+                let rect = screens[other]
+                if horizontal {
+                    return positive ? rect.minX >= current.maxX : rect.maxX <= current.minX
+                }
+                return positive ? rect.minY >= current.maxY : rect.maxY <= current.minY
+            }
+            func distance(_ other: Int) -> CGFloat {
+                let rect = screens[other]
+                return hypot(rect.midX - current.midX, rect.midY - current.midY)
+            }
+            if let next = candidates.min(by: { distance($0) < distance($1) }) { return (next, 0) }
+            // За краем горизонтального ряда продолжаем с противоположного края.
+            if id == "left" || id == "right" {
+                let opposite = screens.indices.filter {
+                    positive ? screens[$0].maxX <= current.minX : screens[$0].minX >= current.maxX
+                }
+                if let next = opposite.min(by: {
+                    positive ? screens[$0].midX < screens[$1].midX : screens[$0].midX > screens[$1].midX
+                }) { return (next, 0) }
+            }
+        }
+        if mode == .cycle || mode == .adjacent,
            negative || positive,
            let next = neighbor(of: index, in: screens, forward: positive, wrap: mode == .cycle) {
             return (next, 0)
@@ -151,6 +184,34 @@ enum WindowLayout {
         default: return nil
         }
         return fit(r.integral, in: a)
+    }
+
+    static func half(_ rect: CGRect, in screen: CGRect, settings: WindowsSettings) -> String? {
+        for id in ["left", "right"] {
+            guard let ideal = target(id, rect: rect, screen: screen, settings: settings) else { continue }
+            // AX может округлить границу при смене масштаба Retina.
+            if abs(ideal.minX - rect.minX) <= 2, abs(ideal.minY - rect.minY) <= 2,
+               abs(ideal.maxX - rect.maxX) <= 2, abs(ideal.maxY - rect.maxY) <= 2 { return id }
+        }
+        return nil
+    }
+
+    static func arrival(_ id: String) -> String {
+        switch id {
+        case "left", "previous": return "right"
+        case "right", "next": return "left"
+        default: return id
+        }
+    }
+
+    static func monitorTransfer(_ id: String, rect: CGRect, from: CGRect, to: CGRect, settings: WindowsSettings) -> CGRect {
+        if (id == "previous" || id == "next"), settings.preserveSize != true,
+           from.maxX <= to.minX || to.maxX <= from.minX,
+           half(rect, in: from, settings: settings) != nil,
+           let frame = target(arrival(id), rect: rect, screen: to, settings: settings) {
+            return frame
+        }
+        return transfer(rect, from: from, to: to, preserveSize: settings.preserveSize == true)
     }
 
     static func transfer(_ rect: CGRect, from: CGRect, to: CGRect, preserveSize: Bool = false) -> CGRect {

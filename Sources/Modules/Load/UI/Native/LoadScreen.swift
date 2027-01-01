@@ -17,7 +17,7 @@ struct LoadScreen<Model: LoadModel>: View {
     private var mode: LoadViewMode { LoadViewMode(rawValue: modeRaw) ?? .full }
     private var tab: LoadTab {
         let t = LoadTab(rawValue: tabRaw) ?? .overview
-        // «Фоновое» скрыто, пока нет ни агентов, ни ботов; выбор при этом не стираем — вкладка вернётся сама.
+        // «Фоновое» скрыто, пока нет агентов; выбор при этом не стираем — вкладка вернётся сама.
         return t == .background && !background.hasContent ? .overview : t
     }
 

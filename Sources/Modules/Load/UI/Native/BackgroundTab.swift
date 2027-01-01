@@ -1,10 +1,10 @@
 import SwiftUI
 
-// Вкладка «Фоновое»: сторонние агенты launchd и боты из bots.toml.
+// Вкладка «Фоновое»: сторонние агенты launchd.
 // Данные, действия и защита — в логике модуля.
 // Вкладка скрыта в `LoadScreen`, пока показывать нечего.
 
-/// Вкладка «Фоновое». «Просто» — по строке на агента и боту с одной кнопкой; «Подробно» — всё как в lambscape.
+/// Вкладка «Фоновое». «Просто» — по строке на агента с одной кнопкой; «Подробно» — всё как в lambscape.
 struct BackgroundTab<Background: LoadBackgroundModel>: View {
     @ObservedObject var background: Background
     let mode: LoadViewMode
@@ -23,13 +23,6 @@ struct BackgroundTab<Background: LoadBackgroundModel>: View {
 
     @ViewBuilder
     private var full: some View {
-        if !data.bots.isEmpty {
-            DSSection("Боты") {
-                ForEach(data.bots) { bot in
-                    BotRow(bot: bot, busy: background.running) { background.request(bot, $0) }
-                }
-            }
-        }
         DSSection("Фоновые агенты",
                   trailing: "\(data.agents.count) · " + Fmt.mb(data.agents.filter { !$0.verbs.isEmpty }.reduce(0) { $0 + $1.memMB })) {
             if data.agents.isEmpty {
@@ -48,14 +41,7 @@ struct BackgroundTab<Background: LoadBackgroundModel>: View {
 
     @ViewBuilder
     private var simple: some View {
-        DSSection("Боты и агенты", trailing: String(data.bots.count + data.agents.count)) {
-            ForEach(data.bots) { bot in
-                let verb: BotVerb = bot.isOn ? .stop : .start
-                SimpleLine(dot: bot.isOn ? .green : .secondary, name: bot.name,
-                           state: bot.isOn && bot.memMB > 0 ? Fmt.mb(bot.memMB) : bot.state.title.lowercased(),
-                           button: bot.actions.contains(verb) ? verb.title : nil,
-                           busy: background.running) { background.request(bot, verb) }
-            }
+        DSSection("Фоновые агенты", trailing: String(data.agents.count)) {
             ForEach(data.agents) { agent in
                 let verb: AgentVerb = agent.isRunning ? .stop : .enable
                 SimpleLine(dot: agent.isRunning ? .green : .secondary, name: agent.title, state: agent.stateText,
@@ -94,43 +80,27 @@ private struct SimpleLine: View {
     }
 }
 
-/// Сводка фонового в «Обзоре»: боты с кнопками и одна строка про агентов. Нечего показывать — секции нет.
+/// Сводка фонового в «Обзоре»: одна строка про агентов. Нечего показывать — секции нет.
 struct BackgroundCompactSection<Background: LoadBackgroundModel>: View {
     @ObservedObject var background: Background
     var open: () -> Void
 
     var body: some View {
-        let bots = background.data.bots, agents = background.data.agents
-        if !bots.isEmpty || !agents.isEmpty {
-            DSSection("Фоновое", trailing: String(bots.count + agents.count)) {
-                ForEach(bots) { bot in
-                    LoadLine {
-                        HStack(spacing: 8) {
-                            Circle().fill(bot.isOn ? Color.green : Color.secondary.opacity(0.4)).frame(width: 9, height: 9)
-                            Text(bot.name).font(DS.rowTitle).lineLimit(1).truncationMode(.middle)
-                            Spacer(minLength: 8)
-                            Text(bot.state.title).foregroundStyle(.secondary)
-                            if !bot.useText.isEmpty { Text(bot.useText).foregroundStyle(.secondary).monospacedDigit() }
-                            BotButtons(bot: bot, busy: background.running) { background.request(bot, $0) }
-                        }
+        let agents = background.data.agents
+        if !agents.isEmpty {
+            DSSection("Фоновое", trailing: String(agents.count)) {
+                let live = agents.filter(\.isRunning)
+                LoadLine {
+                    HStack(spacing: 8) {
+                        Circle().fill(live.isEmpty ? Color.secondary.opacity(0.4) : Color.green).frame(width: 9, height: 9)
+                        Text(localizedUI("Фоновые агенты")).font(DS.rowTitle)
+                        Spacer(minLength: 8)
+                        Text(localizedFormat("работают %@ из %@", "\(live.count)", "\(agents.count)")).foregroundStyle(.secondary).monospacedDigit()
+                        Text(Fmt.mb(agents.filter { !$0.verbs.isEmpty }.reduce(0) { $0 + $1.memMB }))
+                            .foregroundStyle(.secondary).monospacedDigit()
+                            .help(localizedUI("Память агентов, которые можно остановить отсюда"))
+                        DSButton("Разобрать", small: true, action: open)
                     }
-                }
-                if !agents.isEmpty {
-                    let live = agents.filter(\.isRunning)
-                    LoadLine {
-                        HStack(spacing: 8) {
-                            Circle().fill(live.isEmpty ? Color.secondary.opacity(0.4) : Color.green).frame(width: 9, height: 9)
-                            Text(localizedUI("Фоновые агенты")).font(DS.rowTitle)
-                            Spacer(minLength: 8)
-                            Text(localizedFormat("работают %@ из %@", "\(live.count)", "\(agents.count)")).foregroundStyle(.secondary).monospacedDigit()
-                            Text(Fmt.mb(agents.filter { !$0.verbs.isEmpty }.reduce(0) { $0 + $1.memMB }))
-                                .foregroundStyle(.secondary).monospacedDigit()
-                                .help(localizedUI("Память агентов, которые можно остановить отсюда"))
-                            DSButton("Разобрать", small: true, action: open)
-                        }
-                    }
-                } else {
-                    LoadLine { DSButton("Подробнее", icon: "chevron.right", style: .plain, small: true, action: open) }
                 }
             }
         }

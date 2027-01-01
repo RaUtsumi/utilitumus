@@ -1,0 +1,34 @@
+{
+  "Рабочее пространство": [
+    "Workspace",
+    "Espacio de trabajo"
+  ],
+  "Окна, значки и ссылки": [
+    "Windows, icons and links",
+    "Ventanas, iconos y enlaces"
+  ],
+  "Звук и изображение": [
+    "Audio & Display",
+    "Audio y pantalla"
+  ],
+  "Громкость, микрофон и экраны": [
+    "Volume, microphone and displays",
+    "Volumen, micrófono y pantallas"
+  ],
+  "Ввод и текст": [
+    "Input & Text",
+    "Entrada y texto"
+  ],
+  "Диктовка, чтение и копирование": [
+    "Dictation, reading and copying",
+    "Dictado, lectura y copiado"
+  ],
+  "Система и питание": [
+    "System & Power",
+    "Sistema y energía"
+  ],
+  "Ресурсы, температура и заряд": [
+    "Resources, temperatures and battery",
+    "Recursos, temperatura y batería"
+  ]
+}

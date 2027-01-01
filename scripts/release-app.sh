@@ -18,6 +18,8 @@ fi
 ID="$1"
 NAME="$2"
 VERSION="$3"
+case "${ID%.dev}" in bots|mouse|studio|stash) fail "Утилита ${ID} исключена из поставки." ;; esac
+case "$(printf '%s' "$NAME" | LC_ALL=C tr '[:upper:]' '[:lower:]')" in bots|mouse|studio|stash) fail "Утилита ${NAME} исключена из поставки." ;; esac
 shift 3
 DRY_RUN=""
 NOTES=()
@@ -80,6 +82,9 @@ fi
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/release-app.XXXXXX")"
 [ -n "$DRY_RUN" ] || trap 'rm -rf -- "$WORK"' EXIT
 
+CATALOG_BASE="$(python3 -I scripts/catalog-write.py snapshot "$WORK/catalog.json")"
+CATALOG_NEXT="$CATALOG_BASE"
+
 # Всё, что меняет репозиторий или GitHub, идёт через run: --dry-run проходит те же шаги в том же порядке.
 run() {
   if [ -n "$DRY_RUN" ]; then
@@ -103,29 +108,58 @@ ditto -c -k --keepParent "$APP" "$ZIP"
 # Каталог готовится до выкладки: ошибка в нём не должна оставить выпуск без записи.
 # Без minHub или sizeMB центр отвергнет каталог целиком (CatalogApp.init(from:)).
 NEW_CATALOG="$WORK/catalog.json"
-python3 -c '
+CATALOG_NEXT="$(python3 -I -c '
 import hashlib, json, math, os, sys
-source, target, app_id, version, url, archive, min_hub, *notes = sys.argv[1:]
-with open(source, encoding="utf-8") as f:
-    catalog = json.load(f)
+expected, source, target, app_id, version, url, archive, min_hub, *notes = sys.argv[1:]
+with open(source, "rb") as f:
+    data = f.read()
+if hashlib.sha256(data).hexdigest() != expected:
+    sys.exit("Рабочая копия каталога изменилась")
+catalog = json.loads(data)
 if catalog["schema"] != 1:
     sys.exit("Каталог другого формата: %s" % catalog["schema"])
-entry = next((a for a in catalog["apps"] if a["id"] == app_id), None)
+excluded = {"bots", "mouse", "studio", "stash"}
+if app_id in excluded:
+    sys.exit(f"Утилита {app_id} исключена из поставки.")
+catalog["apps"] = [a for a in catalog["apps"] if a["id"] not in excluded]
+# Как Kit.isNewer: сравниваем числа, недостающие части равны нулю.
+def version_key(value):
+    import re
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,18}(?:\.[0-9]{1,18})*", value):
+        sys.exit(f"{app_id}: недопустимая версия {value!r}")
+    parts = list(map(int, value.split(".")))
+    while parts and parts[-1] == 0:
+        parts.pop()
+    return parts
+
+candidate = version_key(version)
+matches = [a for a in catalog["apps"] if a["id"] == app_id]
+if len(matches) > 1:
+    sys.exit(f"{app_id}: повтор идентификатора в каталоге")
+entry = matches[0] if matches else None
+if entry is not None and candidate <= version_key(entry.get("version")):
+    current = entry["version"]
+    sys.exit(f"{app_id}: версия {version} должна быть новее {current}")
 if entry is None:
     entry = {"id": app_id, "version": version, "minHub": min_hub}
     catalog["apps"].append(entry)
 with open(archive, "rb") as f:
     sha256 = hashlib.sha256(f.read()).hexdigest()
 entry.update(version=version, url=url, sha256=sha256, sizeMB=math.ceil(os.path.getsize(archive) / 1048576), notes=notes)
-with open(target, "w", encoding="utf-8") as f:
-    json.dump(catalog, f, ensure_ascii=False, indent=2)
-    f.write("\n")
-' Catalog/catalog.json "$NEW_CATALOG" "$ID" "$VERSION" \
-  "https://github.com/RaUtsumi/utilitumus/releases/download/$TAG/$NAME.zip" "$ZIP" "$MIN_HUB" "${NOTES[@]}"
+data = (json.dumps(catalog, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+with open(target, "wb") as f:
+    f.write(data)
+print(hashlib.sha256(data).hexdigest())
+' "$CATALOG_NEXT" "$NEW_CATALOG" "$NEW_CATALOG" "$ID" "$VERSION" \
+  "https://github.com/RaUtsumi/utilitumus/releases/download/$TAG/$NAME.zip" "$ZIP" "$MIN_HUB" "${NOTES[@]}")"
 
 if [ -n "$DRY_RUN" ]; then
   echo "Архив: $ZIP"
   echo "Каталог: $NEW_CATALOG"
+else
+  # Дескриптор остаётся у оболочки до завершения шагов Git.
+  exec 9< Catalog
+  python3 -I scripts/catalog-write.py lock "$WORK/catalog.json" "$CATALOG_BASE" "$CATALOG_NEXT"
 fi
 
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || run git tag "$TAG"
@@ -133,11 +167,12 @@ run git push -q origin "$TAG"
 run gh release create "$TAG" "$ZIP" -R "$REPO" --title "$NAME $VERSION" --notes "$NAME $VERSION" --latest=false --verify-tag
 
 # Только после выкладки: каталог не должен обещать ассет, которого ещё нет.
-if ! { run cp "$NEW_CATALOG" Catalog/catalog.json &&
+if ! { run python3 -I scripts/catalog-write.py replace "$WORK/catalog.json" "$CATALOG_BASE" "$CATALOG_NEXT" &&
   run git add Catalog/catalog.json &&
   run git commit -q -m "Каталог: $ID $VERSION" &&
   run git push -q origin HEAD:main; }; then
-  fail "Выпуск ${TAG} выложен, а каталог не опубликован: допиши Catalog/catalog.json, закоммить и запушь вручную."
+  trap - EXIT
+  fail "Выпуск ${TAG} выложен. Проверь состояние каталога и Git. Сверь изменения с актуальной базой. Рабочая папка: $WORK"
 fi
 
 if [ -n "$DRY_RUN" ]; then
