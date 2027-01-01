@@ -181,14 +181,7 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
         item.isVisible = false
-        // Берём файл из подписанного пакета, без поиска других копий через Launch Services.
-        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
-           let icon = NSImage(contentsOf: url) {
-            icon.size = NSSize(width: 16, height: 16)
-            item.button?.image = icon
-        } else {
-            item.button?.image = NSImage(systemSymbolName: module.icon, accessibilityDescription: module.title)
-        }
+        item.button?.image = NSImage(systemSymbolName: module.icon, accessibilityDescription: module.title)
         item.button?.setAccessibilityLabel("Utilitumus " + module.title)
         item.button?.target = self
         item.button?.action = #selector(clicked)
