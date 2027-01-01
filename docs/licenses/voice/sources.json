@@ -110,5 +110,53 @@
     "url": "https://github.com/JuliaStrings/utf8proc/blob/79cdd5ab40c79afa559f689ffc13b76812dee1ac/LICENSE.md",
     "file": "utf8proc-LICENSE.md",
     "sha256": "3b510150d34f248a221bb88e1d811238d6c6c18b51231822c42974c39bb07256"
+  },
+  {
+    "project": "pkufool/simple-sentencepiece",
+    "component": "Darts-clone",
+    "ref": "v0.7",
+    "commit": "62dd423df1d51da5ea06f1c3a046fc04f01b4f39",
+    "url": "https://github.com/pkufool/simple-sentencepiece/blob/62dd423df1d51da5ea06f1c3a046fc04f01b4f39/ssentencepiece/csrc/darts.h#L5-L28",
+    "file": "Darts-BSD-2-Clause.txt",
+    "sha256": "30704ed1913ec07b4090a1eaeafd4aa37af4efe83eebbc3b5a85cedb238e0666",
+    "sourceSha256": "a0ff15abf69e2651dedef5acacf474b7b8d20ace8cd5dd79dd201e99ccfee91d",
+    "extraction": "lines 5-28"
+  },
+  {
+    "project": "pkufool/simple-sentencepiece",
+    "component": "ThreadPool",
+    "ref": "v0.7",
+    "commit": "62dd423df1d51da5ea06f1c3a046fc04f01b4f39",
+    "url": "https://github.com/pkufool/simple-sentencepiece/blob/62dd423df1d51da5ea06f1c3a046fc04f01b4f39/ssentencepiece/csrc/threadpool.h#L5-L24",
+    "file": "ThreadPool-zlib.txt",
+    "sha256": "fd31b9f497ed865a688f2056aacf01a71c927fc555c43f3257520173a1dba484",
+    "sourceSha256": "a0737647480c4fbab218b3540b4be0cb35edf9b4e869e275f56f79f0d25d2830",
+    "extraction": "lines 5-24"
+  },
+  {
+    "project": "HowardHinnant/date",
+    "component": "date",
+    "ref": "v3.0.1",
+    "url": "https://github.com/HowardHinnant/date/blob/v3.0.1/include/date/date.h#L4-L29",
+    "file": "date-MIT.txt",
+    "sha256": "2b5fd16866328ce9143facba8114c062dd8bc50fafe4336e0495d453d08115a4",
+    "sourceSha256": "ad4ffca8557853cc4960767a57d91a7f4dd8088f040ef6fd673f6f8660a85f33",
+    "extraction": "lines 4-29 remove // prefix"
+  },
+  {
+    "project": "nlohmann/json",
+    "component": "nlohmann/json",
+    "ref": "v3.11.3",
+    "url": "https://github.com/nlohmann/json/blob/v3.11.3/LICENSE.MIT",
+    "file": "nlohmann-json-3.11.3-MIT.txt",
+    "sha256": "86b998c792894ccb911a1cb7994f7a9652894e7a094c0b5e45be2f553f45cf14"
+  },
+  {
+    "project": "nlohmann/json",
+    "component": "nlohmann/json",
+    "ref": "v3.12.0",
+    "url": "https://github.com/nlohmann/json/blob/v3.12.0/LICENSE.MIT",
+    "file": "nlohmann-json-3.12.0-MIT.txt",
+    "sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603"
   }
 ]

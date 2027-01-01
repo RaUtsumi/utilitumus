@@ -41,6 +41,7 @@ elif [ -z "${NO_INSTALL:-}" ]; then
 fi
 
 # Список исходников центра, до чистки папки: если scripts/hub-sources.sh упал, сборка останавливается здесь и прошлая сборка цела.
+. scripts/bundle-notices.sh
 HUB_LIST="$(scripts/hub-sources.sh)"
 HUB_FILES=()
 while IFS= read -r f; do HUB_FILES+=("$f"); done <<<"$HUB_LIST"
@@ -79,6 +80,7 @@ cp Info.plist "$APP_BUNDLE/Contents/Info.plist"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP_BUNDLE/Contents/Resources/"
 cp Resources/WhatsNew.json "$APP_BUNDLE/Contents/Resources/"
 cp -R Resources/Translations "$APP_BUNDLE/Contents/Resources/"
+copy_bundle_notices "$APP_BUNDLE"
 
 # Без entitlements: микрофон, захват звука и Apple Events нужны только утилитам, центр их не просит.
 codesign --force --options runtime --sign "$SIGN_ID" "$APP_BUNDLE"
