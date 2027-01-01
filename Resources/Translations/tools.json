@@ -1,4 +1,5 @@
 {
+  "замер %@ мс": ["sample %@ ms", "medición %@ ms"],
   "Нажми «Пауза» и сравни белую страницу на обоих экранах. Кнопками монитора подбери комфортную яркость, затем нажми «Продолжить». Максимум не обязателен.": ["Pause and compare a white page on both screens. Use the monitor buttons to set a comfortable level, then resume. Maximum brightness is optional.", "Pausa y compara una página blanca en ambas pantallas. Ajusta el brillo con los botones del monitor y reanuda. No hace falta usar el máximo."],
   "Отключить синхронизацию": ["Turn Off Sync", "Desactivar sincronización"],
   "Синхронизировать с MacBook": ["Sync with MacBook", "Sincronizar con el MacBook"],
@@ -365,7 +366,7 @@
   "Настройки сохранены": ["Settings saved", "Ajustes guardados"],
   "Проверь формат файла настроек": ["Check the settings file format", "Comprueba el formato del archivo de ajustes"],
   "Настройки загружены": ["Settings loaded", "Ajustes cargados"],
-  " пт": [" pt", " pt"],
+  " пт": [" st", " st"],
   "Мышь ": ["Mouse ", "Ratón "],
   "Левая половина": ["Left half", "Mitad izquierda"],
   "Правая половина": ["Right half", "Mitad derecha"],

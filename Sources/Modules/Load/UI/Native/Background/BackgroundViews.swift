@@ -27,12 +27,12 @@ private struct TagLabel: View {
     let help: String
 
     var body: some View {
-        Text(text)
+        Text(localizedUI(text))
             .font(.caption2)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 6).padding(.vertical, 1)
             .background(Color.white.opacity(0.1), in: Capsule())
-            .help(help)
+            .help(localizedUI(help))
     }
 }
 
@@ -67,7 +67,7 @@ struct AgentRow: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                StateDot(kind: agent.dotKind).help(agent.disabled ? "выключен" : agent.isRunning ? "работает" : "не запущен")
+                StateDot(kind: agent.dotKind).help(localizedUI(agent.disabled ? "выключен" : agent.isRunning ? "работает" : "не запущен"))
                 Text(agent.title).font(DS.rowTitle).lineLimit(1).truncationMode(.middle)
                 if agent.domain == "system" { TagLabel(text: "root", help: "Системный демон: нужен sudo") }
                 if agent.runAtLoad, !agent.disabled { TagLabel(text: "автозапуск", help: "Запускается при входе") }
@@ -76,7 +76,7 @@ struct AgentRow: View {
                 }
                 Spacer(minLength: 8)
                 Text(agent.stateText).foregroundStyle(.secondary).monospacedDigit()
-                    .help(agent.refusal != nil && agent.isRunning ? "Не входит в итог: отсюда не остановить" : "")
+                    .help(agent.refusal != nil && agent.isRunning ? localizedUI("Не входит в итог: отсюда не остановить") : "")
             }
             if !agent.note.isEmpty {
                 Text(agent.note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

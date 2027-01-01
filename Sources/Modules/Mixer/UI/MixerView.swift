@@ -125,7 +125,7 @@ private struct MixerRow: View, Equatable {
             }
             .buttonStyle(.plain)
             .focusEffectDisabled()
-            .help(app.muted ? "Вернуть звук" : "Выключить звук")
+            .help(localizedUI(app.muted ? "Вернуть звук" : "Выключить звук"))
         }
     }
 }
@@ -148,7 +148,7 @@ private struct EqualizerButton: View {
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
-        .help(active ? "Эквалайзер включён" : "Эквалайзер")
+        .help(localizedUI(active ? "Эквалайзер включён" : "Эквалайзер"))
     }
 }
 
@@ -224,12 +224,12 @@ private struct EqualizerPanel: View {
                 Button {
                     change(setting.choosing(preset))
                 } label: {
-                    if preset.id == setting.preset { Label(preset.title, systemImage: "checkmark") } else { Text(preset.title) }
+                    if preset.id == setting.preset { Label(localizedUI(preset.title), systemImage: "checkmark") } else { Text(localizedUI(preset.title)) }
                 }
             }
         } label: {
             HStack(spacing: 6) {
-                Text(presetTitle).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
+                Text(localizedUI(presetTitle)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
                 Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.6))
             }
             .padding(.horizontal, 10).padding(.vertical, 5)
@@ -252,7 +252,7 @@ private struct EqualizerPanel: View {
                         if tabActive(item) {
                             Circle().fill(tint).frame(width: 5, height: 5)
                         }
-                        Text(item.title)
+                        Text(localizedUI(item.title))
                             .font(.system(size: 12, weight: selected ? .semibold : .medium))
                             .foregroundStyle(.white.opacity(selected ? 0.94 : 0.6))
                     }
@@ -282,7 +282,7 @@ private struct EqualizerPanel: View {
     private func effectSliderRow(title: String, valueText: String, value: Double, range: ClosedRange<Double>, step: Double,
                                  enabled: Bool = true, onReset: (() -> Void)? = nil, onChange: @escaping (Double) -> Void) -> some View {
         HStack(spacing: 10) {
-            Text(title)
+            Text(localizedUI(title))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.8))
                 .frame(width: 118, alignment: .leading)
@@ -321,7 +321,7 @@ private struct EqualizerPanel: View {
 
     private var limiterBody: some View {
         let fx = effects
-        let threshText = (fx.limiterThreshold == 0 ? "0" : "−" + abs(fx.limiterThreshold).formatted(.number.precision(.fractionLength(0...1)))) + " дБ"
+        let threshText = (fx.limiterThreshold == 0 ? "0" : "−" + abs(fx.limiterThreshold).formatted(.number.precision(.fractionLength(0...1)))) + localizedUI(" дБ")
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 DSToggle("Лимитер", isOn: Binding(get: { fx.limiterEnabled }, set: { on in
@@ -355,8 +355,8 @@ private struct EqualizerPanel: View {
     private var pitchBody: some View {
         let fx = effects
         let pitchText = fx.pitch == 0
-            ? "0 пт"
-            : (fx.pitch > 0 ? "+" : "−") + abs(fx.pitch).formatted(.number.precision(.fractionLength(0...1))) + " пт"
+            ? localizedUI("0 пт")
+            : (fx.pitch > 0 ? "+" : "−") + abs(fx.pitch).formatted(.number.precision(.fractionLength(0...1))) + localizedUI(" пт")
         return VStack(alignment: .leading, spacing: 10) {
             effectSliderRow(title: "Высота тона", valueText: pitchText, value: fx.pitch,
                             range: MixerEq.minPitch...MixerEq.maxPitch, step: 0.5,
@@ -397,7 +397,7 @@ private struct EqualizerPanel: View {
 
     private func panelAction(_ title: String, disabled: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            Text(localizedUI(title))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(disabled ? 0.35 : 0.85))
                 .padding(.horizontal, 10).padding(.vertical, 5)
@@ -549,7 +549,7 @@ private struct PresetRow: View, Equatable {
             if app.eq?.isActive == true {
                 Image(systemName: "slider.vertical.3").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5)).help(localizedUI("Настроен эквалайзер"))
             }
-            Text(app.muted ? "без звука" : "\(Int((app.volume * 100).rounded())) %")
+            Text(app.muted ? localizedUI("без звука") : "\(Int((app.volume * 100).rounded())) %")
                 .font(.system(size: 12.5, weight: .medium).monospacedDigit())
                 .foregroundStyle(.white.opacity(0.6))
             DSButton("Сбросить", small: true) { onReset() }
@@ -562,7 +562,7 @@ private struct Note: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.4)).padding(.horizontal, 6)
+        Text(localizedUI(text)).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.4)).padding(.horizontal, 6)
     }
 }
 

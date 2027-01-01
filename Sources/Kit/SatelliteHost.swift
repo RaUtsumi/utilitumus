@@ -877,14 +877,6 @@ private struct SatelliteControls: View {
     @ObservedObject var host: SatelliteHost
     var body: some View {
         HStack(spacing: 10) {
-            DSButton("Репорт", icon: "exclamationmark.bubble", style: .plain, small: true) {
-                host.openReportEditor()
-            }
-            .help(localizedUI("Создать репорт по текущему окну (⌃↩ или ⌘↩)"))
-            DSButton("История", icon: "clock", style: .plain, small: true) {
-                host.openReportHistory()
-            }
-            .help(localizedUI("Локальные репорты этой утилиты"))
             if let notice = host.menuIconNotice {
                 Text(notice).font(.system(size: 11)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
             }

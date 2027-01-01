@@ -296,7 +296,7 @@ struct WindowsView<Model: WindowsModel>: View {
                 if model.snapshot.extendedLayout == true {
                     DSRow(title: "Повтор команды", subtitle: "Для половин экрана и сдвига к краю") {
                         Picker(localizedUI("При повторе"), selection: bind(\.repetition)) {
-                            ForEach(WindowRepeat.allCases, id: \.self) { Text($0.title) }
+                            ForEach(WindowRepeat.allCases, id: \.self) { Text(localizedUI($0.title)) }
                         }.labelsHidden().frame(width: 220)
                     }
                     toggle("Сохранять размер на другом мониторе", \.preserveSize)

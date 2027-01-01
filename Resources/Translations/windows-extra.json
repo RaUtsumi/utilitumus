@@ -1,4 +1,6 @@
 {
+    "Есть совпадения с текущими сочетаниями. Изменения отменены": ["Some shortcuts are already in use. No changes were made.", "Algunos atajos ya están en uso. No se aplicaron cambios."],
+    "Нужен файл до 64 КБ": ["Choose a file up to 64 KB.", "Elige un archivo de hasta 64 KB."],
     "Изменить сочетание": ["Change shortcut", "Cambiar atajo"],
     "Убрать сочетание": ["Clear shortcut", "Quitar atajo"],
     "Вернуть стандартное": ["Restore default", "Restaurar predeterminado"],

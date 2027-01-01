@@ -126,7 +126,7 @@ struct BrowserView: View {
     }
 
     private func caption(_ text: String) -> some View {
-        Text(text).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.42))
+        Text(localizedUI(text)).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.42))
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 6)
     }
@@ -158,7 +158,7 @@ struct BrowserView: View {
     private func introStep(_ icon: String, _ title: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon).font(.system(size: 12)).foregroundStyle(tint)
-            Text(title).font(.system(size: 12)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+            Text(localizedUI(title)).font(.system(size: 12)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
         }
     }
 
@@ -494,7 +494,7 @@ struct BrowserView: View {
     private func hotkeyRow(_ keys: String, _ text: String) -> some View {
         HStack(spacing: 10) {
             DSKeyCaps(keys).frame(width: 74, alignment: .leading)
-            Text(text).font(.system(size: 12)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+            Text(localizedUI(text)).font(.system(size: 12)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14).padding(.vertical, 4)

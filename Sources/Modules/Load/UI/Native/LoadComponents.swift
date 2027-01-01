@@ -420,7 +420,7 @@ struct MemoryCard: View {
                 } label: {
                     HStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 2).fill(p.baseColor).frame(width: 10, height: 10)
-                        Text(p.title)
+                        Text(localizedUI(p.title))
                         Spacer(minLength: 4)
                         Text(Fmt.mb(p.mb(m))).fontWeight(.semibold).monospacedDigit()
                         if mode == .full { DisclosureChevron(open: drill == p) }
@@ -429,7 +429,7 @@ struct MemoryCard: View {
                     .hoverRow(selected: drill == p, enabled: mode == .full)
                 }
                 .buttonStyle(.plain)
-                .help(p == .wired ? "Ядро macOS, драйверы, видеопамять" : p.title)
+                .help(localizedUI(p == .wired ? "Ядро macOS, драйверы, видеопамять" : p.title))
                 .allowsHitTesting(mode == .full)
             }
         }

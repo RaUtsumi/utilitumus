@@ -66,7 +66,7 @@ struct ClipboardView<Model: ClipboardModel>: View {
     }
 
     private func caption(_ text: String) -> some View {
-        Text(text).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.4)).padding(.horizontal, 6)
+        Text(localizedUI(text)).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.4)).padding(.horizontal, 6)
     }
 
     // MARK: Управление
@@ -414,7 +414,7 @@ private struct SpaceRow<Model: ClipboardModel>: View {
                             .overlay(Circle().stroke(.white.opacity(entry.id == space.colorID ? 0.95 : 0.15),
                                                      lineWidth: entry.id == space.colorID ? 2 : 1))
                     }
-                    .buttonStyle(.plain).help(entry.name)
+                    .buttonStyle(.plain).help(localizedUI(entry.name))
                 }
             }
             .padding(12)
@@ -428,6 +428,6 @@ private struct SpaceRow<Model: ClipboardModel>: View {
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(.white.opacity(0.07)))
         }
-        .buttonStyle(.plain).disabled(disabled).help(help).accessibilityLabel(help)
+        .buttonStyle(.plain).disabled(disabled).help(localizedUI(help)).accessibilityLabel(localizedUI(help))
     }
 }

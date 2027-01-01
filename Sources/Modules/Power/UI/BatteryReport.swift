@@ -32,7 +32,7 @@ struct BatteryReport: View {
     @State private var message: String?
     private var readings: String {
         let values = device.values.merging(device.lifetime) { first, _ in first }
-        return ([device.sample.date.formatted()] + values.keys.sorted().map { "\($0) — \(values[$0] ?? "")" }).joined(separator: "\n")
+        return ([device.sample.date.formatted()] + values.keys.sorted().map { "\(localizedUI($0)) — \(values[$0] ?? "")" }).joined(separator: "\n")
     }
     private func escaped(_ text: String) -> String {
         text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")

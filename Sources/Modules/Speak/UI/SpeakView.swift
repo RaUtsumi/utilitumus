@@ -134,8 +134,8 @@ struct SpeakView<Model: SpeakModel>: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            caption("Голос лучше качеством скачивается в системе: Системные настройки → Универсальный доступ → Устный контент → "
-                    + "Голос системы. Выбери русский голос и скачай улучшенное или премиум-качество.")
+            caption(localizedUI("Голос лучше качеством скачивается в системе: Системные настройки → Универсальный доступ → Устный контент → ")
+                    + localizedUI("Голос системы. Выбери русский голос и скачай улучшенное или премиум-качество."))
         }
     }
 
@@ -166,7 +166,7 @@ struct SpeakView<Model: SpeakModel>: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .bold))
-                    Text(pinned?.name ?? "Авто").font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                    Text(pinned?.name ?? localizedUI("Авто")).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                 }
                 .foregroundStyle(.white.opacity(0.9))
                 .padding(.horizontal, 11).frame(height: 26)

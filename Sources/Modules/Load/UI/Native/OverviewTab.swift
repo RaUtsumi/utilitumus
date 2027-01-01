@@ -76,7 +76,7 @@ struct FooterSection: View {
     var body: some View {
         let h = host
         VStack(alignment: .leading, spacing: 2) {
-            Text("Utilitumus · \(Fmt.mb(live.selfMemMB)) · CPU \(live.selfCPU.map { String(format: "%.1f%%", $0) } ?? "—") · замер \(Int(live.measureMillis.rounded())) мс")
+            Text("Utilitumus · \(Fmt.mb(live.selfMemMB)) · CPU \(live.selfCPU.map { String(format: "%.1f%%", $0) } ?? "—") · " + localizedFormat("замер %@ мс", String(Int(live.measureMillis.rounded()))))
             Text(localizedFormat("%@ · %@ GB · macOS %@ · аптайм %@", "\(h.chip)", "\(Fmt.gb(Double(h.ramMB)))", "\(h.macOS)", "\(Fmt.duration(h.uptime))"))
         }
         .font(.caption).foregroundStyle(.secondary).monospacedDigit()

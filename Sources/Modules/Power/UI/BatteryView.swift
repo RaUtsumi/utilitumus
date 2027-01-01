@@ -29,7 +29,7 @@ struct BatteryView: View {
                 HStack {
                     Picker(localizedUI("Устройство"), selection: Binding(get: { id }, set: { selected = $0 })) {
                         ForEach(names.keys.sorted(), id: \.self) { key in
-                            Text((names[key] ?? "") + (state.devices.contains { $0.id == key } ? "" : " · нет связи")).tag(key)
+                            Text((names[key] ?? "") + (state.devices.contains { $0.id == key } ? "" : localizedUI(" · нет связи"))).tag(key)
                         }
                     }.labelsHidden().frame(maxWidth: 260)
                     Spacer()
@@ -114,13 +114,13 @@ struct BatteryView: View {
         if let samples = state.history[id]?.samples, let first = samples.first, let last = samples.last {
             DSSection(localizedFormat("Замеры · %@", "\(samples.count)")) {
                 Picker(localizedUI("Показатель"), selection: $metric) {
-                    ForEach(BatteryMetric.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(BatteryMetric.allCases, id: \.self) { Text(localizedUI($0.rawValue)).tag($0) }
                 }.padding(12)
                 if samples.contains(where: { metric.value($0) != nil }) {
                     Chart(samples) { sample in
                         if let value = metric.value(sample) {
-                            LineMark(x: .value("Дата", sample.date), y: .value(metric.rawValue, value))
-                            PointMark(x: .value("Дата", sample.date), y: .value(metric.rawValue, value)).symbolSize(12)
+                            LineMark(x: .value(localizedUI("Дата"), sample.date), y: .value(localizedUI(metric.rawValue), value))
+                            PointMark(x: .value(localizedUI("Дата"), sample.date), y: .value(localizedUI(metric.rawValue), value)).symbolSize(12)
                         }
                     }.foregroundStyle(tint).frame(height: 165).padding(14)
                     ForEach(first.date == last.date ? [last] : [first, last]) { sample in
@@ -154,7 +154,7 @@ struct BatteryView: View {
             }
             DSRow(title: "Строка меню", subtitle: "Закрепи значок «Батареи» в Utilitumus.") {
                 Picker("", selection: Binding(get: { state.settings.menu }, set: { send(.menu($0)) })) {
-                    ForEach(BatteryMenu.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(BatteryMenu.allCases, id: \.self) { Text(localizedUI($0.rawValue)).tag($0) }
                 }.labelsHidden().frame(width: 164)
             }
         }

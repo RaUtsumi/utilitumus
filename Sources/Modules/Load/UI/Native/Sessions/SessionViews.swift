@@ -17,7 +17,7 @@ struct SessionStatusDot: View {
     }
 
     var body: some View {
-        Circle().fill(color).frame(width: 8, height: 8).help(status.title)
+        Circle().fill(color).frame(width: 8, height: 8).help(localizedUI(status.title))
     }
 }
 
@@ -25,7 +25,7 @@ struct SessionStatusLabel: View {
     let status: SessionStatus
 
     var body: some View {
-        Text(status.title).font(.caption).foregroundStyle(.secondary).fixedSize()
+        Text(localizedUI(status.title)).font(.caption).foregroundStyle(.secondary).fixedSize()
     }
 }
 
@@ -204,7 +204,7 @@ struct SessionCard: View {
                 // Последний шаг и запрос — из хвоста транскрипта.
                 if !s.activity.lastAction.isEmpty {
                     HStack(spacing: 4) {
-                        Text(s.status.isWorking ? "Сейчас:" : "Последнее:").foregroundStyle(.secondary)
+                        Text(localizedUI(s.status.isWorking ? "Сейчас:" : "Последнее:")).foregroundStyle(.secondary)
                         Text(s.activity.lastAction).lineLimit(1).truncationMode(.tail).help(s.activity.lastAction)
                         if let ago = since(s.activity.lastActionTS, now: now) {
                             Text(localizedFormat("· %@ назад", "\(ago)")).foregroundStyle(.secondary).monospacedDigit().fixedSize()
@@ -283,7 +283,7 @@ struct SessionsSimpleSection: View {
                 LoadLine {
                     HStack(spacing: 10) {
                         SessionStatusDot(status: s.status)
-                        Text(s.name).font(DS.rowTitle).lineLimit(1).help(s.isSelf ? "это текущая сессия — её отсюда не останавливают" : s.name)
+                        Text(s.name).font(DS.rowTitle).lineLimit(1).help(s.isSelf ? localizedUI("это текущая сессия — её отсюда не останавливают") : s.name)
                         Spacer()
                         SessionStatusLabel(status: s.status)
                         Text(Fmt.mb(s.memMB)).monospacedDigit()
@@ -412,7 +412,7 @@ struct MuxSection: View {
             HStack(spacing: 8) {
                 Circle().fill(on ? Color.green : Color.secondary.opacity(0.4)).frame(width: 8, height: 8)
                 Text(name).font(DS.rowTitle)
-                Text(!on ? "не запущен" : items.isEmpty ? "запущен, пусто" : items.joined(separator: " · "))
+                Text(!on ? localizedUI("не запущен") : items.isEmpty ? localizedUI("запущен, пусто") : items.joined(separator: " · "))
                     .foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 0)
             }
