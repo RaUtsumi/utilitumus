@@ -4,11 +4,11 @@
 <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/faq.html">
 <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/faq.html">
 <meta property="og:title" content="Frequently asked questions · Utilitumus">
-<meta property="og:description" content="Installation, permissions and updates for launcher 0.10.0 and 14 utilities. You need an Apple silicon Mac running macOS 14.2 or later.">
+<meta property="og:description" content="Installation, permissions and updates for launcher 0.10.1 and 14 utilities. You need an Apple silicon Mac running macOS 14.2 or later.">
 <meta property="og:url" content="https://rautsumi.github.io/utilitumus/en/faq.html">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/appicon.png"><title>Frequently asked questions · Utilitumus</title>
-<meta name="description" content="Installation, permissions and updates for launcher 0.10.0 and 14 utilities. You need an Apple silicon Mac running macOS 14.2 or later.">
+<meta name="description" content="Installation, permissions and updates for launcher 0.10.1 and 14 utilities. You need an Apple silicon Mac running macOS 14.2 or later.">
 <link rel="stylesheet" href="../en/paper.css"><link rel="stylesheet" href="../ru/guides.css">
 <link rel="stylesheet" href="../ru/faq.css"><script defer src="../ru/faq.js"></script><link rel="icon" href="../assets/appicon.png">
     <script src="../assets/theme.js"></script>
@@ -24,8 +24,8 @@
       <a href="faq.html" aria-current="page">FAQ</a></nav>
     </header>
     <main class="faq" id="content" tabindex="-1"><a class="back" href="./index.html">← All 14 guides</a>
-<div class="guide-tag">Utilitumus 0.10.0</div>
-<h1>Frequently asked questions</h1><p>Installation, permissions and updates for launcher 0.10.0 and 14 utilities. You need an Apple silicon Mac running macOS 14.2 or later.</p>
+<div class="guide-tag">Utilitumus 0.10.1</div>
+<h1>Frequently asked questions</h1><p>Installation, permissions and updates for launcher 0.10.1 and 14 utilities. You need an Apple silicon Mac running macOS 14.2 or later.</p>
 <nav class="topics" aria-label="FAQ topics">
 <a href="#installation">Installation</a>
 <a href="#privacy">Permissions</a>
@@ -37,10 +37,10 @@
 <p>Open its <a href="./index.html">guide</a>, download the utility ZIP and open the extracted app from Applications. Use the launcher if you want a Store to install and update utilities or want them to start automatically.</p>
 </details>
 <details id="ai-modules" tabindex="-1"><summary>Do I need an AI subscription? Can I connect Codex?</summary>
-<p>All 14 utilities work without an AI subscription. In Utilitumus 0.10.0, press <strong>⌘K</strong> to open the Assistant preview. It uses Codex CLI signed in with a ChatGPT account that has Codex access. Try “Show me the Windows utility.” The Center checks the proposed action. Review it, then press <strong>⌘Return</strong> to confirm or <strong>Esc</strong> to cancel.</p><p>The preview handles one supported action per request. Recommendations and multi-step setup are planned. <a href="https://github.com/RaUtsumi/utilitumus/blob/v0.10.0/docs/assistant.md">Assistant guide</a></p>
+<p>All 14 utilities work without an AI subscription. In Utilitumus 0.10.1, press <strong>⌘K</strong> to open the Assistant preview. It uses Codex CLI signed in with a ChatGPT account that has Codex access. Try “Show me the Windows utility.” The Center checks the proposed action. Review it, then press <strong>⌘Return</strong> to confirm or <strong>Esc</strong> to cancel.</p><p>The preview handles one supported action per request. Recommendations and multi-step setup are planned. <a href="https://github.com/RaUtsumi/utilitumus/blob/v0.10.1/docs/assistant.md">Assistant guide</a></p>
 </details>
 <details id="store" tabindex="-1"><summary>How do I install utilities from the Store?</summary>
-<p><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip">Download Utilitumus 0.10.0</a>, extract the ZIP, move <code>Utilitumus.app</code> to Applications and open it. In <strong>Store</strong>, select a utility, review its permissions and click <strong>Install</strong> or <strong>＋</strong> on its card. Open the installed utility from the sidebar.</p>
+<p><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.1/Utilitumus.zip">Download Utilitumus 0.10.1</a>, extract the ZIP, move <code>Utilitumus.app</code> to Applications and open it. In <strong>Store</strong>, select a utility, review its permissions and click <strong>Install</strong> or <strong>＋</strong> on its card. Open the installed utility from the sidebar.</p>
 </details>
 <details id="terminal" tabindex="-1"><summary>How do I install a single utility from Terminal?</summary>
 <p>From the root of a local copy of the repository, run <code>bash install.sh awake --dry-run</code>. This example downloads the catalog and the Stay Awake archive to a temporary folder, verifies the archive and signature, and shows the installation paths. It leaves the utility and its service uninstalled.</p>
@@ -86,6 +86,9 @@
 <details id="updates" tabindex="-1"><summary>Where can I find the version and check for updates?</summary>
 <p>Open <strong>About</strong> to see the launcher version. Click <strong>Check for Updates</strong>. You decide when to install a launcher update.</p>
 <p>Utilities update separately. When an update is available, click <strong>Update</strong> in the Store. With the launcher closed, some utilities can update themselves when it’s safe to restart. <strong>Update Fans and Clipboard manually.</strong> For a standalone utility, quit it and replace the app with the ZIP from its guide. If you installed a service from Terminal, rerun the installer with the same utility ID.</p>
+</details>
+<details id="github-403" tabindex="-1"><summary>What if the Center shows “GitHub returned HTTP 403”?</summary>
+<p>Quit the Center with <strong>⌘Q</strong>. <a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.1/Utilitumus.zip">Download Utilitumus 0.10.1</a>, unzip it and replace <code>Utilitumus.app</code> in Applications. Open that copy and check the version in <strong>About</strong>. Then open the Store to update your utilities. You can keep your settings and installed utilities.</p>
 </details>
 <details id="issues" tabindex="-1"><summary>How do I report a problem?</summary>
 <p>In <a href="https://github.com/RaUtsumi/utilitumus/issues">GitHub Issues</a>, include your macOS and utility versions, plus the launcher version if installed. Describe how you installed the utility, what you did and what you expected. For background issues, say whether you closed the window or quit with ⌘Q. Remove personal information and tokens from screenshots and logs.</p>
