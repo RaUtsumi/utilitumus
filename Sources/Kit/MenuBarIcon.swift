@@ -160,6 +160,9 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
     }
 
     private let item: NSStatusItem
+    #if KIT_TEST_DEFAULTS
+    var usesTemplateIcon: Bool { item.button?.image?.isTemplate == true }
+    #endif
     private let module: Module
     private let content: () -> Content
     private let perform: (LinkQuickAction) -> Void

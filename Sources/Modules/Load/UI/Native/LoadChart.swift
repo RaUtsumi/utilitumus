@@ -311,7 +311,7 @@ struct HistorySpark: View, Equatable {
             let used = range({ $0.usedMB }, minSpan: 2048), swap = range({ $0.swapMB }, minSpan: 1024)
             let hours = Double((points.last?.ts ?? 0) - (points.first?.ts ?? 0)) / 3600
             VStack(alignment: .leading, spacing: 4) {
-                Text(localizedFormat("За %@: занято %@–%@ GB · своп %@–%@ GB", "\(hours >= 1 ? "\(Int(hours.rounded())) ч" : Fmt.duration(hours * 3600))", "\(Fmt.gb(used.lowerBound + 1))", "\(Fmt.gb(used.upperBound))", "\(Fmt.gb(max(0, swap.lowerBound)))", "\(Fmt.gb(swap.upperBound))"))
+                Text(localizedFormat("За %@: занято %@–%@ GB · своп %@–%@ GB", "\(hours >= 1 ? localizedFormat("%@ ч", String(Int(hours.rounded()))) : LoadDisplayText.duration(hours * 3600))", "\(Fmt.gb(used.lowerBound + 1))", "\(Fmt.gb(used.upperBound))", "\(Fmt.gb(max(0, swap.lowerBound)))", "\(Fmt.gb(swap.upperBound))"))
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 Chart(points) { p in
                     AreaMark(x: .value("t", Date(timeIntervalSince1970: TimeInterval(p.ts))), yStart: .value("низ", used.lowerBound),

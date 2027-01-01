@@ -114,7 +114,7 @@ final class PowerModule: SatelliteModule, ObservableObject {
         #if !KIT_TEST_DEFAULTS
         guard !triggered.isEmpty else { return }
         let content = UNMutableNotificationContent()
-        content.title = device.name
+        content.title = device.displayName
         content.body = triggered.sorted().joined(separator: " · ")
         content.sound = .default
         UNUserNotificationCenter.current().add(.init(identifier: "power." + device.id, content: content, trigger: nil))

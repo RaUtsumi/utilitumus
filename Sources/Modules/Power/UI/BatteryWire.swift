@@ -35,10 +35,30 @@ struct BatteryDevice: Codable, Equatable, Sendable, Identifiable {
         guard let minutes else { return "—" }
         return localizedFormat("%@ ч %@ мин", String(minutes / 60), String(minutes % 60))
     }
-    var menuLine: String { "\(name) · \(chargeText) · \(localizedUI(source))" }
+    var displayName: String { id == "mac" && name == "Этот Mac" ? localizedUI(name) : name }
+
+    // Older snapshots carry preformatted units. Keep the original wire keys and device data.
+    private static func displayReading(_ key: String, _ value: String) -> String {
+        let unit: String
+        switch key {
+        case "Адаптер": unit = " Вт"
+        case "Напряжение ячеек", "Максимальное напряжение", "Минимальное напряжение": unit = " В"
+        case "Пиковый ток зарядки", "Пиковый ток разрядки": unit = " А"
+        case "Время работы": unit = " ч"
+        case "Номинальная ёмкость": unit = " мА·ч"
+        default: return value
+        }
+        return value.replacingOccurrences(of: unit, with: localizedUI(unit))
+    }
+
+    var lifetimeReadings: [String: String] {
+        Dictionary(uniqueKeysWithValues: lifetime.map { ($0.key, Self.displayReading($0.key, $0.value)) })
+    }
+
+    var menuLine: String { "\(displayName) · \(chargeText) · \(localizedUI(source))" }
     var chargeText: String { sample.level.map { "\($0)%" } ?? "—" }
     var values: [String: String] {
-        var rows = details
+        var rows = Dictionary(uniqueKeysWithValues: details.map { ($0.key, Self.displayReading($0.key, $0.value)) })
         rows["Заряд"] = chargeText
         rows["Питание"] = localizedUI(source)
         if minutes != nil { rows[charging ? "До полной зарядки" : "До разрядки"] = timeText }
@@ -77,11 +97,11 @@ struct BatteryAlerts: Codable, Equatable, Sendable {
     func active(_ device: BatteryDevice) -> Set<String> {
         var alerts = Set<String>()
         if let level = device.sample.level {
-            if low > 0 && !device.plugged && level <= low { alerts.insert("Заряд снизился до \(low)% или ниже") }
-            if high > 0 && device.plugged && level >= high { alerts.insert("Заряд достиг \(high)%") }
+            if low > 0 && !device.plugged && level <= low { alerts.insert(localizedFormat("Заряд снизился до %@% или ниже", String(low))) }
+            if high > 0 && device.plugged && level >= high { alerts.insert(localizedFormat("Заряд достиг %@%", String(high))) }
         }
         if time > 0 && !device.plugged, let minutes = device.minutes, minutes <= time {
-            alerts.insert("Осталось не больше \(time) мин")
+            alerts.insert(localizedFormat("Осталось не больше %@ мин", String(time)))
         }
         return alerts
     }

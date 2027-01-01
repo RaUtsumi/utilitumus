@@ -51,7 +51,7 @@ func hotLabel(_ kids: [SessionChild]) -> String? {
 }
 
 private func since(_ ts: TimeInterval?, now: TimeInterval) -> String? {
-    ts.map { Fmt.duration(max(0, now - $0)) }
+    ts.map { LoadDisplayText.duration(max(0, now - $0)) }
 }
 
 /// «~/…» вместо /Users/имя/….
@@ -87,7 +87,7 @@ struct SessionChildRow: View {
             }
             Spacer()
             Text(child.memMB.map { Fmt.mb($0) } ?? "—").monospacedDigit().frame(width: 76, alignment: .trailing)
-            Text(Fmt.duration(child.age)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
+            Text(LoadDisplayText.duration(child.age)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
             if child.stoppable {
                 StopButton(help: localizedFormat("Остановить %@", "\(child.name)"), action: onStop)
             } else {
@@ -249,8 +249,8 @@ struct SessionCard: View {
     private var meta: String {
         let s = session
         var parts = ["PID \(s.pid)"]
-        if s.startedAt > 0 { parts.append(localizedFormat("возраст %@", "\(Fmt.duration(max(0, now - s.startedAt)))")) }
-        parts.append(s.lastActivity > 0 ? localizedFormat("активность %@ назад", "\(Fmt.duration(max(0, now - s.lastActivity)))") : "активность —")
+        if s.startedAt > 0 { parts.append(localizedFormat("возраст %@", "\(LoadDisplayText.duration(max(0, now - s.startedAt)))")) }
+        parts.append(s.lastActivity > 0 ? localizedFormat("активность %@ назад", "\(LoadDisplayText.duration(max(0, now - s.lastActivity)))") : "активность —")
         if !s.children.isEmpty { parts.append(localizedFormat("сам %@", "\(Fmt.mb(max(0, s.memMB - s.kidsMB)))")) }
         if !s.version.isEmpty { parts.append("v\(s.version)") }
         return parts.joined(separator: " · ")
@@ -332,7 +332,7 @@ struct SessionsCompactSection: View {
                             Spacer()
                             if let hot = hotLabel(s.children) { SessionChip(text: hot, tint: .orange).monospacedDigit() }
                             Text(Fmt.mb(s.memMB)).monospacedDigit()
-                            Text(Fmt.duration(max(0, now - s.startedAt))).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                            Text(LoadDisplayText.duration(max(0, now - s.startedAt))).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                                 .frame(width: 44, alignment: .trailing)
                             DisclosureChevron(open: false)
                         }
@@ -439,7 +439,7 @@ struct OrphansSection: View {
                         }
                         Spacer()
                         Text(Fmt.mb(o.memMB)).monospacedDigit()
-                        Text(Fmt.duration(o.age)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
+                        Text(LoadDisplayText.duration(o.age)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .trailing)
                         if stoppable.contains(o.pid) {
                             StopButton(help: localizedFormat("Остановить %@", "\(o.name)")) { onStop(o) }
                         } else {
@@ -464,7 +464,7 @@ struct AIMemoryKPI: View {
             open.toggle()
         } label: {
             KPITile(title: "ИИ", value: Fmt.gb(ai.totalMB), unit: "GB",
-                    subtitle: Fmt.plural(ai.count, "процесс", "процесса", "процессов"))
+                    subtitle: LoadDisplayText.processes(ai.count))
                 .overlay(alignment: .topTrailing) { DisclosureChevron(open: open) }
                 .contentShape(Rectangle())
                 .hoverRow(selected: open)
@@ -489,7 +489,7 @@ struct AIDrillPanel: View {
             ForEach(ai.parts) { p in
                 HStack {
                     Text(p.label).lineLimit(1)
-                    Text(p.count > 0 ? localizedFormat("%@ проц.", "\(p.count)") : "не запущено").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    Text(p.count > 0 ? localizedFormat("%@ проц.", "\(p.count)") : localizedUI("не запущено")).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                     Spacer()
                     Text(Fmt.mb(p.memMB)).monospacedDigit()
                     ShareBar(values: [p.memMB], maximum: total, width: 60)

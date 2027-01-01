@@ -175,35 +175,35 @@ struct BrowserView: View {
         VStack(alignment: .leading, spacing: 6) {
             DSSection("Статус") {
                 if isDefault {
-                    BRow(title: "Браузер по умолчанию", subtitle: "Utilitumus", minHeight: 44) {
+                    BRow(title: localizedUI("Браузер по умолчанию"), subtitle: "Utilitumus", minHeight: 44) {
                         symbolTile("checkmark.circle.fill")
                     } trailing: { EmptyView() }
                     if let fallback = catalog.fallback {
-                        BRow(title: "Вернуть системе", subtitle: fallback.name, minHeight: 44) {
+                        BRow(title: localizedUI("Вернуть системе"), subtitle: fallback.name, minHeight: 44) {
                             symbolTile("arrow.uturn.backward")
                         } trailing: {
                             DSButton("Вернуть", small: true) { setDefault(to: fallback.url) }.disabled(busy)
                         }
                     } else {
-                        BRow(title: "Нет основного браузера", subtitle: "Отметь звёздочкой, чтобы вернуть", minHeight: 44) {
+                        BRow(title: localizedUI("Нет основного браузера"), subtitle: localizedUI("Отметь звёздочкой, чтобы вернуть"), minHeight: 44) {
                             symbolTile("arrow.uturn.backward")
                         } trailing: { EmptyView() }
                     }
                 } else {
-                    BRow(title: "Не по умолчанию", subtitle: defaultName.map { localizedFormat("Сейчас: %@", "\($0)") }, minHeight: 44) {
+                    BRow(title: localizedUI("Не по умолчанию"), subtitle: defaultName.map { localizedFormat("Сейчас: %@", "\($0)") }, minHeight: 44) {
                         symbolTile("globe")
                     } trailing: { EmptyView() }
                 }
                 if let errorText {
                     BRow(title: errorText, minHeight: 44) { symbolTile("exclamationmark.triangle") } trailing: { EmptyView() }
                 }
-                BRow(title: "Тест-ссылка", subtitle: "example.com", minHeight: 44) {
+                BRow(title: localizedUI("Тест-ссылка"), subtitle: "example.com", minHeight: 44) {
                     symbolTile("checkmark.seal")
                 } trailing: {
                     DSButton("Проверить", small: true) { openTest() }
                 }
                 if introHidden && !isDefault {
-                    BRow(title: "Быстрый старт", minHeight: 44) { symbolTile("lightbulb") } trailing: {
+                    BRow(title: localizedUI("Быстрый старт"), minHeight: 44) { symbolTile("lightbulb") } trailing: {
                         DSButton("Показать", small: true) { introHidden = false }
                     }
                 }
@@ -262,10 +262,10 @@ struct BrowserView: View {
         return VStack(alignment: .leading, spacing: 6) {
             DSSection("Браузеры", trailing: "Порядок — перетаскиванием") {
                 if catalog.browsers.isEmpty {
-                    BRow(title: "Браузеры не найдены", dimmed: true, inset: 14) { EmptyView() } trailing: { EmptyView() }
+                    BRow(title: localizedUI("Браузеры не найдены"), dimmed: true, inset: 14) { EmptyView() } trailing: { EmptyView() }
                 } else {
                     if shown.isEmpty {
-                        BRow(title: "Все браузеры скрыты", dimmed: true, inset: 14, minHeight: rowHeight) { EmptyView() } trailing: { EmptyView() }
+                        BRow(title: localizedUI("Все браузеры скрыты"), dimmed: true, inset: 14, minHeight: rowHeight) { EmptyView() } trailing: { EmptyView() }
                     } else {
                         List {
                             ForEach(shown) { browser in
@@ -355,7 +355,7 @@ struct BrowserView: View {
         let keyCode = catalog.effectiveKeys[browser.id]
         let recording = recorder.recordingID == browser.id
         return BRow(title: browser.name,
-                    subtitle: recording ? "нажми клавишу · ⌫ снять · Esc" : nil,
+                    subtitle: recording ? localizedUI("нажми клавишу · ⌫ снять · Esc") : nil,
                     subtitleColor: recording ? tint : nil,
                     minHeight: rowHeight) {
             Image(nsImage: browser.icon).resizable().frame(width: 28, height: 28)
@@ -407,7 +407,7 @@ struct BrowserView: View {
         VStack(alignment: .leading, spacing: 6) {
             DSSection("Правила", trailing: catalog.rules.isEmpty ? nil : "\(catalog.rules.count)") {
                 if catalog.rules.isEmpty {
-                    BRow(title: "Правил нет", dimmed: true, inset: 14) { EmptyView() } trailing: { EmptyView() }
+                    BRow(title: localizedUI("Правил нет"), dimmed: true, inset: 14) { EmptyView() } trailing: { EmptyView() }
                 }
                 ForEach(catalog.rules) { rule in
                     ruleRow(rule)

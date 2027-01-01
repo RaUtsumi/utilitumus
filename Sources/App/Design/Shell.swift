@@ -322,7 +322,6 @@ private struct TrafficLightProbe: NSViewRepresentable {
 struct DSSidebarFooter: View {
     @ObservedObject var updater = Updater.shared
     @ObservedObject private var updates = UpdateAll.shared
-    @ObservedObject private var reports = ReportService.shared
     @Binding var showAbout: Bool
     @Binding var showStore: Bool
     @Binding var showSettings: Bool
@@ -374,11 +373,6 @@ struct DSSidebarFooter: View {
                 showAbout = false
                 showStore = false
                 showSettings = true
-            }
-            FooterLink(icon: "exclamationmark.bubble",
-                       title: "Репорты",
-                       selected: reports.isHistoryPresented) {
-                reports.openHistory()
             }
             FooterLink(icon: "info.circle", title: "О проекте", selected: showAbout) {
                 peeked = nil
@@ -461,6 +455,10 @@ private struct FooterLink: View {
                    normal: selected ? tint.opacity(0.26) : .clear,
                    hovered: selected ? tint.opacity(0.26) : .white.opacity(0.06))
         .onTapGesture(perform: action)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(localizedUI(title))
         .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAction { action() }
     }
 }

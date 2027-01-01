@@ -531,9 +531,6 @@ struct AppCommands: Commands {
         CommandGroup(after: .appInfo) {
             Button(localizedUI("Проверить обновления…")) { Updater.shared.check() }
             Button(localizedUI("Что нового…")) { WhatsNew.shared.isShown = true }
-            Divider()
-            Button(localizedUI("Создать репорт…")) { NotificationCenter.default.post(name: .openReportEditor, object: nil) }
-            Button(localizedUI("Репорты…")) { ReportService.shared.openHistory() }
         }
         // Свой пункт: системный «Settings…» без локализации в Info.plist был бы английским.
         CommandGroup(replacing: .appSettings) {

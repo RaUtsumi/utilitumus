@@ -37,7 +37,7 @@ struct OverviewTab<Model: LoadModel>: View {
                     let freeable = s.advice.filter { $0.stopPid != nil }
                     let freeMB = Double(freeable.reduce(0) { $0 + $1.savesMB })
                     KPITile(title: "Освободить", value: freeable.isEmpty ? "—" : freeMB < 1024 ? String(Int(freeMB)) : Fmt.gb(freeMB),
-                            unit: freeMB < 1024 ? "MB" : "GB", subtitle: freeable.isEmpty ? "нечего" : "по " + Fmt.plural(freeable.count, "подсказке", "подсказкам", "подсказкам"))
+                            unit: freeMB < 1024 ? "MB" : "GB", subtitle: LoadDisplayText.tips(freeable.count))
                 }
             }
             if aiOpen { LoadLine { AIDrillPanel(ai: s.sessions.ai) } }
@@ -77,7 +77,7 @@ struct FooterSection: View {
         let h = host
         VStack(alignment: .leading, spacing: 2) {
             Text("Utilitumus · \(Fmt.mb(live.selfMemMB)) · CPU \(live.selfCPU.map { String(format: "%.1f%%", $0) } ?? "—") · " + localizedFormat("замер %@ мс", String(Int(live.measureMillis.rounded()))))
-            Text(localizedFormat("%@ · %@ GB · macOS %@ · аптайм %@", "\(h.chip)", "\(Fmt.gb(Double(h.ramMB)))", "\(h.macOS)", "\(Fmt.duration(h.uptime))"))
+            Text(localizedFormat("%@ · %@ GB · macOS %@ · аптайм %@", "\(h.chip)", "\(Fmt.gb(Double(h.ramMB)))", "\(h.macOS)", "\(LoadDisplayText.duration(h.uptime))"))
         }
         .font(.caption).foregroundStyle(.secondary).monospacedDigit()
         .padding(.horizontal, 6)

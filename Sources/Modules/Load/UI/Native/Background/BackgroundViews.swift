@@ -53,6 +53,33 @@ extension AgentItem {
     }
 }
 
+// Translate known legacy messages at display time. Leave log contents and identifiers intact.
+enum BackgroundCopy {
+    static func text(_ source: String) -> String {
+        let protected = "Не трогаю: "
+        if source.hasPrefix(protected) {
+            return localizedFormat("Не трогаю: %@", localizedUI(String(source.dropFirst(protected.count))))
+        }
+        for prefix in ["Остановлен до следующего входа", "Убран из автозапуска",
+                       "Остановлен и убран из автозапуска", "Возвращён в автозапуск",
+                       "Агент не остановился: launchctl list всё ещё показывает pid"] {
+            let separator = prefix.hasSuffix("pid") ? " " : ": "
+            if source.hasPrefix(prefix + separator) {
+                return localizedUI(prefix) + String(source.dropFirst(prefix.count))
+            }
+        }
+        if source.hasPrefix("Остановлено "),
+           let split = source.range(of: ", освобождено ≈"),
+           let count = source.split(separator: " ").dropFirst().first.flatMap({ Int($0) }) {
+            let amount = String(source[split.upperBound...])
+            if InterfaceLanguage.stored() == .russian { return source }
+            if count == 1 { return localizedFormat("Остановлен один процесс, освобождено ≈%@", amount) }
+            return localizedFormat("Остановлено процессов: %@, освобождено ≈%@", String(count), amount)
+        }
+        return localizedUI(source)
+    }
+}
+
 // MARK: Агент
 
 struct AgentRow: View {
@@ -75,11 +102,11 @@ struct AgentRow: View {
                     TagLabel(text: "KeepAlive", help: "launchd поднимет его снова, если просто убить процесс")
                 }
                 Spacer(minLength: 8)
-                Text(agent.stateText).foregroundStyle(.secondary).monospacedDigit()
+                Text(localizedUI(agent.stateText)).foregroundStyle(.secondary).monospacedDigit()
                     .help(agent.refusal != nil && agent.isRunning ? localizedUI("Не входит в итог: отсюда не остановить") : "")
             }
             if !agent.note.isEmpty {
-                Text(agent.note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(BackgroundCopy.text(agent.note)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if let place = agent.place { PlaceLabel(place: place, showHome: false) }
             HStack(spacing: 8) {
@@ -119,7 +146,7 @@ struct JournalSection: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Image(systemName: e.ok ? "checkmark.circle" : "xmark.circle")
                             .foregroundStyle(e.ok ? Color.green : Color.orange)
-                        Text(e.message).lineLimit(2).truncationMode(.middle)
+                        Text(BackgroundCopy.text(e.message)).lineLimit(2).truncationMode(.middle)
                         Spacer(minLength: 8)
                         Text(e.time, format: .dateTime.day().month().hour().minute())
                             .font(.caption).foregroundStyle(.secondary).monospacedDigit()

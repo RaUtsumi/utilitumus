@@ -36,6 +36,7 @@ import AppKit
                     NSMenuItem(title: MenuBarIcon.HubAction.open(URL(fileURLWithPath: "/mock")).title, action: nil, keyEquivalent: "")
                 }, hide: { fatalError() })
             defer { builder.remove() }
+            precondition(builder.usesTemplateIcon, "Expected a monochrome menu bar icon for \(module.rawValue)")
             for lang in ["ru", "en", "es", "en"] {
                 Kit.defaults.set(lang, forKey: InterfaceLanguage.key)
                 for line in lines {
@@ -63,6 +64,33 @@ import AppKit
         precondition(BatteryMenu.power.title(battery) == "+20.0 W")
         precondition(battery.timeText == "1 hr 25 min" && battery.values["Полная ёмкость"] == "5000 mAh")
         precondition(MenuBarIcon.statusTitle("Мой микрофон", module: .sound) == "Мой микрофон")
+        var mac = battery
+        mac.id = "mac"
+        mac.name = "Этот Mac"
+        mac.details = ["Адаптер": "140 Вт", "Напряжение ячеек": "4.227 · 4.228 · 4.225 В",
+                       "Номинальная ёмкость": "7709 мА·ч · 88.7%", "Контроллер": "bq40z651",
+                       "Записано на SSD с запуска": "138,63 GB", "Модель Mac": "MacBookPro18,1"]
+        mac.lifetime = ["Максимальное напряжение": "12 В", "Пиковый ток зарядки": "3 А", "Время работы": "10 ч"]
+        let original = mac
+        for language in ["en", "es", "ru", "en"] {
+            Kit.defaults.set(language, forKey: InterfaceLanguage.key)
+            InterfaceStrings.shared.language = InterfaceLanguage.stored()
+            let readings = mac.values.merging(mac.lifetimeReadings) { first, _ in first }
+            if language == "ru" {
+                precondition(mac.displayName == "Этот Mac" && readings["Адаптер"] == "140 Вт")
+            } else {
+                for (key, value) in readings {
+                    precondition((localizedUI(key) + value).range(of: "[А-Яа-яЁё]", options: .regularExpression) == nil, key)
+                }
+                precondition(readings["Номинальная ёмкость"] == "7709 mAh · 88.7%")
+                precondition(readings["Напряжение ячеек"] == "4.227 · 4.228 · 4.225 V")
+                precondition(readings["Адаптер"] == "140 W" && readings["Контроллер"] == "bq40z651")
+                precondition(mac.displayName == (language == "en" ? "This Mac" : "Este Mac"))
+            }
+            precondition(mac == original)
+        }
+        mac.id = "phone"
+        precondition(mac.displayName == "Этот Mac")
         if !failures.isEmpty { print(failures.sorted()); exit(1) }
         print("OK: all \(samples.count) utility menus, ru → en → es → en")
     }

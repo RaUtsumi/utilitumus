@@ -1,4 +1,6 @@
 - Choose English, Russian or Spanish in Settings. The selection also applies to standalone utilities.
 - Sound and Voice now translate additional labels, hints and accessibility text in the launcher.
-- Open Reports from the sidebar. Utility headers no longer show report controls. Mixer effects and Clipboard timestamps follow the selected language.
+- Hide feedback controls in the sidebar, app menu and utility headers. Keep saved reports. Mixer effects and Clipboard timestamps follow the selected language.
 - Menu bar status messages follow your language, including shortcut counts, dictation hints and battery readings.
+- Battery now translates sensor labels, power readings, units and the built-in Mac name in Sensors and reports.
+- Browser settings, System Load summaries and Battery history dates follow the language selected in the launcher.

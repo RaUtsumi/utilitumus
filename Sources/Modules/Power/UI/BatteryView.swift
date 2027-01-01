@@ -15,7 +15,8 @@ struct BatteryView: View {
     @State private var confirmCalibration = false
     private var names: [String: String] {
         var names = state.history.mapValues(\.name)
-        for device in state.devices { names[device.id] = device.name }
+        if names["mac"] == "Этот Mac" { names["mac"] = localizedUI("Этот Mac") }
+        for device in state.devices { names[device.id] = device.displayName }
         return names
     }
     private var id: String { names[selected] == nil ? state.devices.first?.id ?? names.keys.sorted().first ?? "mac" : selected }
@@ -36,18 +37,18 @@ struct BatteryView: View {
                     if let device = current {
                         Text(device.sample.date, style: .time).font(DS.rowSubtitle).foregroundStyle(.secondary)
                         DSButton("Сохранить", icon: "plus", small: true) { send(.save(device.id)) }.disabled(device.sample.level == nil)
-                        DSButton("Отчёт", icon: "printer", small: true) { report = true }
+                        DSButton("Экспорт", icon: "square.and.arrow.up", small: true) { report = true }
                     }
                 }
             }
-            if let message = error ?? state.notice { Text(message).font(DS.rowSubtitle) }
+            if let message = error ?? state.notice { Text(localizedUI(message)).font(DS.rowSubtitle) }
             if tab == "История" { history }
             else if tab == "Настройки" { settings }
             else if let device = current {
                 if tab == "Обзор" { overview(device) }
                 else {
                     rows("Показания", device.values)
-                    if !device.lifetime.isEmpty { rows("За срок службы батареи", device.lifetime) }
+                    if !device.lifetime.isEmpty { rows("За срок службы батареи", device.lifetimeReadings) }
                 }
             } else {
                 DSSection("Устройства") {
@@ -55,7 +56,7 @@ struct BatteryView: View {
                           subtitle: "Для iPhone и iPad включи поиск в настройках. Прошлые замеры доступны в истории.")
                 }
             }
-            if !state.mobileStatus.isEmpty { Text(state.mobileStatus).font(DS.rowSubtitle).foregroundStyle(.secondary) }
+            if !state.mobileStatus.isEmpty { Text(localizedUI(state.mobileStatus)).font(DS.rowSubtitle).foregroundStyle(.secondary) }
         }
         .alert(localizedUI("Удалить все замеры устройства?"), isPresented: Binding(get: { clearID != nil }, set: { if !$0 { clearID = nil } })) {
             Button(localizedUI("Удалить"), role: .destructive) { if let clearID { send(.clear(clearID)) } }
@@ -104,7 +105,7 @@ struct BatteryView: View {
 
     private func rows(_ title: String, _ values: [String: String]) -> some View {
         DSSection(title) {
-            ForEach(values.keys.sorted(), id: \.self) { key in
+            ForEach(values.keys.sorted { localizedUI($0).localizedStandardCompare(localizedUI($1)) == .orderedAscending }, id: \.self) { key in
                 DSRow(title: key) { Text(values[key] ?? "").monospacedDigit().textSelection(.enabled) }
             }
         }
@@ -122,9 +123,9 @@ struct BatteryView: View {
                             LineMark(x: .value(localizedUI("Дата"), sample.date), y: .value(localizedUI(metric.rawValue), value))
                             PointMark(x: .value(localizedUI("Дата"), sample.date), y: .value(localizedUI(metric.rawValue), value)).symbolSize(12)
                         }
-                    }.foregroundStyle(tint).frame(height: 165).padding(14)
+                    }.environment(\.locale, Locale(identifier: InterfaceStrings.shared.language.rawValue)).foregroundStyle(tint).frame(height: 165).padding(14)
                     ForEach(first.date == last.date ? [last] : [first, last]) { sample in
-                        DSRow(title: sample.date.formatted(date: .abbreviated, time: .shortened)) { Text(metric.text(sample)) }
+                        DSRow(title: sample.date.formatted(.dateTime.day().month().year().hour().minute().locale(Locale(identifier: InterfaceStrings.shared.language.rawValue)))) { Text(metric.text(sample)) }
                     }
                 } else { DSRow(title: "Нет показаний выбранного датчика") }
                 HStack {
@@ -138,7 +139,7 @@ struct BatteryView: View {
             }
             DSSection("Последние замеры") {
                 ForEach(samples.suffix(12).reversed()) { sample in
-                    DSRow(title: sample.date.formatted(date: .abbreviated, time: .shortened)) { Text(metric.text(sample)) }
+                    DSRow(title: sample.date.formatted(.dateTime.day().month().year().hour().minute().locale(Locale(identifier: InterfaceStrings.shared.language.rawValue)))) { Text(metric.text(sample)) }
                 }
             }
         } else { DSRow(title: "Замеров пока нет", subtitle: "Нажми «Сохранить» или включи автоматическую запись.") }
@@ -182,7 +183,7 @@ private struct BatteryThresholds: View {
     let send: (BatteryAction) -> Void
     @State private var alerts = BatteryAlerts()
     var body: some View {
-        DSSection("Уведомления · " + device.name, trailing: "0 — выключено") {
+        DSSection(localizedUI("Уведомления · ") + device.displayName, trailing: "0 — выключено") {
             DSRow(title: "Заряд упал до") { Stepper("\(alerts.low)%", value: $alerts.low, in: 0...100, step: 5) }
             DSRow(title: "Заряд достиг") { Stepper("\(alerts.high)%", value: $alerts.high, in: 0...100, step: 5) }
             if device.id == "mac" {
