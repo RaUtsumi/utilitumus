@@ -1,6 +1,6 @@
 # Contributing to Utilitumus
 
-[Русский](CONTRIBUTING.ru.md) · [Project overview](README.md)
+[Russian](CONTRIBUTING.ru.md) · [Project overview](README.md)
 
 Use [GitHub Issues](https://github.com/RaUtsumi/utilitumus/issues) to report a bug, suggest an improvement or propose a new utility. The maintainer writes all project code and does not accept external pull requests, patches or code snippets for inclusion.
 
