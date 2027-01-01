@@ -4,11 +4,11 @@
 <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/faq.html">
 <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/faq.html">
 <meta property="og:title" content="Частые вопросы · Utilitumus">
-<meta property="og:description" content="Установка, разрешения и обновления для Центра 0.9.13 и 14 утилит. Нужен Mac с Apple Silicon и macOS 14.2 или новее.">
+<meta property="og:description" content="Установка, разрешения и обновления для Центра 0.10.0 и 14 утилит. Нужен Mac с Apple Silicon и macOS 14.2 или новее.">
 <meta property="og:url" content="https://rautsumi.github.io/utilitumus/ru/faq.html">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/appicon.png"><title>Частые вопросы · Utilitumus</title>
-<meta name="description" content="Установка, разрешения и обновления для Центра 0.9.13 и 14 утилит. Нужен Mac с Apple Silicon и macOS 14.2 или новее.">
+<meta name="description" content="Установка, разрешения и обновления для Центра 0.10.0 и 14 утилит. Нужен Mac с Apple Silicon и macOS 14.2 или новее.">
 <link rel="stylesheet" href="../en/paper.css"><link rel="stylesheet" href="../ru/guides.css">
 <link rel="stylesheet" href="../ru/faq.css"><script defer src="../ru/faq.js"></script><link rel="icon" href="../assets/appicon.png">
     <script src="../assets/theme.js"></script>
@@ -24,32 +24,31 @@
       <a href="faq.html" aria-current="page">FAQ</a></nav>
     </header>
     <main class="faq" id="content" tabindex="-1"><a class="back" href="./index.html">← Все 14 руководств</a>
-<div class="guide-tag">Utilitumus 0.9.13　/　01.01.2027</div>
-<h1>Частые вопросы</h1><p>Установка, разрешения и обновления для Центра 0.9.13 и 14 утилит. Нужен Mac с Apple Silicon и macOS 14.2 или новее.</p>
+<div class="guide-tag">Utilitumus 0.10.0</div>
+<h1>Частые вопросы</h1><p>Установка, разрешения и обновления для Центра 0.10.0 и 14 утилит. Нужен Mac с Apple Silicon и macOS 14.2 или новее.</p>
 <nav class="topics" aria-label="Темы вопросов">
 <a href="#installation">Установка</a>
 <a href="#privacy">Разрешения</a>
 <a href="#background">Работа в фоне и обновления</a>
-<a href="#versions">Границы версии</a>
+<a href="#versions">Язык</a>
 </nav>
 <section id="installation" tabindex="-1"><h2>Установка</h2><div>
 <details id="launcher" tabindex="-1"><summary>Мне нужна только одна утилита. Обязательно ставить Центр?</summary>
-<p>Нет. Если удобнее выбирать и обновлять утилиты в одном окне, установи <strong>Центр</strong>. В нём можно поставить только нужную утилиту. Если предпочитаешь обойтись без Центра, установи её через <strong>Терминал</strong>. В обоих случаях утилита работает отдельно от Центра.</p>
+<p>Открой <a href="./index.html">руководство</a> нужной утилиты, скачай ZIP и открой распакованное приложение из «Программ». Центр пригодится для установки и обновлений через Стор и для автозапуска.</p>
 </details>
 <details id="ai-modules" tabindex="-1"><summary>Нужна ли подписка на ИИ? Можно подключить Codex?</summary>
-<p>Утилиты работают без подписки на ИИ. В тестовой сборке Assistant использует Codex CLI со входом через аккаунт ChatGPT с доступом к Codex. Не вводи в команду личные данные. Центр проверяет предложенное действие и ждёт подтверждения. В публичной сборке Assistant пока нет.</p>
-<p>В будущем я планирую добавить в отдельные утилиты модули ИИ, которые можно включать по желанию. Идея в том, чтобы ты мог использовать свою подписку у выбранного провайдера. Например, после диктовки в Voice ты мог бы попросить Codex превратить расшифровку в список задач и проверить результат перед вставкой. Сейчас интеграции с Codex нет. Поддерживаемые сервисы и тарифы пока не определены.</p>
+<p>Все 14 утилит работают без подписки на ИИ. В Центре 0.10.0 нажми <strong>⌘K</strong>, чтобы открыть предварительную версию Assistant. Ей нужен Codex CLI со входом через аккаунт ChatGPT с доступом к Codex. Попробуй «Открой утилиту Окна». Центр проверит предложенное действие. Проверь его и нажми <strong>⌘Return</strong> для подтверждения или <strong>Esc</strong> для отмены.</p><p>За один запрос Assistant предлагает одно поддерживаемое действие. Рекомендации и настройка в несколько шагов пока в планах. <a href="https://github.com/RaUtsumi/utilitumus/blob/v0.10.0/docs/assistant.md">Руководство по Assistant</a></p>
 </details>
-<details id="store" tabindex="-1"><summary>Как начать без Терминала?</summary>
-<p>В <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13">выпуске 0.9.13</a> выбери <strong>Utilitumus.zip</strong>. Распакуй архив, перенеси <code>Utilitumus.app</code> в «Программы» и открой. Перейди в <strong>Стор</strong>, выбери утилиту, посмотри её разрешения и нажми <strong>Установить</strong>. Можно также нажать <strong>＋</strong> на карточке. После установки открой утилиту в боковой панели.</p>
+<details id="store" tabindex="-1"><summary>Как установить утилиту из Стора?</summary>
+<p><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip">Скачай Центр 0.10.0</a>, распакуй ZIP, перенеси <code>Utilitumus.app</code> в «Программы» и открой. В <strong>Сторе</strong> выбери утилиту, проверь разрешения и нажми <strong>Установить</strong> или <strong>＋</strong> на карточке. Установленная утилита появится в боковой панели.</p>
 </details>
 <details id="terminal" tabindex="-1"><summary>Как установить одну утилиту через Терминал?</summary>
 <p>В корне локальной копии репозитория выполни <code>bash install.sh awake --dry-run</code>. Скрипт скачает каталог и архив «Не спать» во временную папку, проверит архив и подпись и покажет пути установки. Утилита и служба при этом не устанавливаются.</p>
 <p>Для установки выполни <code>bash install.sh awake</code>. Для другой утилиты замени <code>awake</code> в обеих командах на её идентификатор из каталога. Без идентификатора скрипт ставит Центр.</p>
 <p><a href="awake/index.html#install">Установка «Не спать» →</a></p>
 </details>
-<details id="zip" tabindex="-1"><summary>Я распаковал ZIP утилиты и открыл приложение. Почему ничего не произошло?</summary>
-<p>В этих выпусках открытие через Finder передаёт запрос уже установленной службе пользователя. Запуск распакованного приложения такую службу не создаёт. Установи утилиту через Стор или Терминал, затем открой установленную копию в <code>/Applications/Utilitumus/</code>. Это касается ZIP отдельных утилит. У самого Центра другой порядок установки.</p>
+<details id="zip" tabindex="-1"><summary>Как запустить и закрыть утилиту без Центра?</summary>
+<p>Скачай ZIP из руководства, распакуй его, перенеси приложение в «Программы» и открой. Если закроешь окно, нажми значок в Dock, чтобы открыть его снова. Для выхода из автономной утилиты нажми <strong>⌘Q</strong>. Если утилитой уже управляет Центр, Finder откроет действующий экземпляр. Перед установкой через Стор выйди из автономной копии.</p>
 </details>
 <details id="verification" tabindex="-1"><summary>Что делать, если macOS блокирует запуск или проверка файла не прошла?</summary>
 <p>Центр подписан самоподписанным сертификатом. Если macOS блокирует первый запуск, сверь источник с официальным выпуском. После попытки открытия проверь <strong>Системные настройки → Конфиденциальность и безопасность</strong>. Разрешай запуск только при доверии к источнику.</p>
@@ -73,8 +72,8 @@
 <p>Если при диктовке для другого приложения появилось «Скопировано — вставь ⌘V», выбери поле ввода и нажми <strong>⌘V</strong>. Так можно пользоваться диктовкой без разрешения на автоматическую вставку.</p>
 <p><a href="voice/index.html">Руководство по «Голосу» →</a></p>
 </details>
-<details id="parakeet" tabindex="-1"><summary>Почему не загружается многоязычная модель Parakeet?</summary>
-<p>При проверке Parakeet v3 контрольная сумма архива отличалась от той, которую ожидает «Голос» 1.3.0. При таком расхождении «Голос» отклоняет загрузку. Не обходи проверку. Для русского языка можно выбрать <strong>GigaAM v3</strong>. <a href="https://github.com/RaUtsumi/utilitumus/issues/2">Обсуждение проблемы №2</a>.</p>
+<details id="parakeet" tabindex="-1"><summary>Что делать, если «Голос» отклоняет загрузку Parakeet?</summary>
+<p>«Голос» проверяет архив перед распаковкой. Если проверка не прошла, повтори загрузку из утилиты. Для диктовки на русском также можно выбрать <strong>GigaAM v3</strong>. <a href="voice/index.html">Руководство по «Голосу» →</a></p>
 </details>
 </div></section>
 <section id="background" tabindex="-1"><h2>Работа в фоне и обновления</h2><div>
@@ -86,15 +85,15 @@
 </details>
 <details id="updates" tabindex="-1"><summary>Где узнать версию и проверить обновления?</summary>
 <p>Версия Центра указана на странице <strong>О проекте</strong>. Нажми <strong>Проверить обновления</strong>. Установку новой версии Центра запускаешь ты.</p>
-<p>Утилиты обновляются отдельно. В Сторе у доступного обновления есть кнопка <strong>Обновить</strong>. При закрытом Центре некоторые утилиты могут обновляться сами, когда их работу можно прервать. <strong>«Вентиляторы» и «Буфер» обновляй вручную</strong>. Если работаешь без Центра, для установки версии из каталога можно снова запустить установщик с тем же идентификатором.</p>
+<p>Утилиты обновляются отдельно. В Сторе у доступного обновления есть кнопка <strong>Обновить</strong>. При закрытом Центре некоторые утилиты могут обновляться сами, когда их работу можно прервать. <strong>«Вентиляторы» и «Буфер» обновляй вручную</strong>. Для обновления автономной копии выйди из неё и замени приложение версией из ZIP. Если устанавливал службу через Терминал, запусти установщик с тем же идентификатором.</p>
 </details>
 <details id="issues" tabindex="-1"><summary>Как сообщить об ошибке?</summary>
 <p>В <a href="https://github.com/RaUtsumi/utilitumus/issues">GitHub Issues</a> укажи версии macOS, утилиты и Центра, если он установлен. Напиши, как устанавливал утилиту, что сделал и чего ожидал. Для фоновой работы уточни, закрыл окно или вышел через ⌘Q. Удали со снимков и из логов личные данные и токены.</p>
 </details>
 </div></section>
-<section id="versions" tabindex="-1"><h2>Границы версии</h2><div>
-<details id="future" tabindex="-1"><summary>Что пока есть только в исходниках?</summary>
-<p>В <a href="https://github.com/RaUtsumi/utilitumus/blob/82ba941b86e07790f2752747e158a47ba54736af/Resources/WhatsNew.json#L1-L9">исходниках 0.10.0</a> есть выбор языка и прямой запуск отдельных утилит без установленной службы. В Центре 0.9.13 интерфейс на русском. Для перечисленных выше выпусков используй Стор или Терминал. Перед переходом на другую версию проверь <a href="https://github.com/RaUtsumi/utilitumus/releases">заметки к выпуску</a>.</p>
+<section id="versions" tabindex="-1"><h2>Язык</h2><div>
+<details id="future" tabindex="-1"><summary>Как поменять язык интерфейса?</summary>
+<p>В Центре открой <strong>Настройки → Язык</strong>. Если запускаешь утилиту отдельно, воспользуйся переключателем языка в её окне. Доступны русский, английский и испанский. Страницы сайта на обоих языках ведут на одни и те же архивы.</p>
 </details>
 </div></section>
-<p class="note">Публичные ссылки, новые выпуски и доступность моделей повторно не проверялись. Названия системных разделов могут отличаться в разных версиях macOS.</p></main><footer><a href="./index.html">← Все 14 руководств</a><a href="#content">Наверх ↑</a></footer></body></html>
+<p class="note">Названия системных разделов могут отличаться в разных версиях macOS.</p></main><footer><a href="./index.html">← Все 14 руководств</a><a href="#content">Наверх ↑</a></footer></body></html>

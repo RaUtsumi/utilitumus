@@ -37,10 +37,10 @@
       <h1>Your Mac, your toolkit</h1>
       <p>Choose from 14 native Mac utilities. Install just the ones you need and manage them in one window.</p>
       <div class="actions">
-        <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip">↓  Download for Mac</a>
+        <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip">↓  Download for Mac</a>
         <a class="watch" href="../assets/tour.mp4" data-watch><span aria-hidden="true">▶</span> Watch demo</a>
       </div>
-      <small>v0.9.13 · Apple silicon · macOS 14.2+</small>
+      <small>v0.10.0 · Apple silicon · macOS 14.2+</small>
       <figure class="showroom">
         <div class="chrome"><i aria-hidden="true"></i>Utilitumus</div>
         <video muted playsinline preload="none" width="1600" height="600" poster="../assets/grid-shot.png" src="../assets/grid.mp4" aria-label="A selection of utilities from the Store"></video>
@@ -61,7 +61,7 @@
           <button type="button" data-scene="pin" aria-pressed="true" aria-controls="stage"><img src="../assets/fans.png" alt=""><span>Pin a utility<small>Drag Fans to the top of the sidebar to put fan controls in the menu bar.</small></span></button>
           <button type="button" data-scene="cooling" aria-pressed="false" aria-controls="stage"><img src="../assets/fans.png" alt=""><span>Monitor cooling<small>Compare fan speeds and choose when they should speed up as your Mac warms up.</small></span></button>
           <button type="button" data-scene="layout" aria-pressed="false" aria-controls="stage"><img src="../assets/windows.png" alt=""><span>Arrange windows<small>Choose a window position and assign a keyboard shortcut.</small></span></button>
-          <button type="button" data-scene="request" aria-pressed="false" aria-controls="stage"><img src="../assets/appicon.png" alt=""><span>Ask Assistant<small>In the preview, press ⌘K and ask Codex to open Windows. Review the action before you confirm.</small></span></button>
+          <button type="button" data-scene="request" aria-pressed="false" aria-controls="stage"><img src="../assets/appicon.png" alt=""><span>Ask Assistant<small>Press ⌘K and ask Codex to open Windows. Review the action before you confirm.</small></span></button>
         </div>
       </div>
       <figure id="stage"><span id="assistant"></span>
@@ -69,7 +69,7 @@
           <video id="clip-pin" muted playsinline preload="none" poster="../assets/pin-shot.png" src="../assets/pin.mp4" aria-label="Drag Fans to the top of the sidebar to put fan controls in the menu bar."></video>
           <video hidden id="clip-cooling" muted playsinline preload="none" poster="../assets/cooling-shot.png" src="../assets/cooling.mp4" aria-label="Compare fan speeds and choose when they should speed up as your Mac warms up."></video>
           <video hidden id="clip-layout" muted playsinline preload="none" poster="../assets/layout-shot.png" src="../assets/layout.mp4" aria-label="Choose a window position and assign a keyboard shortcut."></video>
-          <video hidden id="clip-request" muted playsinline preload="none" poster="../assets/request-shot.png" src="../assets/request.mp4" aria-label="In the preview, press ⌘K and ask Codex to open Windows. Review the action before you confirm."></video>
+          <video hidden id="clip-request" muted playsinline preload="none" poster="../assets/request-shot.png" src="../assets/request.mp4" aria-label="Press ⌘K and ask Codex to open Windows. Review the action before you confirm."></video>
           <video hidden id="clip-approve" muted playsinline preload="none" poster="../assets/approve-shot.png" src="../assets/approve.mp4" aria-label="Confirm opening Windows."></video>
         </div>
         <figcaption><button type="button" id="again">↻  Replay</button><a id="guide" href="./fans/index.html">View guide →</a></figcaption>
@@ -108,8 +108,8 @@
       </div>
     </section>
     <section class="start" id="roadmap">
-      <div><h2>What’s next for Assistant</h2></div>
-      <p>Assistant is only available in the development preview. “I use Bluetooth headphones for calls. Keep the MacBook microphone active and quiet other apps.” The goal is for Assistant to recommend Sound and Mixer, explain each change, and apply only the settings you approve. Today’s preview handles one action at a time.</p>
+      <div><h2>Assistant</h2><a href="https://github.com/RaUtsumi/utilitumus/blob/main/docs/assistant.md">Set up Assistant →</a></div>
+      <p>Press ⌘K and type “Pin Fans to the menu bar.” Review the action, then press ⌘Return to confirm. Assistant uses Codex CLI signed in with a ChatGPT account that has Codex access. Other utilities work without AI.<br><br>Next, the goal is to help you set up several tools from one request. For calls, Assistant could suggest Sound for your microphone and Mixer for music volume, then apply the changes you approve through a shared API.</p>
     </section>
     <section class="start">
       <div>

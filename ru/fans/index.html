@@ -35,7 +35,7 @@
       <a class="back" href="../index.html">← Все 14 утилит</a>
       <section class="hero">
         <div>
-          <div class="guide-tag">Руководство 03　/　Вентиляторы 1.3.0</div>
+          <div class="guide-tag">Руководство 03　/　Вентиляторы 1.3.1</div>
           <h1>Как посмотреть обороты вентиляторов и температуру на Mac?</h1>
           <p>
             На совместимом Mac с вентиляторами открой «Вентиляторы». Сравни доступные температуры и обороты в
@@ -57,7 +57,7 @@
             постоянные обороты и режим по датчику. Если запущен Macs Fan Control, Utilitumus не вмешивается.
           </p>
           <p>
-            В версии 1.3.0 для режима «По датчику» по умолчанию выбраны «Начинать с» — 50 °C и «Максимум при» — 80 °C. Во встроенной справке начальная температура указана ошибочно — 60 °C. Если настройки уже сохранены, проверь оба значения на экране.
+            В режиме «По датчику» у новой установки порог «Начинать с» равен 50 °C, а «Максимум при» — 80 °C. Если настройки сохранены, проверь оба значения на экране.
           </p>
         </article>
         <article>
@@ -74,46 +74,18 @@
         <div>
           <div class="guide-tag">Apple Silicon　/　macOS 14.2+</div>
           <h2>Установка</h2>
-          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
-            >Центр 0.9.13 на GitHub ↗</a
-          >
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/download/fans-v1.3.1/Fans.zip">Скачать «Вентиляторы» 1.3.1 ↓</a>
         </div>
         <div>
-          <p>
-            Скачай <strong>Utilitumus.zip</strong> со страницы выпуска Центра. Распакуй архив, перенеси
-            Utilitumus в «Программы» и открой. В «Сторе» выбери <strong>«Вентиляторы»</strong>, проверь
-            разрешения и нажми «＋».
-          </p>
+          <p>Скачай <strong>Fans.zip</strong>, распакуй архив, перенеси <code>Fans.app</code> в «Программы» и открой. Выдай нужные разрешения в окне утилиты. Чтобы завершить автономную утилиту, нажми <strong>⌘Q</strong>.</p>
+          <p><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip">Скачай Центр 0.10.0</a>, чтобы устанавливать и обновлять утилиты из <strong>Стора</strong>. Выбери <strong>«Вентиляторы»</strong>, проверь разрешения и нажми <strong>＋</strong>.</p>
           <details>
-            <summary>Установка без Центра через Терминал</summary>
-            <p>
-              В корне локальной копии
-              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">репозитория</a> первая команда
-              скачает и проверит архив, затем покажет пути установки. Вторая установит утилиту как службу
-              текущего пользователя.
-            </p>
-            <pre>
-bash install.sh fans --dry-run
-bash install.sh fans</pre
-            >
+            <summary>Установка службы через Терминал</summary>
+            <p>В корне <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.10.0">локальной копии репозитория</a> выполни первую команду, чтобы проверить архив и посмотреть пути установки. Вторая установит версию из каталога как службу пользователя.</p>
+            <pre>bash install.sh fans --dry-run
+bash install.sh fans</pre>
           </details>
-          <p class="note">
-            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/fans-v1.3.0"
-              >«Вентиляторы» 1.3.0 на GitHub ↗</a
-            >
-            · Оба способа используют актуальный каталог. Версия при установке может отличаться.
-          </p>
-          <details class="future">
-            <summary>Что не входит в этот выпуск?</summary>
-            <p>
-              На чистом Mac не проверено, можно ли сразу перейти к просмотру датчиков без запроса на установку
-              помощника.
-            </p>
-            <p>
-              Выбор языка и запуск утилиты прямо из распакованного ZIP есть в исходниках 0.10.0. В выпусках из
-              этого каталога интерфейс на русском, а для запуска нужна установленная служба.
-            </p>
-          </details>
+          <p class="note"><a href="https://github.com/RaUtsumi/utilitumus/releases/tag/fans-v1.3.1">«Вентиляторы» 1.3.1 на GitHub ↗</a></p>
         </div>
       </section>
     </main>

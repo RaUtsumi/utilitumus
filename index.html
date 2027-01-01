@@ -37,10 +37,10 @@
       <h1>Собери свой набор утилит</h1>
       <p>Выбирай из 14 утилит для Mac. Установи только нужные и управляй ими из одного окна.</p>
       <div class="actions">
-        <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip">↓  Скачать для Mac</a>
+        <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip">↓  Скачать для Mac</a>
         <a class="watch" href="assets/tour.mp4" data-watch><span aria-hidden="true">▶</span> Смотреть обзор</a>
       </div>
-      <small>v0.9.13 · Apple silicon · macOS 14.2+</small>
+      <small>v0.10.0 · Apple silicon · macOS 14.2+</small>
       <figure class="showroom">
         <div class="chrome"><i aria-hidden="true"></i>Utilitumus</div>
         <video muted playsinline preload="none" width="1600" height="600" poster="assets/grid-shot.png" src="assets/grid.mp4" aria-label="Подборка утилит из магазина"></video>
@@ -61,7 +61,7 @@
           <button type="button" data-scene="pin" aria-pressed="true" aria-controls="stage"><img src="assets/fans.png" alt=""><span>Закрепи утилиту<small>Перетащи Fans наверх боковой панели. Теперь управлять вентиляторами можно прямо из строки меню.</small></span></button>
           <button type="button" data-scene="cooling" aria-pressed="false" aria-controls="stage"><img src="assets/fans.png" alt=""><span>Следи за охлаждением<small>Сравни обороты вентиляторов и задай температуру, при которой они ускорятся.</small></span></button>
           <button type="button" data-scene="layout" aria-pressed="false" aria-controls="stage"><img src="assets/windows.png" alt=""><span>Разложи окна<small>Выбери положение окна и назначь удобное сочетание клавиш.</small></span></button>
-          <button type="button" data-scene="request" aria-pressed="false" aria-controls="stage"><img src="assets/appicon.png" alt=""><span>Попроси Assistant<small>В тестовой сборке нажми ⌘K и попроси Codex открыть «Окна». Проверь действие перед подтверждением.</small></span></button>
+          <button type="button" data-scene="request" aria-pressed="false" aria-controls="stage"><img src="assets/appicon.png" alt=""><span>Попроси Assistant<small>Нажми ⌘K и попроси Codex открыть «Окна». Проверь действие перед подтверждением.</small></span></button>
         </div>
       </div>
       <figure id="stage"><span id="assistant"></span>
@@ -69,7 +69,7 @@
           <video id="clip-pin" muted playsinline preload="none" poster="assets/pin-shot.png" src="assets/pin.mp4" aria-label="Перетащи Fans наверх боковой панели. Теперь управлять вентиляторами можно прямо из строки меню."></video>
           <video hidden id="clip-cooling" muted playsinline preload="none" poster="assets/cooling-shot.png" src="assets/cooling.mp4" aria-label="Сравни обороты вентиляторов и задай температуру, при которой они ускорятся."></video>
           <video hidden id="clip-layout" muted playsinline preload="none" poster="assets/layout-shot.png" src="assets/layout.mp4" aria-label="Выбери положение окна и назначь удобное сочетание клавиш."></video>
-          <video hidden id="clip-request" muted playsinline preload="none" poster="assets/request-shot.png" src="assets/request.mp4" aria-label="В тестовой сборке нажми ⌘K и попроси Codex открыть «Окна». Проверь действие перед подтверждением."></video>
+          <video hidden id="clip-request" muted playsinline preload="none" poster="assets/request-shot.png" src="assets/request.mp4" aria-label="Нажми ⌘K и попроси Codex открыть «Окна». Проверь действие перед подтверждением."></video>
           <video hidden id="clip-approve" muted playsinline preload="none" poster="assets/approve-shot.png" src="assets/approve.mp4" aria-label="Подтверди открытие «Окон»."></video>
         </div>
         <figcaption><button type="button" id="again">↻  Повторить</button><a id="guide" href="ru/fans/index.html">Руководство →</a></figcaption>
@@ -108,8 +108,8 @@
       </div>
     </section>
     <section class="start" id="roadmap">
-      <div><h2>Что дальше для Assistant</h2></div>
-      <p>Сейчас Assistant доступен только в тестовой сборке. «Я созваниваюсь в Bluetooth-наушниках. Оставь микрофон MacBook и приглуши остальные приложения». В планах — научить Assistant подбирать Sound и Mixer, объяснять каждое изменение и применять только выбранные настройки. Сейчас он выполняет по одному действию.</p>
+      <div><h2>Assistant</h2><a href="https://github.com/RaUtsumi/utilitumus/blob/main/docs/assistant.md">Как подключить Assistant →</a></div>
+      <p>Нажми ⌘K и напиши «Закрепи вентиляторы в строке меню». Проверь действие и подтверди его через ⌘Return. Для Assistant нужен Codex CLI со входом через аккаунт ChatGPT с доступом к Codex. Остальные утилиты работают без ИИ.<br><br>В планах — настройка нескольких утилит по одному запросу. Например, для звонков Assistant сможет предложить Sound для выбора микрофона и Mixer для громкости музыки, а затем применить одобренные настройки через общий API.</p>
     </section>
     <section class="start">
       <div>

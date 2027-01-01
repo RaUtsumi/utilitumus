@@ -35,7 +35,7 @@
       <a class="back" href="../index.html">← All 14 guides</a>
       <section class="hero">
         <div>
-          <div class="guide-tag">Guide 14　/　Battery 1.0.0</div>
+          <div class="guide-tag">Guide 14　/　Battery 1.0.1</div>
           <h1>How do I get an alert when my battery reaches 80%?</h1>
           <p>
             Open Battery, select your MacBook and set <strong>Charge reaches</strong> to 80% in
@@ -70,47 +70,18 @@
         <div>
           <div class="guide-tag">Apple silicon　/　macOS 14.2+</div>
           <h2>Install Battery</h2>
-          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
-            >Utilitumus 0.9.13 on GitHub ↗</a
-          >
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/download/power-v1.0.1/Power.zip">Download Battery 1.0.1 ↓</a>
         </div>
         <div>
-          <p>
-            Download <strong>Utilitumus.zip</strong> from the launcher release. Unzip it, move Utilitumus to
-            Applications and open it. In <strong>Store</strong>, review the permissions and click
-            <strong>＋</strong> next to <strong>Battery</strong>.
-          </p>
-          <p>
-            Version 0.9.13 has a Russian interface. Switch to the Russian guide to match the labels on screen.
-            If you already use the launcher, the Battery version shown here requires launcher 0.9.12 or later.
-            Both installation methods use the current catalog, so the version you get may differ.
-          </p>
+          <p>Download <strong>Power.zip</strong>, unzip it, then move <code>Power.app</code> to Applications and open it. Grant any required permissions in the utility window. To stop a standalone utility, press <strong>⌘Q</strong>.</p>
+          <p><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip">Download Utilitumus 0.10.0</a> to install and update utilities from <strong>Store</strong>. Select <strong>Battery</strong>, review its permissions and click <strong>＋</strong>.</p>
           <details>
-            <summary>Install without the launcher</summary>
-            <p>
-              From the root of a local copy of the
-              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">repository</a>, run the first
-              command to download and check the archive and preview the installation paths. Run the second to
-              install the utility as a service.
-            </p>
-            <pre>
-bash install.sh power --dry-run
-bash install.sh power</pre
-            >
+            <summary>Install as a service from Terminal</summary>
+            <p>From the root of a <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.10.0">local copy of the repository</a>, run the first command to verify the archive and preview the paths. The second installs the catalog version as a per-user service.</p>
+            <pre>bash install.sh power --dry-run
+bash install.sh power</pre>
           </details>
-          <p class="note">
-            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/power-v1.0.0"
-              >Battery 1.0.0 release notes ↗</a
-            >
-            · Unzipping the individual utility won’t install the service it needs.
-          </p>
-          <details class="future">
-            <summary>What’s outside this release?</summary>
-            <p>
-              Language selection and direct launch from a utility ZIP are in the 0.10.0 source code.
-              The releases covered here use the Store or Terminal for installation.
-            </p>
-          </details>
+          <p class="note"><a href="https://github.com/RaUtsumi/utilitumus/releases/tag/power-v1.0.1">Battery 1.0.1 release notes ↗</a></p>
         </div>
       </section>
     </main>

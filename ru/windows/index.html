@@ -35,10 +35,10 @@
       <a class="back" href="../index.html">← Все 14 утилит</a>
       <section class="hero">
         <div>
-          <div class="guide-tag">Руководство 04　/　Окна 1.0.0</div>
+          <div class="guide-tag">Руководство 04　/　Окна 1.0.5</div>
           <h1>Как перенести окно на другой монитор с клавиатуры?</h1>
           <p>
-            Дай «Окнам» разрешение «Универсальный доступ» в macOS. Выбери окно и нажми <strong>⌃⌥⌘→</strong>.
+            Дай «Окнам» разрешение «Универсальный доступ» в macOS. Выбери окно и нажми сочетание по умолчанию <strong>⌃⌥⌘→</strong>.
             Оно перейдёт на следующий монитор. Для перехода на предыдущий нажми <strong>⌃⌥⌘←</strong>.
           </p>
           <div class="actions"><a class="cta" href="#install">Как установить ↓</a></div>
@@ -65,47 +65,27 @@
             окон. Подключением монитора и зеркалированием управляет macOS.
           </p>
         </article>
+        <article>
+          <h2>Что делать, если старые клавиши не срабатывают?</h2>
+          <p>Если менял сочетания или импортировал набор, открой меню рядом с командой «Следующий монитор» или «Предыдущий монитор». В нём можно изменить, убрать или вернуть сочетание этой команды.</p>
+        </article>
       </section>
       <section id="install" tabindex="-1">
         <div>
           <div class="guide-tag">Apple Silicon　/　macOS 14.2+</div>
           <h2>Установка</h2>
-          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
-            >Центр 0.9.13 на GitHub ↗</a
-          >
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/download/windows-v1.0.5/Windows.zip">Скачать «Окна» 1.0.5 ↓</a>
         </div>
         <div>
-          <p>
-            Скачай <strong>Utilitumus.zip</strong> со страницы выпуска Центра. Распакуй архив, перенеси
-            Utilitumus в «Программы» и открой. В «Сторе» выбери <strong>«Окна»</strong>, проверь разрешения и
-            нажми «＋».
-          </p>
+          <p>Скачай <strong>Windows.zip</strong>, распакуй архив, перенеси <code>Windows.app</code> в «Программы» и открой. Выдай нужные разрешения в окне утилиты. Чтобы завершить автономную утилиту, нажми <strong>⌘Q</strong>.</p>
+          <p><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip">Скачай Центр 0.10.0</a>, чтобы устанавливать и обновлять утилиты из <strong>Стора</strong>. Выбери <strong>«Окна»</strong>, проверь разрешения и нажми <strong>＋</strong>.</p>
           <details>
-            <summary>Установка без Центра через Терминал</summary>
-            <p>
-              В корне локальной копии
-              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">репозитория</a> первая команда
-              скачает и проверит архив, затем покажет пути установки. Вторая установит утилиту как службу
-              текущего пользователя.
-            </p>
-            <pre>
-bash install.sh windows --dry-run
-bash install.sh windows</pre
-            >
+            <summary>Установка службы через Терминал</summary>
+            <p>В корне <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.10.0">локальной копии репозитория</a> выполни первую команду, чтобы проверить архив и посмотреть пути установки. Вторая установит версию из каталога как службу пользователя.</p>
+            <pre>bash install.sh windows --dry-run
+bash install.sh windows</pre>
           </details>
-          <p class="note">
-            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/windows-v1.0.0"
-              >«Окна» 1.0.0 на GitHub ↗</a
-            >
-            · Оба способа используют актуальный каталог. Версия при установке может отличаться.
-          </p>
-          <details class="future">
-            <summary>Что не входит в этот выпуск?</summary>
-            <p>
-              Выбор языка и запуск утилиты прямо из распакованного ZIP есть в исходниках 0.10.0. В выпусках из
-              этого каталога интерфейс на русском, а для запуска нужна установленная служба.
-            </p>
-          </details>
+          <p class="note"><a href="https://github.com/RaUtsumi/utilitumus/releases/tag/windows-v1.0.5">«Окна» 1.0.5 на GitHub ↗</a></p>
         </div>
       </section>
     </main>
