@@ -1,4 +1,12 @@
 {
+  "%@ мА·ч": ["%@ mAh", "%@ mAh"],
+  "Один раз разрядить Mac до %@% и вернуть управление зарядкой системе.": ["Discharge the Mac to %@% once, then let macOS manage charging again.", "Descarga el Mac hasta el %@% una vez y devuelve el control de la carga a macOS."],
+  "Разряд до %@% при подключённом адаптере.": ["Discharging to %@% while plugged in.", "Descargando hasta el %@% con el adaptador conectado."],
+  "Заряжается": ["Charging", "Cargando"],
+  "От сети": ["On AC power", "Con alimentación externa"],
+  "От батареи": ["On battery", "Con batería"],
+  "Нет данных о заряде": ["Charge unavailable", "Carga no disponible"],
+  " Вт": [" W", " W"],
   "замер %@ мс": ["sample %@ ms", "medición %@ ms"],
   "Нажми «Пауза» и сравни белую страницу на обоих экранах. Кнопками монитора подбери комфортную яркость, затем нажми «Продолжить». Максимум не обязателен.": ["Pause and compare a white page on both screens. Use the monitor buttons to set a comfortable level, then resume. Maximum brightness is optional.", "Pausa y compara una página blanca en ambas pantallas. Ajusta el brillo con los botones del monitor y reanuda. No hace falta usar el máximo."],
   "Отключить синхронизацию": ["Turn Off Sync", "Desactivar sincronización"],

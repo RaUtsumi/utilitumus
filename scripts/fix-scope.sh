@@ -25,7 +25,7 @@ fix_checks_of() {
     # Лаунчер (fix.sh hub): оболочка и следы утилит в ней, боковая панель, дашборд и меню-бар, значки меню (раздел настроек), Стор,
     # обновление центра и утилит, следы шва в бандле. Окна настроек целиком проверкой не охвачено: menu-icons снимает раздел «Значки в меню»,
     # auto-update — раздел «Обновления».
-    hub) echo run-hub-shell-check run-sidebar-check run-dashboard-routing-check run-menu-icons-check run-store-catalog-check run-update-bundle-check run-update-all-check run-auto-update-check run-seam-check ;;
+    hub) echo run-hub-shell-check run-sidebar-check run-dashboard-routing-check run-menu-icons-check run-utility-menu-language-check run-store-catalog-check run-update-bundle-check run-update-all-check run-auto-update-check run-seam-check ;;
     *) return 1 ;;
   esac
 }

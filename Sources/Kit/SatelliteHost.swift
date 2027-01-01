@@ -795,7 +795,7 @@ private struct SatelliteWindowRoot: View {
                     LanguagePicker().labelsHidden().controlSize(.small)
                 }
                 VStack(spacing: 3) {
-                    Text(localizedUI(host.statusLine()))
+                    Text(MenuBarIcon.statusTitle(host.statusLine(), module: host.module.module))
                         .font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.6))
                     if host.recommendHub {
                         Link(localizedUI("Скачать Utilitumus — все утилиты в одном окне"),

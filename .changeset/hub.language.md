@@ -1,3 +1,4 @@
 - Choose English, Russian or Spanish in Settings. The selection also applies to standalone utilities.
 - Sound and Voice now translate additional labels, hints and accessibility text in the launcher.
 - Open Reports from the sidebar. Utility headers no longer show report controls. Mixer effects and Clipboard timestamps follow the selected language.
+- Menu bar status messages follow your language, including shortcut counts, dictation hints and battery readings.

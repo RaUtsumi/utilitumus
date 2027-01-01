@@ -18,7 +18,7 @@ struct SatellitePage: View {
                     DSRow(icon: "arrow.triangle.2.circlepath", title: "Обновляется…",
                           subtitle: "Через несколько секунд экран вернётся сам") { EmptyView() }
                 } else if let status {
-                    DSRow(icon: module.icon, title: status.line.isEmpty ? module.title : status.line) { EmptyView() }
+                    DSRow(icon: module.icon, title: status.line.isEmpty ? module.title : MenuBarIcon.statusTitle(status.line, module: module)) { EmptyView() }
                 } else {
                     DSRow(icon: "exclamationmark.triangle.fill", title: "Не отвечает",
                           subtitle: "Модуль не запущен или завис. Попробуй открыть его окно",

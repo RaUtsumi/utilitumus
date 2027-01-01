@@ -29,13 +29,16 @@ do {
     let elsewhere = process(name: "python3", exe: "/usr/bin/python3", pid: 702, cwd: "/p/other")
     let procs = [bot.pid: bot, shell.pid: shell, elsewhere.pid: elsewhere]
     let tree = ProcessTree(procs)
-    let up = BotRegistry.status(watched, procs: procs, tree: tree, launchd: [:])
-    check("бот с watch_dir работает: «Нагрузка» не пишет «Остановлен»", up.state == .running && up.pids == [700], "\(up.state) \(up.pids)")
+    let up = BotRegistry.pids(of: watched, procs: procs, launchd: [:])
+    check("watch_dir определяет только процесс бота", up == [700], "\(up)")
     let fence = BotRegistry.fence([watched], procs: procs, tree: tree, launchd: [:])
     check("процесс бота с watch_dir защищён от остановки", fence[700] != nil, "\(fence)")
     check("оболочка и чужая папка под защиту не попали", fence[701] == nil && fence[702] == nil, "\(fence)")
-    let down = BotRegistry.status(watched, procs: [shell.pid: shell], tree: ProcessTree([shell.pid: shell]), launchd: [:])
-    check("процесса нет: бот остановлен", down.state == .stopped, "\(down.state)")
+    let withoutBot = [shell.pid: shell]
+    let down = BotRegistry.pids(of: watched, procs: withoutBot, launchd: [:])
+    check("без процесса бота список пуст", down.isEmpty, "\(down)")
+    check("после выхода бота оболочка не защищена как бот",
+          BotRegistry.fence([watched], procs: withoutBot, tree: ProcessTree(withoutBot), launchd: [:]).isEmpty)
 }
 
 // MARK: Имя процесса

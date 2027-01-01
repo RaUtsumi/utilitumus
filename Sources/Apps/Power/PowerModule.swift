@@ -176,7 +176,7 @@ final class PowerModule: SatelliteModule, ObservableObject {
     var menuReading: String { snapshot.devices.first.map(snapshot.settings.menu.title) ?? "" }
     var menuDetails: String? {
         guard !snapshot.devices.isEmpty else { return nil }
-        return snapshot.devices.map { "\($0.name) · \($0.chargeText) · \($0.source)" }.joined(separator: "\n")
+        return snapshot.devices.map(\.menuLine).joined(separator: "\n")
     }
     var quickActions: [LinkQuickAction] {
         [.init(title: "Обновить показания", icon: "arrow.clockwise", action: LinkWire.encoded(BatteryAction.refresh))]

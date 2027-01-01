@@ -169,7 +169,7 @@ enum DashboardLive {
     fileprivate static func compute(_ module: Module) -> DashState {
         guard ModuleManager.shared.isExternal(module) else { return missingState }
         return externalState(status: SatelliteRegistry.shared.entries[module]?.status,
-                             model: RemoteModules.model(module))
+                             model: RemoteModules.model(module), module: module)
     }
 
     /// Карточка модуля без утилиты. Действия нет, включать нечего: клик ведёт на его страницу, а там кнопка «Установить».
@@ -178,7 +178,7 @@ enum DashboardLive {
     /// Карточка модуля из статуса утилиты: выключен, нужен доступ, оранжевое, действие.
     /// Чистая функция: проверка не нуждается ни в утилите, ни в центре.
     /// `model` — тот, чья карточка показывает больше, чем строка статуса.
-    static func externalState(status: LinkStatus?, model: (any RemoteModuleSurface)?) -> DashState {
+    static func externalState(status: LinkStatus?, model: (any RemoteModuleSurface)?, module: Module? = nil) -> DashState {
         if let model {
             if !model.responding { return DashState(text: "не отвечает", attention: true) }
         } else if status == nil {
@@ -186,7 +186,8 @@ enum DashboardLive {
         }
         if status?.enabled == false { return DashState(on: false, text: "выключен") }
         if let status, status.needsSetup > 0 { return DashState(text: "нужен доступ", attention: true) }
-        var base = DashState(text: status?.line ?? "", attention: status?.attention ?? false)
+        let line = status?.line ?? ""
+        var base = DashState(text: module.map { MenuBarIcon.statusTitle(line, module: $0) } ?? line, attention: status?.attention ?? false)
         if let quick = status?.quickActions.first {
             base.actionTitle = quick.title
             base.actionIcon = quick.icon

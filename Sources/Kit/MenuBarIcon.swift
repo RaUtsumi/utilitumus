@@ -3,6 +3,31 @@ import SwiftUI
 
 /// Свой значок в строке меню появляется только после явного закрепления утилиты.
 enum MenuBarIcon {
+    // Older utilities send formatted Russian status lines. Translate only the
+    // known templates for this module, keeping the original shortcut or count.
+    static func statusTitle(_ source: String, module: Module) -> String {
+        let formats: [String]
+        switch module {
+        case .keyboard where source == "Fn · по приложениям":
+            return "Fn · " + localizedUI("по приложениям")
+        case .speak:
+            formats = ["Читает выделенное по %@", "Читает через меню «Службы»; для %@ нужен Универсальный доступ"]
+        case .voice:
+            formats = ["%@ · модель не скачана"]
+        case .windows:
+            formats = ["Занято сочетаний — %@", "Сочетаний — %@"]
+        default:
+            return localizedUI(source)
+        }
+        for format in formats {
+            let parts = format.components(separatedBy: "%@")
+            guard parts.count == 2, source.hasPrefix(parts[0]), source.hasSuffix(parts[1]),
+                  source.count > parts[0].count + parts[1].count else { continue }
+            return localizedFormat(format, String(source.dropFirst(parts[0].count).dropLast(parts[1].count)))
+        }
+        return localizedUI(source)
+    }
+
     static func key(_ module: Module) -> String { "MenuBarIcon.\(module.rawValue)" }
     /// Куда утилита кладёт просьбу «открой этот модуль» перед тем, как вывести центр вперёд.
     static let openKey = "Hub.OpenModule"
@@ -215,7 +240,7 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
         for entry in MenuBarIcon.entries(status: current.status, actions: current.actions, expanded: module == .windows) {
             switch entry {
             case .status(let line):
-                let row = NSMenuItem(title: localizedUI(line), action: nil, keyEquivalent: "")
+                let row = NSMenuItem(title: MenuBarIcon.statusTitle(line, module: module), action: nil, keyEquivalent: "")
                 row.isEnabled = false
                 menu.addItem(row)
             case .action(let quick):
