@@ -2,10 +2,16 @@
 
 Assistant is an optional command panel in the Utilitumus Center. This source build uses a local [Codex CLI](https://developers.openai.com/codex/cli/) signed in with ChatGPT. It requires an account with Codex access. Requests use that account’s Codex allowance.
 
+## Open Assistant
+
+- In the Center, press **⌘K** or click **Assistant** above **Store**.
+- With the Center running, choose **Assistant…** from the Utilitumus menu bar icon, even after closing its window.
+- To use **⌃⇧K** from other apps, enable **From any app** in Assistant. The shortcut is off by default. If registration fails, use the menu bar or ⌘K.
+
 ## First command
 
 1. Install the current Codex CLI and run `codex login` in Terminal. Choose ChatGPT. Run `codex login status` to verify the sign-in. The Center checks the default CLI locations in ~/.local/bin, Homebrew, /usr/local/bin and Codex.app.
-2. With the Center active, press **⌘K** or select **Assistant** above **Store**. The shortcut also works with the sidebar hidden. Type **Open Windows** or choose an example to fill the field. Suggestions reflect installed utilities and the current theme.
+2. In **All commands**, choose an installed utility and select an action. You can also choose a theme or brightness level before selecting its action. **Open link** inserts an example HTTPS address. Replace it with yours. Switch to **Try a command** for examples or type your own request. Selecting an action only fills in the field.
 3. Press **Return** to send the command to Codex. Review the proposed action and target. Edit the text to discard the proposal, press **Esc** to close the panel, or press **⌘Return** to confirm. Sending a command and applying it are separate steps.
 
 ## Commands

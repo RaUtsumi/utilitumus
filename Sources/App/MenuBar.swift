@@ -40,6 +40,7 @@ enum DockMode {
 
 /// Значок в меню-баре: окно, переключатели модулей, быстрые действия, «Что нового», «Выйти».
 struct AppMenuBarScene: Scene {
+    @ObservedObject private var assistant = AssistantAccess.shared
     @ObservedObject private var modules = ModuleManager.shared
     @ObservedObject private var satellites = SatelliteRegistry.shared
     @ObservedObject private var menuIcons = ModuleMenuIcons.shared
@@ -48,6 +49,9 @@ struct AppMenuBarScene: Scene {
     var body: some Scene {
         MenuBarExtra("Utilitumus", systemImage: "slider.horizontal.3") {
             Button(localizedUI("Открыть Utilitumus")) { show() }
+            Button { assistant.request() } label: {
+                Label("Assistant…", systemImage: "sparkles")
+            }
 
             let switchable = Self.switchable(modules)
             if !switchable.isEmpty {
@@ -88,6 +92,7 @@ struct AppMenuBarScene: Scene {
             Button(localizedUI("Выйти из Utilitumus")) { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }
+        .onChange(of: assistant.invocation) { show() }
     }
 
     /// Модули с переключателями в меню: те, что ведёт утилита. Без неё включать, выключать и рисовать значок некому.

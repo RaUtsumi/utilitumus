@@ -42,6 +42,7 @@ extension FocusedValues {
 
 struct MainView: View {
     @State private var showAssistant = false
+    @ObservedObject private var assistant = AssistantAccess.shared
     #if KIT_DEV_SCOPE
     /// Настройка не трогается: дев-сборка ушла бы с модуля вне набора и записала бы это, а настройки у неё общие с обычным центром.
     @State private var selection: Module = .sound
@@ -78,6 +79,11 @@ struct MainView: View {
         let shortcut: (() -> Void)? = showWelcome || showAssistant ? nil : { showAssistant = true }
         return withReports(mainContent)
         .focusedSceneValue(\.openAssistant, shortcut)
+        .onChange(of: assistant.pending && !showWelcome, initial: true) {
+            guard assistant.pending, !showWelcome else { return }
+            assistant.consume()
+            showAssistant = true
+        }
         .sheet(isPresented: $showAssistant) {
             AssistantView {
                 peeked = nil
@@ -434,6 +440,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MicGuardMigration.run()
         DockMode.start()
+        AssistantAccess.shared.start()
         ModuleMenuIcons.shared.start()
         SidebarModel.shared.start()
         SatelliteRegistry.shared.start()

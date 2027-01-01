@@ -4,6 +4,8 @@ struct AssistantView: View {
     let openStore: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var request = ""
+    @State private var allCommands = true
+    @ObservedObject private var access = AssistantAccess.shared
     @State private var plan: AssistantPlan?
     @State private var job: Task<Void, Never>?
     @State private var applying = false
@@ -86,26 +88,48 @@ struct AssistantView: View {
             } else if !message.isEmpty {
                 Text(message).fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.vertical, 20)
             } else {
-                Text(localizedUI("Примеры команд")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    .padding(.top, 16).padding(.bottom, 5)
-                ForEach(suggestions) { row in
-                    Button {
-                        request = localizedUI(row.title)
+                Picker("Assistant", selection: $allCommands) {
+                    Text(localizedUI("Все команды")).tag(true)
+                    Text(localizedUI("Примеры команд")).tag(false)
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize().padding(.vertical, 12)
+                if allCommands {
+                    AssistantCatalog { text in
+                        request = text
                         focused = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            if let module = row.module {
-                                ModuleIconBadge(module: module, size: 24)
-                            } else {
-                                Image(systemName: row.symbol).frame(width: 24, height: 24).foregroundStyle(.secondary)
+                    }
+                } else {
+                    ForEach(suggestions) { row in
+                        Button {
+                            request = localizedUI(row.title)
+                            focused = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                if let module = row.module {
+                                    ModuleIconBadge(module: module, size: 24)
+                                } else {
+                                    Image(systemName: row.symbol).frame(width: 24, height: 24).foregroundStyle(.secondary)
+                                }
+                                Text(localizedUI(row.title)).font(.body.weight(.medium))
+                                Spacer()
+                                Image(systemName: "arrow.up.left").foregroundStyle(.secondary)
                             }
-                            Text(localizedUI(row.title)).font(.body.weight(.medium))
-                            Spacer()
-                            Image(systemName: "arrow.up.left").foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, 8).frame(height: 38).contentShape(Rectangle())
-                        .hoverFill(RoundedRectangle(cornerRadius: 8), normal: .clear, hovered: .primary.opacity(0.08))
-                    }.buttonStyle(.plain).accessibilityLabel(localizedUI(row.title))
+                            .padding(.horizontal, 8).frame(height: 38).contentShape(Rectangle())
+                            .hoverFill(RoundedRectangle(cornerRadius: 8), normal: .clear, hovered: .primary.opacity(0.08))
+                        }.buttonStyle(.plain).accessibilityLabel(localizedUI(row.title))
+                    }
+                }
+                Divider().padding(.vertical, 10)
+                HStack {
+                    Text(localizedUI("В Центре") + "  ⌘K")
+                    Spacer()
+                    Toggle(localizedUI("Из любого приложения") + "  ⌃⇧K",
+                           isOn: Binding(get: { access.enabled }, set: access.setEnabled))
+                        .toggleStyle(.switch).controlSize(.small)
+                }.font(.callout).foregroundStyle(.secondary)
+                if access.conflict {
+                    Text(localizedUI("Не удалось назначить ⌃⇧K. Открой Assistant из строки меню."))
+                        .font(.caption).foregroundStyle(.orange)
                 }
             }
             Divider().padding(.vertical, 12)
@@ -127,7 +151,7 @@ struct AssistantView: View {
                 }
             }
         }
-        .padding(22).frame(width: 540)
+        .padding(22).frame(width: 580)
         .onAppear { focused = true }
         .onDisappear { if !applying { job?.cancel() } }
         .interactiveDismissDisabled(applying)
