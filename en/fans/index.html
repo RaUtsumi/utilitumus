@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Check Mac fan speed and temperature | Utilitumus Fans</title>
+    <meta
+      name="description"
+      content="View fan speed in RPM and available temperature readings on a supported Mac while leaving fan control to macOS."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/en/fans/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/fans/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/fans/">
+    <meta property="og:title" content="Check Mac fan speed and temperature | Utilitumus Fans">
+    <meta property="og:description" content="View fan speed in RPM and available temperature readings on a supported Mac while leaving fan control to macOS.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/en/fans/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/fans.png">
+    <link rel="stylesheet" href="../paper.css" />
+    <link rel="stylesheet" href="../../ru/guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header>
+      <a class="brand" href="../../en/home.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" hreflang="ru" href="../../ru/fans/index.html">Russian</a>
+      <nav aria-label="Guide categories">
+        <a href="../index.html#displays">Displays</a><a href="../index.html#audio">Audio</a><a href="../index.html#everyday">Everyday</a
+        ><a href="../index.html#system" aria-current="location">System</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← All 14 guides</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Guide 03　/　Fans 1.3.0</div>
+          <h1>How can I check my Mac’s fan speed without changing it?</h1>
+          <p>
+            Open <strong>Fans</strong> in Utilitumus on a supported Mac with fans. Leave fan
+            control on <strong>Auto</strong> with both <strong>Full Power</strong>
+            and <strong>Full speed while gaming</strong> off. Check the current speed in
+            revolutions per minute (RPM) alongside the available temperature readings.
+          </p>
+          <div class="actions"><a class="cta" href="#install">How to install Fans ↓</a></div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/fans.png" />
+          <figcaption>Fans</figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Check what changes under load</h2>
+          <p>
+            Note the readings before you start a build or export a video. Check again while the task runs. If
+            you want to see which apps are active, open <a href="../load/index.html">System Load</a>.
+          </p>
+          <p>
+            In Fans 1.3.0, a new <span>sensor</span> configuration defaults to
+            50 °C for <span>start</span> and 80 °C for
+            <span>maximum speed</span>. The built-in help lists 60 °C
+            as the starting temperature. If you have saved settings, check both values on screen.
+          </p>
+        </article>
+        <article>
+          <h2>What requires administrator approval?</h2>
+          <p>
+            To control fan speed, an administrator must approve installation of the helper. Setup may
+            prompt you for approval. Full Power overrides Auto. With Full speed while gaming on, a recognized
+            game in the foreground can also trigger full speed. If Fans detects Macs Fan Control, it
+            leaves control to that app. Available sensors vary by model. A fanless Mac has no fan speed
+            to display.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple silicon　/　macOS 14.2+</div>
+          <h2>Install Fans</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Utilitumus 0.9.13 on GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Download <strong>Utilitumus.zip</strong> from the launcher release. Unzip it, move Utilitumus to
+            Applications and open it. In <strong>Store</strong>, review the permissions and click
+            <strong>＋</strong> next to <strong>Fans</strong>.
+          </p>
+          <p>
+            Version 0.9.13 has a Russian interface. Switch to the Russian guide to match the labels on screen.
+            If you already use the launcher, the Fans version shown here requires launcher 0.6.0 or later.
+            Both installation methods use the current catalog, so the version you get may differ.
+          </p>
+          <details>
+            <summary>Install without the launcher</summary>
+            <p>
+              From the root of a local copy of the
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">repository</a>, run the first
+              command to download and check the archive and preview the installation paths. Run the second to
+              install the utility as a service.
+            </p>
+            <pre>
+bash install.sh fans --dry-run
+bash install.sh fans</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/fans-v1.3.0"
+              >Fans 1.3.0 release notes ↗</a
+            >
+            · Unzipping the individual utility won’t install the service it needs.
+          </p>
+          <details class="future">
+            <summary>What’s outside this release?</summary>
+            <p>
+              Language selection and direct launch from a utility ZIP are in the 0.10.0 source code.
+              The releases covered here use the Store or Terminal for installation.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../load/index.html">System Load →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Project on GitHub ↗</a>
+    </footer>
+  </body>
+</html>

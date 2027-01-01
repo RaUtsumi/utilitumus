@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Как не дать Mac уснуть во время экспорта? · Utilitumus</title>
+    <meta
+      name="description"
+      content="Выбери один, два или четыре часа либо «Без срока». Нажми «Не спать сейчас». Простое включение утилиты в Центре ещё не запускает сеанс."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/ru/awake/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/awake/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/awake/">
+    <meta property="og:title" content="Как не дать Mac уснуть во время экспорта? · Utilitumus">
+    <meta property="og:description" content="Выбери один, два или четыре часа либо «Без срока». Нажми «Не спать сейчас». Простое включение утилиты в Центре ещё не запускает сеанс.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/ru/awake/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/awake.png">
+    <link rel="stylesheet" href="../../en/paper.css" />
+    <link rel="stylesheet" href="../guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Перейти к содержанию</a>
+    <header>
+      <a class="brand" href="../../index.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" lang="en" hreflang="en" href="../../en/awake/index.html">English</a>
+      <nav aria-label="Разделы">
+        <a href="../index.html#displays">Экраны</a><a href="../index.html#audio">Звук</a><a href="../index.html#everyday">На каждый день</a
+        ><a href="../index.html#system" aria-current="location">Система</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← Все 14 утилит</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Руководство 13　/　Не спать 1.3.0</div>
+          <h1>Как не дать Mac уснуть во время экспорта?</h1>
+          <p>
+            Выбери один, два или четыре часа либо «Без срока». Нажми <strong>«Не спать сейчас»</strong>.
+            Простое включение утилиты в Центре ещё не запускает сеанс.
+          </p>
+          <div class="actions"><a class="cta" href="#install">Как установить ↓</a
+            >
+          </div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/awake.png" />
+          <figcaption>Не спать　/　<span lang="en">Stay Awake</span></figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Можно погасить экран?</h2>
+          <p>
+            Оставь «И экран не гаснет» выключенным. Дисплей погаснет по системному таймеру, а Mac продолжит
+            работу. Если нужно видеть ход экспорта, включи переключатель. Чтобы закончить сеанс раньше, нажми
+            «Можно спать».
+          </p>
+        </article>
+        <article>
+          <h2>Можно закрыть крышку MacBook?</h2>
+          <p>
+            Утилита предотвращает сон от бездействия. Она не отменяет сон при закрытии крышки. Оставь ноутбук
+            открытым. Если изменить длительность во время отсчёта, новый срок применится при следующем
+            запуске.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple Silicon　/　macOS 14.2+</div>
+          <h2>Установка</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Центр 0.9.13 на GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Скачай <strong>Utilitumus.zip</strong> со страницы выпуска Центра. Распакуй архив, перенеси
+            Utilitumus в «Программы» и открой. В «Сторе» выбери <strong>«Не спать»</strong>, проверь
+            разрешения и нажми «＋».
+          </p>
+          <details>
+            <summary>Установка без Центра через Терминал</summary>
+            <p>
+              В корне локальной копии
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">репозитория</a> первая команда
+              скачает и проверит архив, затем покажет пути установки. Вторая установит утилиту как службу
+              текущего пользователя.
+            </p>
+            <pre>
+bash install.sh awake --dry-run
+bash install.sh awake</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/awake-v1.3.0"
+              >«Не спать» 1.3.0 на GitHub ↗</a
+            >
+            · Оба способа используют актуальный каталог. Версия при установке может отличаться.
+          </p>
+          <details class="future">
+            <summary>Что не входит в этот выпуск?</summary>
+            <p>
+              Выбор языка и запуск утилиты прямо из распакованного ZIP есть в исходниках 0.10.0. В выпусках из
+              этого каталога интерфейс на русском, а для запуска нужна установленная служба.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../power/index.html">«Батарея» →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Проект на GitHub ↗</a>
+    </footer>
+  </body>
+</html>

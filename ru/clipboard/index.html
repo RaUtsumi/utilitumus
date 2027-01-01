@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Как вставить ссылку, которую я копировал раньше? · Utilitumus</title>
+    <meta
+      name="description"
+      content="Нажми ⌘⇧V или выбери «Открыть панель» в «Буфере». Найди нужную ссылку в истории и выбери её карточку. Там же можно найти ранее скопированный текст и скриншоты."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/ru/clipboard/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/clipboard/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/clipboard/">
+    <meta property="og:title" content="Как вставить ссылку, которую я копировал раньше? · Utilitumus">
+    <meta property="og:description" content="Нажми ⌘⇧V или выбери «Открыть панель» в «Буфере». Найди нужную ссылку в истории и выбери её карточку. Там же можно найти ранее скопированный текст и скриншоты.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/ru/clipboard/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/clipboard.png">
+    <link rel="stylesheet" href="../../en/paper.css" />
+    <link rel="stylesheet" href="../guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Перейти к содержанию</a>
+    <header>
+      <a class="brand" href="../../index.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" lang="en" hreflang="en" href="../../en/clipboard/index.html">English</a>
+      <nav aria-label="Разделы">
+        <a href="../index.html#displays">Экраны</a><a href="../index.html#audio">Звук</a
+        ><a href="../index.html#everyday" aria-current="location">На каждый день</a><a href="../index.html#system">Система</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← Все 14 утилит</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Руководство 10　/　Буфер 1.4.6</div>
+          <h1>Как вставить ссылку, которую я копировал раньше?</h1>
+          <p>
+            Нажми <strong>⌘⇧V</strong> или выбери «Открыть панель» в «Буфере». Найди нужную ссылку в истории и
+            выбери её карточку. Там же можно найти ранее скопированный текст и скриншоты.
+          </p>
+          <div class="actions"><a class="cta" href="#install">Как установить ↓</a>
+            </div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/clipboard.png" />
+          <figcaption>Буфер　/　<span lang="en">Clipboard</span></figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Как сохранить материалы проекта?</h2>
+          <p>
+            Собери нужные карточки в пространстве и разложи по категориям. Когда история заполнится, записи
+            внутри пространств останутся. Карточку можно перетащить в другое приложение.
+          </p>
+        </article>
+        <article>
+          <h2>Почему приходится нажимать ⌘V?</h2>
+          <p>
+            Для автоматической вставки «Буферу» нужен «Универсальный доступ». Без него выбери карточку,
+            вернись в приложение и нажми <strong>⌘V</strong>. Если запись уже вытеснена из истории и не
+            сохранена в пространстве, выбрать её не получится.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple Silicon　/　macOS 14.2+</div>
+          <h2>Установка</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Центр 0.9.13 на GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Скачай <strong>Utilitumus.zip</strong> со страницы выпуска Центра. Распакуй архив, перенеси
+            Utilitumus в «Программы» и открой. В «Сторе» выбери <strong>«Буфер»</strong>, проверь разрешения и
+            нажми «＋».
+          </p>
+          <details>
+            <summary>Установка без Центра через Терминал</summary>
+            <p>
+              В корне локальной копии
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">репозитория</a> первая команда
+              скачает и проверит архив, затем покажет пути установки. Вторая установит утилиту как службу
+              текущего пользователя.
+            </p>
+            <pre>
+bash install.sh clipboard --dry-run
+bash install.sh clipboard</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/clipboard-v1.4.6"
+              >«Буфер» 1.4.6 на GitHub ↗</a
+            >
+            · Оба способа используют актуальный каталог. Версия при установке может отличаться.
+          </p>
+          <details class="future">
+            <summary>Что не входит в этот выпуск?</summary>
+            <p>
+              Выбор языка и запуск утилиты прямо из распакованного ZIP есть в исходниках 0.10.0. В выпусках из
+              этого каталога интерфейс на русском, а для запуска нужна установленная служба.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../keyboard/index.html">«Клавиатура» →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Проект на GitHub ↗</a>
+    </footer>
+  </body>
+</html>

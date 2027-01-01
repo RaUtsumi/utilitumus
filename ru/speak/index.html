@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Как прослушать выделенный текст на Mac? · Utilitumus</title>
+    <meta
+      name="description"
+      content="Выдели абзац в документе и нажми ⌃⌥⇧S. «Озвучка» начнёт читать вслух. Нажми сочетание ещё раз, чтобы остановить чтение."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/ru/speak/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/speak/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/speak/">
+    <meta property="og:title" content="Как прослушать выделенный текст на Mac? · Utilitumus">
+    <meta property="og:description" content="Выдели абзац в документе и нажми ⌃⌥⇧S. «Озвучка» начнёт читать вслух. Нажми сочетание ещё раз, чтобы остановить чтение.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/ru/speak/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/speak.png">
+    <link rel="stylesheet" href="../../en/paper.css" />
+    <link rel="stylesheet" href="../guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Перейти к содержанию</a>
+    <header>
+      <a class="brand" href="../../index.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" lang="en" hreflang="en" href="../../en/speak/index.html">English</a>
+      <nav aria-label="Разделы">
+        <a href="../index.html#displays">Экраны</a><a href="../index.html#audio" aria-current="location">Звук</a
+        ><a href="../index.html#everyday">На каждый день</a><a href="../index.html#system">Система</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← Все 14 утилит</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Руководство 09　/　Озвучка 1.0.0</div>
+          <h1>Как прослушать выделенный текст на Mac?</h1>
+          <p>
+            Выдели абзац в документе и нажми <strong>⌃⌥⇧S</strong>. «Озвучка» начнёт читать вслух. Нажми
+            сочетание ещё раз, чтобы остановить чтение.
+          </p>
+          <div class="actions"><a class="cta" href="#install">Как установить ↓</a></div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/speak.png" />
+          <figcaption>Озвучка　/　<span lang="en">Read Aloud</span></figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Как проверить черновик на слух?</h2>
+          <p>
+            Открой «Озвучку», чтобы поставить чтение на паузу или изменить скорость от 0,5× до 3×. Замедли
+            сложный абзац, а для остального текста верни обычную скорость 1×.
+          </p>
+        </article>
+        <article>
+          <h2>Можно обойтись без «Универсального доступа»?</h2>
+          <p>
+            Да. Если приложение поддерживает службы macOS, выдели текст и выбери «Службы → Прочитать вслух».
+            Для получения выделения по сочетанию клавиш утилите нужен «Универсальный доступ».
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple Silicon　/　macOS 14.2+</div>
+          <h2>Установка</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Центр 0.9.13 на GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Скачай <strong>Utilitumus.zip</strong> со страницы выпуска Центра. Распакуй архив, перенеси
+            Utilitumus в «Программы» и открой. В «Сторе» выбери <strong>«Озвучка»</strong>, проверь разрешения
+            и нажми «＋».
+          </p>
+          <details>
+            <summary>Установка без Центра через Терминал</summary>
+            <p>
+              В корне локальной копии
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">репозитория</a> первая команда
+              скачает и проверит архив, затем покажет пути установки. Вторая установит утилиту как службу
+              текущего пользователя.
+            </p>
+            <pre>
+bash install.sh speak --dry-run
+bash install.sh speak</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/speak-v1.0.0"
+              >«Озвучка» 1.0.0 на GitHub ↗</a
+            >
+            · Оба способа используют актуальный каталог. Версия при установке может отличаться.
+          </p>
+          <details class="future">
+            <summary>Что не входит в этот выпуск?</summary>
+            <p>
+              Выбор языка и запуск утилиты прямо из распакованного ZIP есть в исходниках 0.10.0. В выпусках из
+              этого каталога интерфейс на русском, а для запуска нужна установленная служба.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../voice/index.html">«Голос» →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Проект на GitHub ↗</a>
+    </footer>
+  </body>
+</html>

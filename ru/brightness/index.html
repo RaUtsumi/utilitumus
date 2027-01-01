@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Как приглушить MacBook и внешний монитор одним ползунком? · Utilitumus</title>
+    <meta
+      name="description"
+      content="В «Яркости» открой раздел «Экраны». Если macOS видит несколько отдельных дисплеев, ползунок «Все экраны» задаёт им одинаковый уровень от 10 до 100%. После этого яркость каждого можно менять отдельно."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/ru/brightness/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/brightness/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/brightness/">
+    <meta property="og:title" content="Как приглушить MacBook и внешний монитор одним ползунком? · Utilitumus">
+    <meta property="og:description" content="В «Яркости» открой раздел «Экраны». Если macOS видит несколько отдельных дисплеев, ползунок «Все экраны» задаёт им одинаковый уровень от 10 до 100%. После этого яркость каждого можно менять отдельно.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/ru/brightness/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/brightness.png">
+    <link rel="stylesheet" href="../../en/paper.css" />
+    <link rel="stylesheet" href="../guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Перейти к содержанию</a>
+    <header>
+      <a class="brand" href="../../index.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" lang="en" hreflang="en" href="../../en/brightness/index.html">English</a>
+      <nav aria-label="Разделы">
+        <a href="../index.html#displays" aria-current="location">Экраны</a><a href="../index.html#audio">Звук</a
+        ><a href="../index.html#everyday">На каждый день</a><a href="../index.html#system">Система</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← Все 14 утилит</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Руководство 01　/　Яркость 1.0.0</div>
+          <h1>Как приглушить MacBook и внешний монитор одним ползунком?</h1>
+          <p>
+            В «Яркости» открой раздел «Экраны». Если macOS видит несколько отдельных дисплеев, ползунок «Все
+            экраны» задаёт им одинаковый уровень от 10 до 100%. После этого яркость каждого можно менять
+            отдельно.
+          </p>
+          <div class="actions">
+            <a class="cta" href="#install">Как установить ↓</a
+            >
+          </div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/brightness.png" />
+          <figcaption>Яркость　/　<span lang="en">Brightness</span></figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Как подобрать яркость внешнего монитора?</h2>
+          <p>
+            Нажми «Пауза» и открой одну и ту же белую страницу на обоих экранах. Выбери комфортную
+            яркость MacBook. Кнопками монитора подстрой белый фон так, чтобы он выглядел примерно так же.
+            Выставлять максимум не нужно. Нажми «Продолжить» и подстрой каждый экран ползунком.
+          </p>
+        </article>
+        <article>
+          <h2>Как сохранить разницу между экранами?</h2>
+          <p>
+            Поставь 80% на MacBook и 60% на внешнем мониторе. В строке меню выбери «Темнее на 10%». Получится
+            70% и 50%. А если передвинуть «Все экраны» на 50%, оба получат 50%. Нажми «Пауза», чтобы убрать
+            затемнение и сохранить уровни.
+          </p>
+        </article>
+        <article>
+          <h2>Изменится ли подсветка монитора?</h2>
+          <p>
+            Утилита накладывает полупрозрачный слой поверх изображения, но при переходе
+            в полноэкранный режим затемнение может ненадолго исчезнуть.
+            При 100% слой исчезает. Аппаратная подсветка не меняется, DDC/CI не используется. Одинаковые
+            проценты могут выглядеть по-разному. Для раздельной настройки выбери расширенный рабочий стол.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple Silicon　/　macOS 14.2+</div>
+          <h2>Установка</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Центр 0.9.13 на GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Скачай <strong>Utilitumus.zip</strong> со страницы выпуска Центра. Распакуй архив, перенеси
+            Utilitumus в «Программы» и открой. В «Сторе» выбери <strong>«Яркость»</strong>, проверь разрешения
+            и нажми «＋».
+          </p>
+          <details>
+            <summary>Установка без Центра через Терминал</summary>
+            <p>
+              В корне локальной копии
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">репозитория</a> первая команда
+              скачает и проверит архив, затем покажет пути установки. Вторая установит утилиту как службу
+              текущего пользователя.
+            </p>
+            <pre>
+bash install.sh brightness --dry-run
+bash install.sh brightness</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/brightness-v1.0.0"
+              >«Яркость» 1.0.0 на GitHub ↗</a
+            >
+            · Оба способа используют актуальный каталог. Версия при установке может отличаться.
+          </p>
+          <details class="future">
+            <summary>Что не входит в этот выпуск?</summary>
+            <p>
+              Автоматическая синхронизация с MacBook в «Яркость» 1.0.0 не входит.
+              Раздельные уровни при зеркалировании не подтверждены.
+            </p>
+            <p>
+              Выбор языка и запуск утилиты прямо из распакованного ZIP есть в исходниках 0.10.0. В выпусках из
+              этого каталога интерфейс на русском, а для запуска нужна установленная служба.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../windows/index.html">«Окна» →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Проект на GitHub ↗</a>
+    </footer>
+  </body>
+</html>

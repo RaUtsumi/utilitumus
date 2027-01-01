@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How do I dictate a reply on my Mac? | Utilitumus Voice</title>
+    <meta
+      name="description"
+      content="Open Voice, grant microphone access and download a recognition model in Speech Recognition Models. Once the model is ready, speech recognition runs on your Mac."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/en/voice/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/voice/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/voice/">
+    <meta property="og:title" content="How do I dictate a reply on my Mac? | Utilitumus Voice">
+    <meta property="og:description" content="Open Voice, grant microphone access and download a recognition model in Speech Recognition Models. Once the model is ready, speech recognition runs on your Mac.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/en/voice/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/voice.png">
+    <link rel="stylesheet" href="../paper.css" />
+    <link rel="stylesheet" href="../../ru/guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header>
+      <a class="brand" href="../../en/home.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" hreflang="ru" href="../../ru/voice/index.html">Russian</a>
+      <nav aria-label="Guide categories">
+        <a href="../index.html#displays">Displays</a><a href="../index.html#audio" aria-current="location">Audio</a
+        ><a href="../index.html#everyday">Everyday</a><a href="../index.html#system">System</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← All 14 guides</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Guide 08　/　Voice 1.3.0</div>
+          <h1>How do I dictate a reply on my Mac?</h1>
+          <p>
+            Open Voice, grant microphone access and download a recognition model in
+            <strong>Speech Recognition Models</strong>. Once the model is ready, speech recognition runs on your
+            Mac.
+          </p>
+          <div class="actions"><a class="cta" href="#install">How to install Voice ↓</a></div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/voice.png" />
+          <figcaption>Voice</figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Test recognition without sending a message</h2>
+          <p>Click <strong>Download</strong> next to a model for your language. If the model is already installed but inactive, click <strong>Choose</strong>. Click <strong>Check</strong>, say a short sentence, then click <strong>Finish</strong>. Read the result in the test field in Voice.</p>
+        </article>
+        <article>
+          <h2>Dictate a short message</h2>
+          <p>Click in the reply field. With <strong>Press to Toggle</strong>, press <strong>Control + Option + Space</strong> to start and again to finish. With <strong>Hold to Talk</strong>, hold the shortcut while speaking.</p>
+        </article>
+        <article>
+          <h2>Where did my text go?</h2>
+          <p>
+            Automatic insertion requires Accessibility access. Without it, Voice copies the transcription to
+            the clipboard. Press <strong>Command + V</strong> in the destination field.
+          </p>
+          <p>
+            Voice 1.3.0 may reject Parakeet v3 with the message <span>File damaged or replaced</span>. If the downloaded archive’s SHA-256 checksum differs
+            from the expected value, Voice stops before extraction. A mismatch alone does not prove tampering.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple silicon　/　macOS 14.2+</div>
+          <h2>Install Voice</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Utilitumus 0.9.13 on GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Download <strong>Utilitumus.zip</strong> from the launcher release. Unzip it, move Utilitumus to
+            Applications and open it. In <strong>Store</strong>, review the permissions and click
+            <strong>＋</strong> next to <strong>Voice</strong>.
+          </p>
+          <p>
+            Version 0.9.13 has a Russian interface. Switch to the Russian guide to match the labels on screen.
+            If you already use the launcher, the Voice version shown here requires launcher 0.6.0 or later.
+            Both installation methods use the current catalog, so the version you get may differ.
+          </p>
+          <details>
+            <summary>Install without the launcher</summary>
+            <p>
+              From the root of a local copy of the
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">repository</a>, run the first
+              command to download and check the archive and preview the installation paths. Run the second to
+              install the utility as a service.
+            </p>
+            <pre>
+bash install.sh voice --dry-run
+bash install.sh voice</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/voice-v1.3.0"
+              >Voice 1.3.0 release notes ↗</a
+            >
+            · Unzipping the individual utility won’t install the service it needs.
+          </p>
+          <details class="future">
+            <summary>What’s outside this release?</summary>
+            <p>
+              Language selection and direct launch from a utility ZIP are in the 0.10.0 source code.
+              The releases covered here use the Store or Terminal for installation.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../speak/index.html">Explore Read Aloud →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Project on GitHub ↗</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How do I open work links in a different browser? | Utilitumus Browser</title>
+    <meta
+      name="description"
+      content="In Browser, click Make Primary and confirm Utilitumus Links as the default handler for web links in macOS. Then choose Add Rule, enter your work domain and select an installed browser."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/en/browser/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/browser/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/browser/">
+    <meta property="og:title" content="How do I open work links in a different browser? | Utilitumus Browser">
+    <meta property="og:description" content="In Browser, click Make Primary and confirm Utilitumus Links as the default handler for web links in macOS. Then choose Add Rule, enter your work domain and select an installed browser.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/en/browser/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/browser.png">
+    <link rel="stylesheet" href="../paper.css" />
+    <link rel="stylesheet" href="../../ru/guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header>
+      <a class="brand" href="../../en/home.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" hreflang="ru" href="../../ru/browser/index.html">Russian</a>
+      <nav aria-label="Guide categories">
+        <a href="../index.html#displays">Displays</a><a href="../index.html#audio">Audio</a
+        ><a href="../index.html#everyday" aria-current="location">Everyday</a><a href="../index.html#system">System</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← All 14 guides</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Guide 11　/　Browser 1.3.0</div>
+          <h1>How do I open work links in a different browser?</h1>
+          <p>
+            In Browser, click <strong>Make Primary</strong> and confirm
+            <strong>Utilitumus Links</strong> as the default handler for web links in macOS. Then choose
+            <strong>Add Rule</strong>, enter your work domain and select an
+            installed browser.
+          </p>
+          <div class="actions"><a class="cta" href="#install">How to install Browser ↓</a></div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/browser.png" />
+          <figcaption>Browser</figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Try a link from a message</h2>
+          <p>
+            Click a work link in a message. Browser skips rules for unavailable browsers. If the target fails
+            the trust check, you may see the browser picker or a fallback browser instead. You can also set
+            rules based on the app that sent the link.
+          </p>
+        </article>
+        <article>
+          <h2>Which links can Browser route?</h2>
+          <p>
+            Browser handles links that apps pass to the system default browser. Links an app opens inside its
+            own embedded viewer may stay there. A domain rule also matches subdomains.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple silicon　/　macOS 14.2+</div>
+          <h2>Install Browser</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Utilitumus 0.9.13 on GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Download <strong>Utilitumus.zip</strong> from the launcher release. Unzip it, move Utilitumus to
+            Applications and open it. In <strong>Store</strong>, review the permissions and click
+            <strong>＋</strong> next to <strong>Browser</strong>.
+          </p>
+          <p>
+            Version 0.9.13 has a Russian interface. Switch to the Russian guide to match the labels on screen.
+            If you already use the launcher, the Browser version shown here requires launcher 0.6.0 or later.
+            Both installation methods use the current catalog, so the version you get may differ.
+          </p>
+          <details>
+            <summary>Install without the launcher</summary>
+            <p>
+              From the root of a local copy of the
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">repository</a>, run the first
+              command to download and check the archive and preview the installation paths. Run the second to
+              install the utility as a service.
+            </p>
+            <pre>
+bash install.sh browser --dry-run
+bash install.sh browser</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/browser-v1.3.0"
+              >Browser 1.3.0 release notes ↗</a
+            >
+            · Unzipping the individual utility won’t install the service it needs.
+          </p>
+          <details class="future">
+            <summary>What’s outside this release?</summary>
+            <p>
+              Language selection and direct launch from a utility ZIP are in the 0.10.0 source code.
+              The releases covered here use the Store or Terminal for installation.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../clipboard/index.html">Explore Clipboard →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Project on GitHub ↗</a>
+    </footer>
+  </body>
+</html>

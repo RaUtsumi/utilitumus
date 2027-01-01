@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Как открывать рабочие ссылки в другом браузере? · Utilitumus</title>
+    <meta
+      name="description"
+      content="В «Браузере» нажми «Сделать основным» и подтверди в macOS выбор Utilitumus Links для открытия веб-ссылок. Затем нажми «Добавить правило», укажи рабочий домен и выбери установленный браузер."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/ru/browser/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/browser/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/browser/">
+    <meta property="og:title" content="Как открывать рабочие ссылки в другом браузере? · Utilitumus">
+    <meta property="og:description" content="В «Браузере» нажми «Сделать основным» и подтверди в macOS выбор Utilitumus Links для открытия веб-ссылок. Затем нажми «Добавить правило», укажи рабочий домен и выбери установленный браузер.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/ru/browser/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/browser.png">
+    <link rel="stylesheet" href="../../en/paper.css" />
+    <link rel="stylesheet" href="../guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Перейти к содержанию</a>
+    <header>
+      <a class="brand" href="../../index.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" lang="en" hreflang="en" href="../../en/browser/index.html">English</a>
+      <nav aria-label="Разделы">
+        <a href="../index.html#displays">Экраны</a><a href="../index.html#audio">Звук</a
+        ><a href="../index.html#everyday" aria-current="location">На каждый день</a><a href="../index.html#system">Система</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← Все 14 утилит</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Руководство 11　/　Браузер 1.3.0</div>
+          <h1>Как открывать рабочие ссылки в другом браузере?</h1>
+          <p>
+            В «Браузере» нажми <strong>«Сделать основным»</strong> и подтверди в macOS выбор
+            <strong>Utilitumus Links</strong> для открытия веб-ссылок. Затем нажми «Добавить правило», укажи
+            рабочий домен и выбери установленный браузер.
+          </p>
+          <div class="actions"><a class="cta" href="#install">Как установить ↓</a></div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/browser.png" />
+          <figcaption>Браузер　/　<span lang="en">Browser</span></figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Как проверить правило?</h2>
+          <p>
+            Открой рабочую ссылку из сообщения. Правило с недоступным браузером пропускается. Если выбранный
+            браузер не прошёл проверку доверия, вместо прямого открытия может появиться панель выбора или
+            сработать запасной вариант. Правила можно задавать и для приложения, из которого пришла ссылка.
+          </p>
+        </article>
+        <article>
+          <h2>Почему некоторые ссылки открываются внутри приложения?</h2>
+          <p>
+            Утилита получает ссылки, которые приложение передаёт системному браузеру. Если оно использует
+            встроенное окно просмотра, ссылка может остаться внутри. Правило для домена распространяется и на
+            поддомены.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple Silicon　/　macOS 14.2+</div>
+          <h2>Установка</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Центр 0.9.13 на GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Скачай <strong>Utilitumus.zip</strong> со страницы выпуска Центра. Распакуй архив, перенеси
+            Utilitumus в «Программы» и открой. В «Сторе» выбери <strong>«Браузер»</strong>, проверь разрешения
+            и нажми «＋».
+          </p>
+          <details>
+            <summary>Установка без Центра через Терминал</summary>
+            <p>
+              В корне локальной копии
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">репозитория</a> первая команда
+              скачает и проверит архив, затем покажет пути установки. Вторая установит утилиту как службу
+              текущего пользователя.
+            </p>
+            <pre>
+bash install.sh browser --dry-run
+bash install.sh browser</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/browser-v1.3.0"
+              >«Браузер» 1.3.0 на GitHub ↗</a
+            >
+            · Оба способа используют актуальный каталог. Версия при установке может отличаться.
+          </p>
+          <details class="future">
+            <summary>Что не входит в этот выпуск?</summary>
+            <p>Возможность добавить произвольное приложение вручную для версии 1.3.0 не подтверждена.</p>
+            <p>
+              Выбор языка и запуск утилиты прямо из распакованного ZIP есть в исходниках 0.10.0. В выпусках из
+              этого каталога интерфейс на русском, а для запуска нужна установленная служба.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../clipboard/index.html">«Буфер» →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Проект на GitHub ↗</a>
+    </footer>
+  </body>
+</html>

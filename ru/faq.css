@@ -1,0 +1,19 @@
+.faq {overflow-wrap:anywhere;padding-bottom:16px}
+.faq .guide-tag {margin-top:32px}
+.faq > p {max-width:68ch}
+.faq .topics {flex-wrap:wrap;justify-content:flex-start;gap:8px 22px;font-size:16px;border-bottom:var(--line);padding:10px 0 24px}
+.faq section {grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:5%;padding:32px 0}
+.faq h2 {margin:10px 0}
+.faq details {margin:0;scroll-margin-top:12px}
+.faq details+details {border-top:var(--line)}
+.faq summary {display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 2px;line-height:1.45;list-style:none}
+.faq summary::-webkit-details-marker {display:none}
+.faq summary::after {content:"+";font-size:21px;line-height:1}
+.faq details[open] summary::after {content:"−"}
+.faq details[open] summary {color:var(--ink)}
+.faq details p,.faq dl {max-width:68ch}
+.faq code {background:var(--wash);padding:2px 4px;font-size:.9em}
+.faq dt {font-weight:600}
+.faq dd {margin:3px 0 16px}
+.faq .note {margin-top:24px}
+@media(max-width:760px){.faq section{grid-template-columns:minmax(0,1fr);gap:4px;padding:18px 0}.faq h1{font-size:clamp(34px,9vw,52px)}}

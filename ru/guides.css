@@ -1,0 +1,254 @@
+[hidden] {
+  display: none !important;
+}
+.back {
+  display: inline-block;
+  text-decoration: none;
+  font-size: 15px;
+  margin-top: 22px;
+}
+.back:hover {
+  text-decoration: underline;
+}
+.back + .hero {
+  padding-top: 30px;
+}
+.find {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  max-width: 580px;
+  border-bottom: 1px solid var(--sub);
+  padding: 10px 0;
+  margin-top: 20px;
+}
+.find:focus-within {
+  border-color: var(--accent);
+}
+.find input,
+.find button {
+  background: none;
+  color: inherit;
+  padding: 0;
+  border: none;
+  font: inherit;
+}
+.find input {
+  min-width: 0;
+  flex: 1;
+}
+.find input::placeholder {
+  color: var(--sub);
+  opacity: 1;
+}
+.find button {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--accent);
+}
+.find output {
+  font: 13px monospace;
+}
+.empty {
+  margin: 32px 0;
+}
+:lang(ru) .hero h1 {
+  font-size: clamp(36px, 4vw, 60px);
+  overflow-wrap: anywhere;
+}
+:lang(ru) .cards h3 {
+  overflow-wrap: anywhere;
+}
+.cards a > div {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  nav {
+    flex-wrap: wrap;
+  }
+  .back + .hero {
+    padding-top: 20px;
+  }
+}
+@media (max-width: 520px) {
+  .find {
+    gap: 6px;
+  }
+  .find input {
+    font-size: 16px;
+  }
+  .find button {
+    font-size: 12px;
+  }
+  html[lang="ru"] nav {
+    font-size: 12px;
+    gap: 5px;
+  }
+  html[lang="ru"] .brand {
+    font-size: 23px;
+  }
+  .ru {
+    padding-left: 12px;
+  }
+  .hero h1 {
+    hyphens: auto;
+  }
+  .cards h3 {
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Focus stays visible in either color scheme. */
+.skip {
+  position: absolute;
+  top: 8px;
+  left: 5%;
+  z-index: 1;
+  padding: 10px 16px;
+  background: var(--top);
+  color: var(--ink);
+  transform: translateY(-150%);
+}
+.skip:focus {
+  transform: none;
+}
+:focus-visible,
+.find input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+:where(a, input, button, summary, [tabindex]) {
+  scroll-margin-block: 14px;
+}
+:where(main, .group, #install):focus-visible {
+  outline: none;
+}
+:where(main, .group, #install):focus-visible > h1,
+.group:focus-visible > h2,
+#install:focus-visible h2,
+main:focus-visible .hero h1 {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+header .ru {
+  margin-right: auto;
+}
+
+header a,
+.back,
+.actions a,
+footer a,
+.find button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+header nav a {
+  text-align: center;
+  justify-content: center;
+}
+summary {
+  min-height: 32px;
+}
+.find input {
+  min-height: 34px;
+  padding-inline: 3px;
+}
+.find button {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.find output {
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  header .ru {
+    margin-right: 0;
+  }
+  header nav a,
+  header .ru,
+  summary,
+  .find button,
+  .actions a,
+  .back,
+  footer a {
+    min-height: 44px;
+  }
+  header {
+    row-gap: 4px;
+  }
+  .find {
+    column-gap: 14px;
+  }
+}
+@media (max-width: 520px) {
+  header nav,
+  html[lang="ru"] header nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 10px;
+    font-size: 15px;
+  }
+  .find {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 4px;
+    border: 0;
+  }
+  .find input {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+    border-bottom: 1px solid var(--sub);
+  }
+  .find input:focus-within {
+    border-color: var(--accent);
+  }
+  .find output {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .find button {
+    justify-self: start;
+    font-size: 15px;
+  }
+  .find {
+    grid-template-rows: auto minmax(44px, auto);
+  }
+  .find button {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .cards .guide-tag {
+    font-size: 12px;
+  }
+  .cards a {
+    overflow-wrap: anywhere;
+  }
+  section,
+  .hero,
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .index h1,
+  .hero h1,
+  h2,
+  footer a,
+  .actions a {
+    overflow-wrap: anywhere;
+  }
+  .actions a {
+    max-width: 100%;
+  }
+}
+@media (forced-colors: active) {
+  :focus-visible,
+  .find input:focus-visible {
+    outline-color: Highlight;
+  }
+  .find input,
+  .cta {
+    border: 1px solid ButtonText;
+  }
+}
+.cards img {width: 24px; flex: 0 0 24px}

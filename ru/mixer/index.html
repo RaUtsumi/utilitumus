@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Как сделать музыку тише во время звонка? · Utilitumus</title>
+    <meta
+      name="description"
+      content="Включи музыку и открой звонок в другом приложении. В «Микшере» найди плеер в разделе «Сейчас играют» и передвинь его ползунок влево. Громкость приложения для звонков останется прежней."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/ru/mixer/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/mixer/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/mixer/">
+    <meta property="og:title" content="Как сделать музыку тише во время звонка? · Utilitumus">
+    <meta property="og:description" content="Включи музыку и открой звонок в другом приложении. В «Микшере» найди плеер в разделе «Сейчас играют» и передвинь его ползунок влево. Громкость приложения для звонков останется прежней.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/ru/mixer/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/mixer.png">
+    <link rel="stylesheet" href="../../en/paper.css" />
+    <link rel="stylesheet" href="../guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Перейти к содержанию</a>
+    <header>
+      <a class="brand" href="../../index.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" lang="en" hreflang="en" href="../../en/mixer/index.html">English</a>
+      <nav aria-label="Разделы">
+        <a href="../index.html#displays">Экраны</a><a href="../index.html#audio" aria-current="location">Звук</a
+        ><a href="../index.html#everyday">На каждый день</a><a href="../index.html#system">Система</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← Все 14 утилит</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Руководство 06　/　Микшер 1.4.3</div>
+          <h1>Как сделать музыку тише во время звонка?</h1>
+          <p>
+            Включи музыку и открой звонок в другом приложении. В «Микшере» найди плеер в разделе «Сейчас
+            играют» и передвинь его ползунок влево. Громкость приложения для звонков останется прежней.
+          </p>
+          <div class="actions">
+            <a class="cta" href="#install">Как установить ↓</a
+            >
+          </div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/mixer.png" />
+          <figcaption>Микшер　/　<span lang="en">Mixer</span></figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Как настроить звук одного приложения?</h2>
+          <p>
+            Кнопка с динамиком выключает звук. Рядом открываются эффекты, включая 10-полосный эквалайзер.
+            Тихое приложение можно усилить до 400% с мягким ограничением пиков.
+          </p>
+        </article>
+        <article>
+          <h2>Почему ползунок не меняет звук?</h2>
+          <p>
+            Проверь, разрешена ли «Микшеру» запись системного звука в настройках конфиденциальности macOS. Для
+            раздельной регулировки открой музыку и звонок в разных приложениях. У двух вкладок одного браузера
+            может быть общий ползунок.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple Silicon　/　macOS 14.2+</div>
+          <h2>Установка</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Центр 0.9.13 на GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Скачай <strong>Utilitumus.zip</strong> со страницы выпуска Центра. Распакуй архив, перенеси
+            Utilitumus в «Программы» и открой. В «Сторе» выбери <strong>«Микшер»</strong>, проверь разрешения
+            и нажми «＋».
+          </p>
+          <details>
+            <summary>Установка без Центра через Терминал</summary>
+            <p>
+              В корне локальной копии
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">репозитория</a> первая команда
+              скачает и проверит архив, затем покажет пути установки. Вторая установит утилиту как службу
+              текущего пользователя.
+            </p>
+            <pre>
+bash install.sh mixer --dry-run
+bash install.sh mixer</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/mixer-v1.4.3"
+              >«Микшер» 1.4.3 на GitHub ↗</a
+            >
+            · Оба способа используют актуальный каталог. Версия при установке может отличаться.
+          </p>
+          <details class="future">
+            <summary>Что не входит в этот выпуск?</summary>
+            <p>
+              Выбор языка и запуск утилиты прямо из распакованного ZIP есть в исходниках 0.10.0. В выпусках из
+              этого каталога интерфейс на русском, а для запуска нужна установленная служба.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../sound/index.html">«Звук» →</a><a href="https://github.com/RaUtsumi/utilitumus">Проект на GitHub ↗</a>
+    </footer>
+  </body>
+</html>

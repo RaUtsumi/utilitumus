@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How do I keep using my MacBook mic with headphones? | Utilitumus Sound</title>
+    <meta
+      name="description"
+      content="In Sound, select the built-in microphone under Preferred Microphone. If macOS changes the input when you connect Bluetooth headphones, Sound tries to restore your preferred mic."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/en/sound/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/sound/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/sound/">
+    <meta property="og:title" content="How do I keep using my MacBook mic with headphones? | Utilitumus Sound">
+    <meta property="og:description" content="In Sound, select the built-in microphone under Preferred Microphone. If macOS changes the input when you connect Bluetooth headphones, Sound tries to restore your preferred mic.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/en/sound/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/sound.png">
+    <link rel="stylesheet" href="../paper.css" />
+    <link rel="stylesheet" href="../../ru/guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header>
+      <a class="brand" href="../../en/home.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" hreflang="ru" href="../../ru/sound/index.html">Russian</a>
+      <nav aria-label="Guide categories">
+        <a href="../index.html#displays">Displays</a><a href="../index.html#audio" aria-current="location">Audio</a
+        ><a href="../index.html#everyday">Everyday</a><a href="../index.html#system">System</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← All 14 guides</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Guide 07　/　Sound 1.3.0</div>
+          <h1>How do I keep using my MacBook mic with headphones?</h1>
+          <p>
+            In Sound, select the built-in microphone under <strong>Preferred Microphone</strong>. If macOS changes the input when you connect Bluetooth headphones, Sound
+            tries to restore your preferred mic.
+          </p>
+          <div class="actions"><a class="cta" href="#install">How to install Sound ↓</a></div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/sound.png" />
+          <figcaption>Sound</figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Check the microphone before a call</h2>
+          <p>Under <strong>Preferred Microphone</strong>, choose <strong>MacBook Microphone</strong>. Connect your headphones and check the input in macOS Sound settings. <strong>Block Bluetooth Input</strong> is on by default. To use the headset mic instead, turn it off and select the headset microphone.</p>
+        </article>
+        <article>
+          <h2>Choose where you hear the call</h2>
+          <p>
+            Under <strong>Preferred Output</strong>, select a device or choose
+            <strong>Let macOS Decide</strong> to let the system decide. You can listen through headphones while
+            speaking into the MacBook.
+          </p>
+        </article>
+        <article>
+          <h2>Why does a meeting app still use another mic?</h2>
+          <p>
+            An app can select its own input. Check its audio preferences and choose the system default if you
+            want it to follow macOS. Sound leaves virtual inputs such as Loopback out of the microphone list.
+          </p>
+          <p>
+            If the input keeps switching, Sound temporarily stops correcting it. When a third correction is
+            needed within five seconds, Sound pauses input corrections for 25 seconds.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple silicon　/　macOS 14.2+</div>
+          <h2>Install Sound</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Utilitumus 0.9.13 on GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Download <strong>Utilitumus.zip</strong> from the launcher release. Unzip it, move Utilitumus to
+            Applications and open it. In <strong>Store</strong>, review the permissions and click
+            <strong>＋</strong> next to <strong>Sound</strong>.
+          </p>
+          <p>
+            Version 0.9.13 has a Russian interface. Switch to the Russian guide to match the labels on screen.
+            If you already use the launcher, the Sound version shown here requires launcher 0.6.0 or later.
+            Both installation methods use the current catalog, so the version you get may differ.
+          </p>
+          <details>
+            <summary>Install without the launcher</summary>
+            <p>
+              From the root of a local copy of the
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">repository</a>, run the first
+              command to download and check the archive and preview the installation paths. Run the second to
+              install the utility as a service.
+            </p>
+            <pre>
+bash install.sh sound --dry-run
+bash install.sh sound</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/sound-v1.3.0"
+              >Sound 1.3.0 release notes ↗</a
+            >
+            · Unzipping the individual utility won’t install the service it needs.
+          </p>
+          <details class="future">
+            <summary>What’s outside this release?</summary>
+            <p>
+              Language selection and direct launch from a utility ZIP are in the 0.10.0 source code.
+              The releases covered here use the Store or Terminal for installation.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../mixer/index.html">Explore Mixer →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Project on GitHub ↗</a>
+    </footer>
+  </body>
+</html>

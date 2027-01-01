@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Как оставить микрофон MacBook при подключении наушников? · Utilitumus</title>
+    <meta
+      name="description"
+      content="В «Звуке» выбери встроенный микрофон в разделе «Основной микрофон». Если при подключении Bluetooth-наушников macOS сменит устройство ввода, утилита попробует вернуть выбранный микрофон."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/ru/sound/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/sound/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/sound/">
+    <meta property="og:title" content="Как оставить микрофон MacBook при подключении наушников? · Utilitumus">
+    <meta property="og:description" content="В «Звуке» выбери встроенный микрофон в разделе «Основной микрофон». Если при подключении Bluetooth-наушников macOS сменит устройство ввода, утилита попробует вернуть выбранный микрофон.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/ru/sound/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/sound.png">
+    <link rel="stylesheet" href="../../en/paper.css" />
+    <link rel="stylesheet" href="../guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Перейти к содержанию</a>
+    <header>
+      <a class="brand" href="../../index.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" lang="en" hreflang="en" href="../../en/sound/index.html">English</a>
+      <nav aria-label="Разделы">
+        <a href="../index.html#displays">Экраны</a><a href="../index.html#audio" aria-current="location">Звук</a
+        ><a href="../index.html#everyday">На каждый день</a><a href="../index.html#system">Система</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← Все 14 утилит</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Руководство 07　/　Звук 1.3.0</div>
+          <h1>Как оставить микрофон MacBook при подключении наушников?</h1>
+          <p>
+            В «Звуке» выбери встроенный микрофон в разделе «Основной микрофон». Если при подключении
+            Bluetooth-наушников macOS сменит устройство ввода, утилита попробует вернуть выбранный микрофон.
+          </p>
+          <div class="actions"><a class="cta" href="#install">Как установить ↓</a></div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/sound.png" />
+          <figcaption>Звук　/　<span lang="en">Sound</span></figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Как проверить микрофон до звонка?</h2>
+          <p>В разделе «Основной микрофон» выбери «Микрофон MacBook». Подключи наушники и проверь в настройках звука macOS, какой вход выбран. По умолчанию «Блокировать Bluetooth-вход» включено. Если хочешь говорить через гарнитуру, отключи эту опцию и выбери её микрофон.</p>
+        </article>
+        <article>
+          <h2>Как слушать через наушники?</h2>
+          <p>
+            В разделе «Основной выход» выбери наушники. Если хочешь, чтобы выходом управляла система, оставь
+            «Как решит macOS». Вход и выход настраиваются отдельно.
+          </p>
+        </article>
+        <article>
+          <h2>Почему собеседник всё ещё слышит микрофон гарнитуры?</h2>
+          <p>
+            Приложение для звонков может использовать собственную настройку. Выбери в нём системный вход.
+            Виртуальные микрофоны вроде Loopback утилита не показывает в списке физических устройств.
+          </p>
+          <p>
+            При частых переключениях «Звук» временно перестаёт менять системный вход. Если за пять секунд
+            нужна третья коррекция, утилита делает паузу на 25 секунд.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple Silicon　/　macOS 14.2+</div>
+          <h2>Установка</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Центр 0.9.13 на GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Скачай <strong>Utilitumus.zip</strong> со страницы выпуска Центра. Распакуй архив, перенеси
+            Utilitumus в «Программы» и открой. В «Сторе» выбери <strong>«Звук»</strong>, проверь разрешения и
+            нажми «＋».
+          </p>
+          <details>
+            <summary>Установка без Центра через Терминал</summary>
+            <p>
+              В корне локальной копии
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">репозитория</a> первая команда
+              скачает и проверит архив, затем покажет пути установки. Вторая установит утилиту как службу
+              текущего пользователя.
+            </p>
+            <pre>
+bash install.sh sound --dry-run
+bash install.sh sound</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/sound-v1.3.0"
+              >«Звук» 1.3.0 на GitHub ↗</a
+            >
+            · Оба способа используют актуальный каталог. Версия при установке может отличаться.
+          </p>
+          <details class="future">
+            <summary>Что не входит в этот выпуск?</summary>
+            <p>Регулировка громкости микрофона из «Звука» в версии 1.3.0 не подтверждена.</p>
+            <p>
+              Выбор языка и запуск утилиты прямо из распакованного ZIP есть в исходниках 0.10.0. В выпусках из
+              этого каталога интерфейс на русском, а для запуска нужна установленная служба.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../mixer/index.html">«Микшер» →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Проект на GitHub ↗</a>
+    </footer>
+  </body>
+</html>

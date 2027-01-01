@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How do I listen to selected text on my Mac? | Utilitumus Read Aloud</title>
+    <meta
+      name="description"
+      content="Select a paragraph in a document. With Accessibility access, press Control + Option + Shift + S to read it aloud. Press the same shortcut again to stop."
+    />
+    <link rel="canonical" href="https://rautsumi.github.io/utilitumus/en/speak/">
+    <link rel="alternate" hreflang="ru" href="https://rautsumi.github.io/utilitumus/ru/speak/">
+    <link rel="alternate" hreflang="en" href="https://rautsumi.github.io/utilitumus/en/speak/">
+    <meta property="og:title" content="How do I listen to selected text on my Mac? | Utilitumus Read Aloud">
+    <meta property="og:description" content="Select a paragraph in a document. With Accessibility access, press Control + Option + Shift + S to read it aloud. Press the same shortcut again to stop.">
+    <meta property="og:url" content="https://rautsumi.github.io/utilitumus/en/speak/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://rautsumi.github.io/utilitumus/assets/speak.png">
+    <link rel="stylesheet" href="../paper.css" />
+    <link rel="stylesheet" href="../../ru/guides.css" />
+  <link rel="icon" href="../../assets/appicon.png">
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header>
+      <a class="brand" href="../../en/home.html"><img src="../../assets/appicon.png" alt=""> Utilitumus</a>
+      <a class="ru" hreflang="ru" href="../../ru/speak/index.html">Russian</a>
+      <nav aria-label="Guide categories">
+        <a href="../index.html#displays">Displays</a><a href="../index.html#audio" aria-current="location">Audio</a
+        ><a href="../index.html#everyday">Everyday</a><a href="../index.html#system">System</a>
+      <a href="../faq.html">FAQ</a></nav>
+    </header>
+    <main id="content" tabindex="-1">
+      <a class="back" href="../index.html">← All 14 guides</a>
+      <section class="hero">
+        <div>
+          <div class="guide-tag">Guide 09　/　Read Aloud 1.0.0</div>
+          <h1>How do I listen to selected text on my Mac?</h1>
+          <p>
+            Select a paragraph in a document. With Accessibility access, press
+            <strong>Control + Option + Shift + S</strong> to read it aloud. Press the same shortcut again to
+            stop.
+          </p>
+          <div class="actions"><a class="cta" href="#install">How to install Read Aloud ↓</a></div>
+        </div>
+        <figure>
+          <img alt="" src="../../assets/speak.png" />
+          <figcaption>Read Aloud</figcaption>
+        </figure>
+      </section>
+      <section class="reading">
+        <article>
+          <h2>Proofread a draft by ear</h2>
+          <p>
+            Open Read Aloud to pause playback or adjust the speed from 0.5× to 3×. Slow down for a difficult
+            paragraph, then return to 1× for the rest of the draft.
+          </p>
+        </article>
+        <article>
+          <h2>Can I use it without Accessibility?</h2>
+          <p>
+            Yes. In an app that supports macOS Services, select the text and choose
+            <strong>Services → Read Aloud</strong>. The shortcut depends on the app making
+            the selection available.
+          </p>
+        </article>
+      </section>
+      <section id="install" tabindex="-1">
+        <div>
+          <div class="guide-tag">Apple silicon　/　macOS 14.2+</div>
+          <h2>Install Read Aloud</h2>
+          <a class="cta" href="https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13"
+            >Utilitumus 0.9.13 on GitHub ↗</a
+          >
+        </div>
+        <div>
+          <p>
+            Download <strong>Utilitumus.zip</strong> from the launcher release. Unzip it, move Utilitumus to
+            Applications and open it. In <strong>Store</strong>, review the permissions and click
+            <strong>＋</strong> next to <strong>Read Aloud</strong>.
+          </p>
+          <p>
+            Version 0.9.13 has a Russian interface. Switch to the Russian guide to match the labels on screen.
+            If you already use the launcher, the Read Aloud version shown here requires launcher 0.6.0 or later.
+            Both installation methods use the current catalog, so the version you get may differ.
+          </p>
+          <details>
+            <summary>Install without the launcher</summary>
+            <p>
+              From the root of a local copy of the
+              <a href="https://github.com/RaUtsumi/utilitumus/tree/v0.9.13">repository</a>, run the first
+              command to download and check the archive and preview the installation paths. Run the second to
+              install the utility as a service.
+            </p>
+            <pre>
+bash install.sh speak --dry-run
+bash install.sh speak</pre
+            >
+          </details>
+          <p class="note">
+            <a href="https://github.com/RaUtsumi/utilitumus/releases/tag/speak-v1.0.0"
+              >Read Aloud 1.0.0 release notes ↗</a
+            >
+            · Unzipping the individual utility won’t install the service it needs.
+          </p>
+          <details class="future">
+            <summary>What’s outside this release?</summary>
+            <p>
+              Language selection and direct launch from a utility ZIP are in the 0.10.0 source code.
+              The releases covered here use the Store or Terminal for installation.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="../voice/index.html">Explore Voice →</a
+      ><a href="https://github.com/RaUtsumi/utilitumus">Project on GitHub ↗</a>
+    </footer>
+  </body>
+</html>
