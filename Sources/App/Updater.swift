@@ -14,6 +14,8 @@ final class Updater: ObservableObject {
     nonisolated static let repo = "RaUtsumi/utilitumus"
     nonisolated static let assetName = "Utilitumus.zip"
 
+    nonisolated static let releasesPage = URL(string: "https://github.com/\(repo)/releases/latest")!
+
     enum State: Equatable {
         case idle
         case checking
@@ -109,15 +111,45 @@ final class Updater: ObservableObject {
     }
 
     /// nil — релизов ещё нет (GitHub отвечает 404).
-    nonisolated static func latestRelease() async throws -> Release? {
+    nonisolated static func latestRelease(session: URLSession = .shared) async throws -> Release? {
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("Utilitumus-Updater", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 { return nil }
+        if status == 403 || status == 429 {
+            // Страница релиза доступна отдельно от API. При отказе обоих путей
+            // сохраняем исходную ошибку, не сообщаем об отсутствии обновлений.
+            if let release = try? await webRelease(session: session) { return release }
+        }
         guard status == 200 else { throw UpdateError(localizedFormat("GitHub ответил %@", String(status))) }
         return try JSONDecoder().decode(Release.self, from: data)
+    }
+
+    // Читаем только первый Location, не переходим по ссылке из ответа.
+    private final class StopRedirect: NSObject, URLSessionTaskDelegate {
+        func urlSession(_ session: URLSession, task: URLSessionTask,
+                        willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            completionHandler(nil)
+        }
+    }
+
+    private nonisolated static func webRelease(session: URLSession) async throws -> Release? {
+        var request = URLRequest(url: releasesPage, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        request.httpMethod = "HEAD"
+        request.setValue("Utilitumus-Updater", forHTTPHeaderField: "User-Agent")
+        let (_, response) = try await session.data(for: request, delegate: StopRedirect())
+        let root = "https://github.com/\(repo)/releases"
+        let prefix = root + "/tag/"
+        guard let http = response as? HTTPURLResponse, http.statusCode == 302,
+              let location = http.value(forHTTPHeaderField: "Location"),
+              location.hasPrefix(prefix) else { return nil }
+        let tag = String(location.dropFirst(prefix.count))
+        guard tag.range(of: #"\Av[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}\z"#, options: .regularExpression) != nil,
+              let url = URL(string: "\(root)/download/\(tag)/\(assetName)") else { return nil }
+        return Release(tagName: tag, body: nil, assets: [.init(name: assetName, browserDownloadURL: url)])
     }
 
     /// Скачивает zip, распаковывает, проверяет, что внутри именно Utilitumus
@@ -135,7 +167,7 @@ final class Updater: ObservableObject {
         try fm.moveItem(at: downloaded, to: zip)
 
         let unpacked = work.appendingPathComponent("unpacked")
-        try KitSigning.run("/usr/bin/ditto", ["-x", "-k", zip.path, unpacked.path])
+        try KitArchive.extract(zip, to: unpacked)
         try UpdateBundle.install(unpacked.appendingPathComponent("Utilitumus.app"), expectedVersion: expectedVersion, target: target)
     }
 

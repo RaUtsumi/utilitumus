@@ -348,11 +348,14 @@ struct DSSidebarFooter: View {
                 }
                 .padding(.horizontal, 10).padding(.bottom, 6)
             case .failed(let message):
-                Text(localizedUI(message))
-                    .font(.caption2)
-                    .foregroundStyle(.red)
-                    .lineLimit(3)
-                    .padding(.horizontal, 10).padding(.bottom, 6)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(localizedUI(message))
+                        .foregroundStyle(.red)
+                        .lineLimit(3)
+                    Link(localizedUI("Открыть релиз на GitHub"), destination: Updater.releasesPage)
+                }
+                .font(.caption2)
+                .padding(.horizontal, 10).padding(.bottom, 6)
             case .upToDate:
                 Text(localizedUI("Обновлений нет"))
                     .font(.caption)

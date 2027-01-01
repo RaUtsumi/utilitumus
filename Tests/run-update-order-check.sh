@@ -57,7 +57,7 @@ cmp -s "$OUT/main.swift" "$CACHE/src/main.swift" || cp "$OUT/main.swift" "$CACHE
 # Шов KIT_TEST_DEFAULTS обязателен: у бинарника без бандла Kit.defaults иначе был бы настоящий домен настроек,
 # и FanController записал бы туда настройки вентиляторов.
 FILES=("$CACHE/src/main.swift" Sources/App/UpdateBundle.swift Sources/Apps/Fans/FansModule.swift \
-  Sources/Kit/SatelliteModule.swift Sources/Kit/Components.swift Sources/Kit/KitDefaults.swift Sources/Kit/Module.swift Sources/Kit/ModuleCategory.swift \
+  Sources/Kit/SatelliteRole.swift Sources/Kit/SatelliteCatalog.swift Sources/Kit/SatelliteModule.swift Sources/Kit/Components.swift Sources/Kit/KitDefaults.swift Sources/Kit/Localization.swift Sources/Kit/Module.swift Sources/Kit/ModuleCategory.swift \
   Sources/Kit/ModuleControls.swift Sources/Kit/ModuleInfo.swift Sources/Kit/PageActive.swift Sources/Kit/PrivateLog.swift Sources/Kit/KitIdentity.swift \
   Sources/Kit/Link/LinkProtocol.swift Sources/Kit/KitSigning.swift Sources/Kit/Link/LinkWire.swift Sources/Kit/ScrollThumb.swift Sources/Kit/SegmentedControl.swift \
   Sources/Kit/Theme.swift Sources/App/Design/Pages.swift Sources/Shared/FanLink.swift \

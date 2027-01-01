@@ -59,6 +59,12 @@ cp Tests/UpdateBundleCheck.swift "$OUT/main.swift"
 swiftc -o "$OUT/check" "$OUT/main.swift" Sources/App/UpdateBundle.swift Sources/Kit/KitSigning.swift
 "$OUT/check" "$APP" "$OUT/root" "$OUT/variants"
 
+# Проверка версии Центра через подставные ответы GitHub, без доступа к сети.
+swiftc -parse-as-library -D KIT_TEST_DEFAULTS -o "$OUT/check-release" Tests/LauncherReleaseCheck.swift \
+  Sources/App/Updater.swift Sources/App/UpdateBundle.swift Sources/Kit/KitSigning.swift \
+  Sources/Kit/KitArchive.swift Sources/Kit/KitDefaults.swift Sources/Kit/Localization.swift
+KIT_TEST_SUITE="local.utilitumus.test.release-check.$$" "$OUT/check-release"
+
 # install.sh, основной путь: архив подставляет curl-заглушка.
 cat >"$OUT/bin/curl" <<'STUB'
 #!/bin/bash

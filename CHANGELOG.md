@@ -4,6 +4,11 @@
 
 These notes describe each version at the time it shipped. Some older utilities have since been retired.
 
+## [v0.10.1](https://github.com/RaUtsumi/utilitumus/releases/tag/v0.10.1)
+
+- The Center checks the latest release page if the GitHub API returns 403 or 429. If the update still fails, open the release directly from the sidebar.
+- The Center checks ZIP entries before extraction and verifies the app’s signature and version before replacing it.
+
 ## [v0.10.0](https://github.com/RaUtsumi/utilitumus/releases/tag/v0.10.0)
 
 - Open Assistant with **⌘K**. Sign in to Codex CLI with ChatGPT, review one proposed action and confirm with **⌘Return**. [Setup and commands](docs/assistant.md)
