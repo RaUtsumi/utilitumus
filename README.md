@@ -8,6 +8,28 @@ Utilitumus is a collection of small Mac apps. Pick a utility for one task, or us
 
 The interface starts in Russian. Choose **Настройки → Язык** to switch to English, Spanish or Simplified Chinese. Standalone windows have a language menu in the footer. The selection is shared across utilities. Some status messages and older release notes remain in Russian.
 
+## Assistant · Development preview
+
+**Available in a local development build.** The public download and the current `main` branch do not include Assistant yet. The utilities work independently without an AI subscription.
+
+In the preview, press **⌘K** in the Center and type “Show me the Windows utility.” Press **Return** to send the command to Codex. Assistant shows the proposed action and target. Press **⌘Return** to apply it or **Esc** to cancel.
+
+![Assistant proposes opening Windows and waits for confirmation](docs/images/assistant.png)
+
+Assistant uses Codex CLI signed in with a ChatGPT account that has Codex access. It sends the command text to Codex, so leave out private information. The Center checks the proposed action against a fixed list before asking for confirmation.
+
+- Open an installed utility, turn it on or off, or change its menu bar icon.
+- Switch themes, adjust brightness across all displays, or open Settings or the Store.
+- Open an HTTPS link included in your request using the Mac’s default handler.
+
+### Where this is going
+
+> I take calls on Bluetooth headphones. Keep the MacBook microphone active and turn down my music when I join.
+
+The goal is to let you describe how you use your Mac. Assistant would recommend **Sound** for the microphone and **Mixer** for music volume, explain what each utility needs, and show the proposed changes together. You could skip any change, approve the rest and see which settings took effect.
+
+The preview handles one action at a time. Recommending utilities, setting them up together and automating changes when a call starts are future work.
+
 ## Choose a utility
 
 | What you want to do | Look for |
