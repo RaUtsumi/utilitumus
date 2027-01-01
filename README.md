@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/images/appicon.png" width="88" alt=""></p>
+<p align="center"><img src="docs/images/appicon.png" width="72" alt=""></p>
 <h1 align="center">Utilitumus</h1>
-<p align="center"><strong>14 native Mac utilities built with Swift. Install only the ones you need.</strong></p>
+<p align="center"><strong>A hub for 14 native Mac utilities built with Swift.</strong><br>Install just the tools you need. Each runs on its own, even after you quit the Center.</p>
 <p align="center"><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip"><img src="docs/images/install-en.svg" width="225" height="46" alt="Download for Mac"></a></p>
 <p align="center">Apple silicon · macOS 14.2+ · ZIP</p>
 
@@ -11,51 +11,53 @@
   <a href="README.ru.md">Russian</a>
 </p>
 
-[![A selection of utilities in the Store](docs/images/utilities.png)](https://rautsumi.github.io/utilitumus/en/home.html#stories)
+![Utilitumus Center with Windows and Mixer in the sidebar and the Store open to all four utility groups](docs/images/center.png)
 
-Use the Center to install utilities, change settings and check for updates. Your utilities keep running when you quit the Center.
+<p align="center"><sub>The Store in a development build. <a href="#assistant">Assistant</a> is still in preview.</sub></p>
 
 ## Find a utility
 
-<img src="docs/images/windows.png" width="22" alt=""> **Workspace** · [Windows](https://rautsumi.github.io/utilitumus/en/windows/) · [Menu Bar](https://rautsumi.github.io/utilitumus/en/menubar/) · [Browser](https://rautsumi.github.io/utilitumus/en/browser/)
+<img src="docs/images/windows.png" width="22" alt=""> **Workspace** · [Windows](https://rautsumi.github.io/utilitumus/en/windows/) · [Menu Bar](https://rautsumi.github.io/utilitumus/en/menubar/) · [Browser](https://rautsumi.github.io/utilitumus/en/browser/)<br>
+Snap windows across displays, hide menu bar icons or send work links to a different browser.
 
-<img src="docs/images/sound.png" width="22" alt=""> **Audio &amp; Display** · [Mixer](https://rautsumi.github.io/utilitumus/en/mixer/) · [Sound](https://rautsumi.github.io/utilitumus/en/sound/) · [Brightness](https://rautsumi.github.io/utilitumus/en/brightness/)
+<img src="docs/images/sound.png" width="22" alt=""> **Audio &amp; Display** · [Mixer](https://rautsumi.github.io/utilitumus/en/mixer/) · [Sound](https://rautsumi.github.io/utilitumus/en/sound/) · [Brightness](https://rautsumi.github.io/utilitumus/en/brightness/)<br>
+Turn down a single app, keep your preferred microphone or dim a second display.
 
-<img src="docs/images/keyboard.png" width="22" alt=""> **Input &amp; Text** · [Clipboard](https://rautsumi.github.io/utilitumus/en/clipboard/) · [Voice](https://rautsumi.github.io/utilitumus/en/voice/) · [Read Aloud](https://rautsumi.github.io/utilitumus/en/speak/) · [Keyboard](https://rautsumi.github.io/utilitumus/en/keyboard/)
+<img src="docs/images/keyboard.png" width="22" alt=""> **Input &amp; Text** · [Clipboard](https://rautsumi.github.io/utilitumus/en/clipboard/) · [Voice](https://rautsumi.github.io/utilitumus/en/voice/) · [Read Aloud](https://rautsumi.github.io/utilitumus/en/speak/) · [Keyboard](https://rautsumi.github.io/utilitumus/en/keyboard/)<br>
+Find something you copied, dictate into a text field, listen to a selection or switch keyboard layouts by app.
 
-<img src="docs/images/power.png" width="22" alt=""> **System &amp; Power** · [System Load](https://rautsumi.github.io/utilitumus/en/load/) · [Battery](https://rautsumi.github.io/utilitumus/en/power/) · [Fans](https://rautsumi.github.io/utilitumus/en/fans/) · [Stay Awake](https://rautsumi.github.io/utilitumus/en/awake/)
-
-The demo shows how to install Fans, pin it to the menu bar and check fan speeds. The second half previews Assistant in a development build.
+<img src="docs/images/power.png" width="22" alt=""> **System &amp; Power** · [System Load](https://rautsumi.github.io/utilitumus/en/load/) · [Battery](https://rautsumi.github.io/utilitumus/en/power/) · [Fans](https://rautsumi.github.io/utilitumus/en/fans/) · [Stay Awake](https://rautsumi.github.io/utilitumus/en/awake/)<br>
+Check memory use, battery health and fan speeds, or keep your Mac awake during an export.
 
 ## Get started
 
-**One utility.** Check the [standalone download list](docs/downloads.en.md) for available builds and installation steps. A utility opened directly from Finder runs in its own window. Click its Dock icon to reopen the window or press ⌘Q to quit. Running it this way does not register a login agent or enable automatic updates.
+1. [Download Utilitumus for Mac](https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip), unzip it and move the app to **Applications**. You can change the interface language in **Settings → Language**.
+2. Open **Store** in the Center. Choose a utility, review its permissions and install it.
+3. Drag a utility to the top of the sidebar to pin its icon to the menu bar. You can now quit the Center.
 
-**Through the Center.** [Download the ZIP](https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip), extract it and move Utilitumus to Applications. Open the Store, choose a utility and review its permissions before installing it. To change the interface language, go to **Settings → Language**.
+[Watch the demo](docs/images/Utilitumus-GitHub-60.mp4?raw=true) to see how to install Fans, pin it to the menu bar and open Windows with Assistant.
 
-The two modes share settings. Quit the standalone copy before installing the same utility through the launcher. If the launcher already manages that utility, opening it from Finder brings up the managed copy.
+**Running a utility on its own.** Each utility is a separate Mac app. Standalone downloads are [pending release](docs/downloads.en.md). If you build one from source, you can open it in Finder without setting up automatic launch or updates. Click its Dock icon to reopen the window or press **⌘Q** to quit. Both modes share settings. Quit the standalone copy before installing the same utility through the Center. If the Center already manages it, Finder opens the managed copy.
 
-## Assistant · Development preview
+## Assistant
 
-**Available in a local development build.** The public download and the current `main` branch do not include Assistant yet. The utilities work independently without an AI subscription.
+**Development preview.** Assistant is built into a local test version of the Center. The public download and `main` don’t include it yet. All 14 utilities work without an AI subscription.
 
-In the preview, press **⌘K** in the Center and type “Show me the Windows utility.” Press **Return** to send the command to Codex. Assistant shows the proposed action and target. Press **⌘Return** to apply it or **Esc** to cancel.
+In the preview, press **⌘K**, type “Show me the Windows utility” and press **Return**. The Center checks the proposed action against its list of supported commands. Review the target, then press **⌘Return** to apply the change on your Mac or **Esc** to cancel.
 
 ![Assistant proposes opening Windows and waits for confirmation](docs/images/confirm.png)
 
-Assistant uses Codex CLI signed in with a ChatGPT account that has Codex access. It sends the command text to Codex, so leave out private information. The Center checks the proposed action against a fixed list before asking for confirmation.
+Assistant can handle **one action per request**. For example, it can pin Fans to the menu bar, enable Windows, switch themes, set brightness across all displays or open an HTTPS link you provide.
 
-- Open an installed utility, turn it on or off, or change its menu bar icon.
-- Switch themes, adjust brightness across all displays, or open Settings or the Store.
-- Open an HTTPS link included in your request using the Mac’s default handler.
+The preview uses the local Codex CLI, signed in with a ChatGPT account that has Codex access. The Center sends your request and the list of supported commands to Codex. Requests count toward your account’s Codex limits. Leave out private details and sensitive links.
 
-### Where this is going
+### From a problem to a working setup
 
-> I take calls on Bluetooth headphones. Keep the MacBook microphone active and turn down my music when I join.
+> When I put on Bluetooth headphones for calls, my Mac switches microphones. Keep using the MacBook mic and turn down my music during calls.
 
-The goal is to let you describe how you use your Mac. Assistant would recommend **Sound** for the microphone and **Mixer** for music volume, explain what each utility needs, and show the proposed changes together. You could skip any change, approve the rest and see which settings took effect.
+The goal is to let you describe the problem without knowing which utilities to install. In this example, Assistant would suggest **Sound** for the microphone and **Mixer** for the music app. It would show what’s missing, explain the permissions and let you approve or skip each change.
 
-The preview handles one action at a time. Recommending utilities, setting them up together and automating changes when a call starts are future work.
+The plan is to give the Swift utilities a shared API so Assistant can apply the steps you approve and check the result on your Mac. Recommendations, multi-step setup and automatic changes when a call starts are still on the roadmap.
 
 ## Background activity and permissions
 

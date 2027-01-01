@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/images/appicon.png" width="88" alt=""></p>
+<p align="center"><img src="docs/images/appicon.png" width="72" alt=""></p>
 <h1 align="center">Utilitumus</h1>
-<p align="center"><strong>14 нативных утилит для Mac на Swift. Установи только нужные.</strong></p>
+<p align="center"><strong>Один Центр для 14 нативных утилит на Swift.</strong><br>Установи только нужные. Каждая продолжит работать, даже если ты закроешь Центр.</p>
 <p align="center"><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip"><img src="docs/images/install-ru.svg" width="225" height="46" alt="Скачать для Mac"></a></p>
 <p align="center">Apple silicon · macOS 14.2+ · ZIP</p>
 
@@ -11,53 +11,55 @@
   <a href="README.md">English</a>
 </p>
 
-[![Подборка утилит в магазине](docs/images/utilities.png)](https://rautsumi.github.io/utilitumus/#stories)
+![Центр Utilitumus с установленными утилитами слева и четырьмя разделами магазина справа](docs/images/center.png)
 
-В Центре можно установить утилиты, настроить их и проверить обновления. Даже когда ты закроешь Центр, утилиты продолжат работать.
+<p align="center"><sub>Магазин в тестовой сборке. <a href="#assistant">Assistant</a> пока в разработке.</sub></p>
 
 ## Выбери утилиту
 
-<img src="docs/images/windows.png" width="22" alt=""> **Рабочее пространство** · [Windows](https://rautsumi.github.io/utilitumus/ru/windows/) · [Menu Bar](https://rautsumi.github.io/utilitumus/ru/menubar/) · [Browser](https://rautsumi.github.io/utilitumus/ru/browser/)
+<img src="docs/images/windows.png" width="22" alt=""> **Рабочее пространство** · [Windows](https://rautsumi.github.io/utilitumus/ru/windows/) · [Menu Bar](https://rautsumi.github.io/utilitumus/ru/menubar/) · [Browser](https://rautsumi.github.io/utilitumus/ru/browser/)<br>
+Размести окна на двух экранах, спрячь лишние значки в строке меню или открывай рабочие ссылки в отдельном браузере.
 
-<img src="docs/images/sound.png" width="22" alt=""> **Звук и изображение** · [Mixer](https://rautsumi.github.io/utilitumus/ru/mixer/) · [Sound](https://rautsumi.github.io/utilitumus/ru/sound/) · [Brightness](https://rautsumi.github.io/utilitumus/ru/brightness/)
+<img src="docs/images/sound.png" width="22" alt=""> **Звук и изображение** · [Mixer](https://rautsumi.github.io/utilitumus/ru/mixer/) · [Sound](https://rautsumi.github.io/utilitumus/ru/sound/) · [Brightness](https://rautsumi.github.io/utilitumus/ru/brightness/)<br>
+Приглуши одно приложение, выбери постоянный микрофон или убавь яркость второго экрана.
 
-<img src="docs/images/keyboard.png" width="22" alt=""> **Ввод и текст** · [Clipboard](https://rautsumi.github.io/utilitumus/ru/clipboard/) · [Voice](https://rautsumi.github.io/utilitumus/ru/voice/) · [Read Aloud](https://rautsumi.github.io/utilitumus/ru/speak/) · [Keyboard](https://rautsumi.github.io/utilitumus/ru/keyboard/)
+<img src="docs/images/keyboard.png" width="22" alt=""> **Ввод и текст** · [Clipboard](https://rautsumi.github.io/utilitumus/ru/clipboard/) · [Voice](https://rautsumi.github.io/utilitumus/ru/voice/) · [Read Aloud](https://rautsumi.github.io/utilitumus/ru/speak/) · [Keyboard](https://rautsumi.github.io/utilitumus/ru/keyboard/)<br>
+Найди скопированный текст, надиктуй ответ, послушай выделенный фрагмент или задай раскладку для каждого приложения.
 
-<img src="docs/images/power.png" width="22" alt=""> **Система и питание** · [System Load](https://rautsumi.github.io/utilitumus/ru/load/) · [Battery](https://rautsumi.github.io/utilitumus/ru/power/) · [Fans](https://rautsumi.github.io/utilitumus/ru/fans/) · [Stay Awake](https://rautsumi.github.io/utilitumus/ru/awake/)
-
-В обзоре показано, как установить «Вентиляторы», закрепить значок в строке меню и проверить обороты. Во второй части показан Assistant из тестовой сборки.
+<img src="docs/images/power.png" width="22" alt=""> **Система и питание** · [System Load](https://rautsumi.github.io/utilitumus/ru/load/) · [Battery](https://rautsumi.github.io/utilitumus/ru/power/) · [Fans](https://rautsumi.github.io/utilitumus/ru/fans/) · [Stay Awake](https://rautsumi.github.io/utilitumus/ru/awake/)<br>
+Проверь расход памяти, состояние батареи и обороты вентиляторов или запрети Mac засыпать на время экспорта.
 
 ## Установка
 
-**Одна утилита.** На странице [отдельных утилит](docs/downloads.md) есть сведения о доступных сборках и установке. При запуске из Finder утилита открывает своё окно и появляется в Dock. Чтобы вернуть закрытое окно, нажми на значок. Для выхода нажми ⌘Q. Самостоятельный запуск не добавляет утилиту в автозагрузку и не включает автообновления.
+1. [Скачай Utilitumus для Mac](https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip), распакуй архив и перенеси приложение в «Программы».
+2. В Центре открой «Стор». Выбери утилиту, проверь, какие разрешения ей нужны, и установи её.
+3. Перетащи утилиту в верхнюю часть боковой панели, чтобы закрепить значок в строке меню. Теперь Центр можно закрыть.
 
-**Через Центр.** [Скачай архив](https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip), распакуй его и перенеси Utilitumus в «Программы». Открой магазин и нажми «+» у нужной утилиты. Проверь разрешения перед установкой.
+[В демо](docs/images/Utilitumus-GitHub-60.mp4?raw=true) видно, как установить Fans, закрепить значок в строке меню и открыть Windows через Assistant.
 
-Настройки у двух режимов общие. Перед установкой через центр выйди из отдельной копии. Если утилитой уже управляет центр, запуск из Finder откроет окно управляемой копии.
+**Запуск без Центра.** Каждая утилита — отдельное приложение для Mac. [Самостоятельные версии для скачивания](docs/downloads.md) ещё готовятся. Если собрать утилиту из исходников, её можно открыть из Finder без автозапуска и автоматических обновлений. Чтобы вернуть окно, нажми на значок в Dock. Для выхода нажми **⌘Q**. Настройки у двух режимов общие. Перед установкой через Центр выйди из отдельной копии. Если Центр уже управляет утилитой, Finder откроет её действующий экземпляр.
 
-## Assistant · Версия в разработке
+## Assistant
 
-**Assistant работает в локальной тестовой сборке.** В публичном релизе и текущей ветке `main` его пока нет. Сами утилиты работают независимо и не требуют подписки на ИИ.
+**В разработке.** Assistant встроен в локальную тестовую сборку Центра. В публичном релизе и ветке `main` его пока нет. Для работы самих утилит подписка на ИИ не нужна.
 
-В тестовой сборке нажми **⌘K** в Центре и напиши «Покажи утилиту Windows». Нажми **Return**, чтобы отправить команду в Codex. Assistant покажет, что именно он предлагает сделать. Подтверди действие через **⌘Return** или отмени через **Esc**.
+В тестовой сборке нажми **⌘K**, напиши «Покажи утилиту Windows» и нажми **Return**. Центр проверит, входит ли предложенное действие в список разрешённых. Посмотри, что именно изменится на Mac. Нажми **⌘Return** для подтверждения или **Esc** для отмены.
 
 ![Assistant предлагает открыть Windows и ждёт подтверждения](docs/images/confirm.png)
 
-Assistant использует Codex CLI со входом через аккаунт ChatGPT с доступом к Codex. Текст команды получает Codex, поэтому не добавляй личные данные. Центр проверяет, входит ли предложенное действие в список разрешённых, и запрашивает подтверждение.
+Сейчас Assistant выполняет **одно действие за запрос**. Например, он может закрепить Fans в строке меню, включить Windows, сменить тему, настроить яркость всех экранов или открыть HTTPS-ссылку из запроса.
 
-- Открой установленную утилиту, включи или выключи её, добавь или убери значок в строке меню.
-- Смени тему, настрой яркость всех экранов, открой Settings или Store.
-- Открой HTTPS-ссылку из команды через стандартный обработчик macOS.
+Тестовая версия использует локальный Codex CLI. Для входа нужен аккаунт ChatGPT с доступом к Codex. Текст запроса и список доступных команд передаются в Codex. Запрос расходует лимит твоего аккаунта. Не добавляй в него личные данные и закрытые ссылки.
 
-### Куда развивается Utilitumus
+### От проблемы до настроенного Mac
 
-> Я созваниваюсь в Bluetooth-наушниках. Оставь микрофон MacBook и приглушай музыку, когда начинается звонок.
+> Когда я надеваю Bluetooth-наушники для звонка, Mac переключает микрофон. Оставь микрофон MacBook и приглушай музыку на время разговора.
 
-Идея в том, чтобы ты мог просто описать, как пользуешься Mac. Assistant предложит **Sound** для выбора микрофона и **Mixer** для громкости музыки, объяснит, какие нужны разрешения, и покажет все изменения вместе. Ты сможешь пропустить любой пункт, подтвердить остальные и проверить, какие настройки применились.
+Цель — настроить Mac по описанию задачи, даже если ты не знаешь, какие утилиты для этого нужны. Для такого запроса Assistant предложит **Sound** для выбора микрофона и **Mixer** для регулировки громкости плеера. Покажет, что нужно установить, объяснит, какие разрешения нужны, и даст подтвердить или пропустить каждый шаг.
 
-Пока Assistant выполняет по одному действию. Подбор утилит, совместная настройка и автоматизация при начале звонка — в планах.
+Следующий шаг — общий API для утилит на Swift. Через него Assistant сможет применить одобренные настройки и проверить результат на Mac. Подбор утилит, настройка в несколько шагов и автоматические изменения в начале звонка пока в планах.
 
-### Порядок, скрытие и выключение модулей
+## Порядок, скрытие и выключение модулей
 
 Перетаскивай утилиты в боковой панели, чтобы изменить их порядок. По правому клику можно закрепить утилиту наверху или выбрать «Скрыть». Скрытая утилита продолжает работать. Чтобы вернуть её в панель, открой «Скрытые» и выбери «Показать в списке» в контекстном меню.
 
@@ -74,7 +76,7 @@ Assistant использует Codex CLI со входом через аккау
 
 ## Центр и отдельные утилиты
 
-Каждый модуль — отдельное приложение. В интерфейсе это модули центра: «＋» в Сторе ставит, «Удалить» снимает.
+В Центре можно установить, настроить и удалить каждую утилиту отдельно.
 
 - **Где лежит.** Приложение в `/Applications/Utilitumus/<Имя>.app`, агент в `~/Library/LaunchAgents/local.utilitumus.app.<id>.plist`. Настройки общие с центром, домен `local.utilitumus`; при удалении они остаются.
 - **Работает без центра.** Утилиту запускает launchd, центр говорит с ней по XPC через Mach-сервис `local.utilitumus.app.<id>.xpc`. При выходе из центра установленные утилиты продолжают работать.
