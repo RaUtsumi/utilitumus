@@ -140,6 +140,7 @@ struct DSSidebar: View {
     @Binding var showAbout: Bool
     @Binding var peeked: Module?
     @Binding var selection: Module
+    var openAssistant: () -> Void = {}
     @ObservedObject private var modules = ModuleManager.shared
     @ObservedObject private var satellites = SatelliteRegistry.shared
     @ObservedObject private var icons = ModuleMenuIcons.shared
@@ -179,7 +180,7 @@ struct DSSidebar: View {
                     .padding(.horizontal, 12).padding(.bottom, 8)
             }
             SidebarContent(layout: layout, actions: actions, openModule: openModule)
-            DSSidebarFooter(showAbout: $showAbout, showStore: $showStore, showSettings: $showSettings, peeked: $peeked)
+            DSSidebarFooter(showAbout: $showAbout, showStore: $showStore, showSettings: $showSettings, peeked: $peeked, openAssistant: openAssistant)
         }
         // Рамку фокуса клавиатуры в панели не рисуем: после клика кнопка получала фокус, и вокруг неё
         // появлялась синяя рамка. Строки и ссылки подвала кликаются мышью, Tab по ним не нужен.
@@ -320,13 +321,13 @@ private struct TrafficLightProbe: NSViewRepresentable {
 
 /// Внизу панели: обновление, «Стор», «Настройки», «О проекте», версия.
 struct DSSidebarFooter: View {
-    @State private var showAssistant = false
     @ObservedObject var updater = Updater.shared
     @ObservedObject private var updates = UpdateAll.shared
     @Binding var showAbout: Bool
     @Binding var showStore: Bool
     @Binding var showSettings: Bool
     @Binding var peeked: Module?
+    let openAssistant: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -361,15 +362,8 @@ struct DSSidebarFooter: View {
                 EmptyView()
             }
             UpdateAllNotice()
-            FooterLink(icon: "sparkles", title: "Assistant") { showAssistant = true }
-                .sheet(isPresented: $showAssistant) {
-                    AssistantView {
-                        peeked = nil
-                        showAbout = false
-                        showSettings = false
-                        showStore = true
-                    }.dsThemed()
-                }
+            FooterLink(icon: "sparkles", title: "Assistant", action: openAssistant)
+                .help("Assistant (⌘K)")
             // Стор внизу, рядом с настройками: открывают его редко, а наверху он занимал много места.
             FooterLink(icon: "bag", title: "Стор", selected: showStore) {
                 peeked = nil

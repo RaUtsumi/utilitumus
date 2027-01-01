@@ -1,5 +1,4 @@
 {
-  "Отправь одну команду в Codex через свой аккаунт ChatGPT. Проверь действие перед подтверждением. Не вводи секретные данные.": ["Send one command to Codex using your ChatGPT account. Review the action before confirming. Leave out private information.", "Envía una orden a Codex con tu cuenta de ChatGPT. Revisa la acción antes de confirmarla. No incluyas datos privados."],
   "Что сделать в Utilitumus?": ["What should Utilitumus do?", "¿Qué quieres hacer en Utilitumus?"],
   "Открой Mixer": ["Open Mixer", "Abre Mixer"],
   "Покажи значок Fans": ["Pin Fans to the menu bar", "Fija Fans en la barra de menús"],
@@ -21,5 +20,14 @@
   "Результат не подтверждён. Проверь настройки утилиты.": ["Could not confirm the result. Check the utility’s settings.", "No se pudo confirmar el resultado. Comprueba los ajustes de la utilidad."],
   "Проверь подключение, версию Codex CLI и вход через ChatGPT.": ["Check your connection, Codex CLI version and ChatGPT sign-in.", "Comprueba la conexión, la versión de Codex CLI y el inicio de sesión con ChatGPT."],
   "Настройка значка сохранена": ["Icon preference saved", "Preferencia de icono guardada"],
-  "Открой утилиту и заверши настройку.": ["Open the utility to finish setup.", "Abre la utilidad para completar la configuración."]
+  "Открой утилиту и заверши настройку.": ["Open the utility to finish setup.", "Abre la utilidad para completar la configuración."],
+  "Открой Windows": ["Open Windows", "Abre Windows"],
+  "Открой Battery": ["Open Battery", "Abre Battery"],
+  "Открой Стор": ["Open Store", "Abre la tienda"],
+  "Убери значок Fans": ["Remove Fans from the menu bar", "Quita Fans de la barra de menús"],
+  "Выбери тему Midnight": ["Use Midnight theme", "Usa el tema Midnight"],
+  "Очистить команду": ["Clear command", "Borrar orden"],
+  "Примеры команд": ["Try a command", "Prueba una orden"],
+  "Текст команды получит Codex. Не добавляй личные данные.": ["Your command goes to Codex. Leave out private information.", "Codex recibirá tu orden. No incluyas datos privados."],
+  "Проверь действие перед подтверждением.": ["Review the action before confirming.", "Revisa la acción antes de confirmarla."]
 }

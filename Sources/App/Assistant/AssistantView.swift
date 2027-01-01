@@ -12,48 +12,122 @@ struct AssistantView: View {
 
     private var ids: [String] { ModuleScope.shown(Module.allCases).map(\.rawValue) }
 
+    @ObservedObject private var registry = SatelliteRegistry.shared
+    @ObservedObject private var icons = ModuleMenuIcons.shared
+    @AppStorage(DSTheme.storageKey) private var theme = DSTheme.dusk.rawValue
+
+    private struct Suggestion: Identifiable {
+        let title: String
+        let module: Module?
+        let symbol: String
+        var id: String { title }
+    }
+
+    private var suggestions: [Suggestion] {
+        var rows: [Suggestion] = []
+        let options: [(Module, String)] = [(.windows, "Открой Windows"), (.mixer, "Открой Mixer"), (.power, "Открой Battery")]
+        for (module, title) in options where ids.contains(module.rawValue) && registry.hasBundle(module) {
+            rows.append(Suggestion(title: title, module: module, symbol: ""))
+            if rows.count == 2 { break }
+        }
+        if rows.isEmpty { rows.append(Suggestion(title: "Открой Стор", module: nil, symbol: "bag")) }
+        if ids.contains("fans") && registry.hasBundle(.fans) && !registry.isOutdated(.fans) {
+            rows.append(Suggestion(title: icons.isOn(.fans) ? "Убери значок Fans" : "Покажи значок Fans", module: .fans, symbol: ""))
+        }
+        rows.append(Suggestion(title: theme == "graphite" ? "Выбери тему Midnight" : "Выбери тему Graphite", module: nil, symbol: "paintpalette"))
+        return rows
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Label("Assistant", systemImage: "sparkles").font(.title2.bold())
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 9) {
+                Image(systemName: "sparkles").foregroundStyle(.tint).font(.title2)
+                Text("Assistant").font(.system(size: 17, weight: .semibold, design: .rounded))
                 Spacer()
-                Text("Codex · ChatGPT").foregroundStyle(.secondary)
-            }
-            Text(localizedUI("Отправь одну команду в Codex через свой аккаунт ChatGPT. Проверь действие перед подтверждением. Не вводи секретные данные."))
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            TextField(localizedUI("Что сделать в Utilitumus?"), text: $request)
-                .textFieldStyle(.roundedBorder).controlSize(.large).focused($focused)
-                .disabled(job != nil).onChange(of: request) { plan = nil; message = "" }
-                .onSubmit { if canPlan { propose() } }
-            HStack {
-                ForEach(["Открой Mixer", "Покажи значок Fans", "Выбери тему Graphite"], id: \.self) { example in
-                    Button(localizedUI(example)) { request = localizedUI(example); focused = true }
+                Text("Codex · ChatGPT").font(.callout).foregroundStyle(.secondary)
+                Button { job?.cancel(); dismiss() } label: {
+                    Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary)
                 }
-            }.disabled(job != nil)
-            if request.count > 500 { Text("\(request.count) / 500").foregroundStyle(.red) }
-            if let plan {
-                Label(preview(plan), systemImage: "eye")
-                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-            }
-            if !message.isEmpty {
-                Text(message).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-            }
-            HStack {
-                Button(localizedUI("Закрыть")) { job?.cancel(); dismiss() }
-                    .keyboardShortcut(.cancelAction).disabled(applying)
-                Spacer()
+                .buttonStyle(.plain).accessibilityLabel(localizedUI("Закрыть"))
+                .keyboardShortcut(.cancelAction).disabled(applying)
+            }.padding(.bottom, 16)
+
+            HStack(spacing: 10) {
+                TextField(localizedUI("Что сделать в Utilitumus?"), text: $request)
+                    .textFieldStyle(.plain).font(.system(size: 17))
+                    .focused($focused).disabled(job != nil)
+                    .onChange(of: request) { plan = nil; message = "" }
+                    .onSubmit { if canPlan { propose() } }
+                if request.count > 500 { Text("\(request.count) / 500").foregroundStyle(.red) }
                 if job != nil {
                     ProgressView().controlSize(.small)
-                    Text(localizedUI(applying ? "Применяю…" : "Жду ответ Codex…"))
+                } else if !request.isEmpty {
+                    Button { request = ""; focused = true } label: {
+                        Image(systemName: "delete.left")
+                    }.buttonStyle(.plain).foregroundStyle(.secondary)
+                        .accessibilityLabel(localizedUI("Очистить команду"))
+                }
+            }
+            .padding(14).background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(focused ? Color.accentColor : .secondary.opacity(0.3)))
+
+            if let plan {
+                HStack(spacing: 12) {
+                    if let module = Module(rawValue: plan.action == .brightness ? "brightness" : plan.target) {
+                        ModuleIconBadge(module: module, size: 30)
+                    } else {
+                        Image(systemName: "arrow.right.circle").font(.title2).foregroundStyle(.tint)
+                    }
+                    Text(preview(plan)).font(.headline).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }.padding(.vertical, 22)
+            } else if job != nil {
+                Text(localizedUI("Жду ответ Codex…")).foregroundStyle(.secondary).padding(.vertical, 24)
+            } else if !message.isEmpty {
+                Text(message).fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.vertical, 20)
+            } else {
+                Text(localizedUI("Примеры команд")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    .padding(.top, 16).padding(.bottom, 5)
+                ForEach(suggestions) { row in
+                    Button {
+                        request = localizedUI(row.title)
+                        focused = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            if let module = row.module {
+                                ModuleIconBadge(module: module, size: 24)
+                            } else {
+                                Image(systemName: row.symbol).frame(width: 24, height: 24).foregroundStyle(.secondary)
+                            }
+                            Text(localizedUI(row.title)).font(.body.weight(.medium))
+                            Spacer()
+                            Image(systemName: "arrow.up.left").foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 8).frame(height: 38).contentShape(Rectangle())
+                        .hoverFill(RoundedRectangle(cornerRadius: 8), normal: .clear, hovered: .primary.opacity(0.08))
+                    }.buttonStyle(.plain).accessibilityLabel(localizedUI(row.title))
+                }
+            }
+            Divider().padding(.vertical, 12)
+            HStack(spacing: 12) {
+                Text(localizedUI(plan == nil ? "Текст команды получит Codex. Не добавляй личные данные." : "Проверь действие перед подтверждением."))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                if applying {
+                    Text(localizedUI("Применяю…"))
                 } else if let plan {
-                    Button(localizedUI("Подтвердить")) { confirm(plan) }.buttonStyle(.borderedProminent)
+                    Button { confirm(plan) } label: { Text(localizedUI("Подтвердить") + "  ⌘↩") }
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .accessibilityLabel(localizedUI("Подтвердить"))
+                        .buttonStyle(.borderedProminent).controlSize(.large)
                 } else {
-                    Button(localizedUI("Отправить в Codex")) { propose() }
-                        .buttonStyle(.borderedProminent).disabled(!canPlan)
+                    Button { propose() } label: { Text(localizedUI("Отправить в Codex") + "  ↩") }
+                        .accessibilityLabel(localizedUI("Отправить в Codex"))
+                        .buttonStyle(.borderedProminent).controlSize(.large).disabled(!canPlan)
                 }
             }
         }
-        .padding(24).frame(width: 560)
+        .padding(22).frame(width: 540)
         .onAppear { focused = true }
         .onDisappear { if !applying { job?.cancel() } }
         .interactiveDismissDisabled(applying)
@@ -88,6 +162,7 @@ struct AssistantView: View {
             do {
                 let result = try await AssistantPlanner.plan(request, ids: ids)
                 try Task.checkCancellation()
+                focused = false
                 plan = result
             } catch { message = explanation(error) }
         }
@@ -101,6 +176,7 @@ struct AssistantView: View {
             do {
                 try p.validate(request: request, ids: ids)
                 message = try await apply(p)
+                if p.action == .theme { dismiss() }
             } catch { message = explanation(error) }
         }
     }

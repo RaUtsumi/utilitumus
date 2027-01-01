@@ -5,8 +5,8 @@ Assistant is an optional command panel in the Utilitumus Center. This source bui
 ## First command
 
 1. Install the current Codex CLI and run `codex login` in Terminal. Choose ChatGPT. Run `codex login status` to verify the sign-in. The Center checks the default CLI locations in ~/.local/bin, Homebrew, /usr/local/bin and Codex.app.
-2. Select **Assistant** above **Store**. Type **Open Mixer** or choose an example.
-3. Click **Send to Codex**. Review the proposed action and target. Edit the text to discard the proposal, or click **Confirm** to apply it.
+2. With the Center active, press **⌘K** or select **Assistant** above **Store**. The shortcut also works with the sidebar hidden. Type **Open Windows** or choose an example to fill the field. Suggestions reflect installed utilities and the current theme.
+3. Press **Return** to send the command to Codex. Review the proposed action and target. Edit the text to discard the proposal, press **Esc** to close the panel, or press **⌘Return** to confirm. Sending a command and applying it are separate steps.
 
 ## Commands
 
@@ -33,3 +33,7 @@ The CLI runs in a temporary directory with ephemeral sessions, a read-only sandb
 ## Checks
 
 Run `Tests/run-assistant-check.sh` offline. Add `--live` to send three fixed test prompts through your ChatGPT sign-in. Neither mode applies actions. For a manual check, cancel a proposal, verify nothing changed, then confirm **Open Mixer**. Test a reversible icon change and restore it. Verify that a missing utility stays uninstalled.
+
+## Direction · Set up a Mac for a task
+
+A future version could start with a request such as “I use Bluetooth headphones for calls. Keep the MacBook microphone active and turn down my music when I join.” Assistant would suggest Sound and Mixer, identify missing utilities and permissions, and preview each proposed change. The user could skip individual steps and approve the rest. The Center would then verify the resulting settings and offer a way back to the previous configuration. This is a design goal. The current preview handles one action at a time.
