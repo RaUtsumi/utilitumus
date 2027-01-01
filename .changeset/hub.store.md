@@ -1,0 +1,1 @@
+- Store cards now adapt to the window width. The install button sits below the info button and uses the category color.

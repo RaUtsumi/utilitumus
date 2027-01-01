@@ -1,0 +1,2 @@
+- Choose English, Russian or Spanish in Settings. The selection also applies to standalone utilities.
+- Sound and Voice now translate additional labels, hints and accessibility text in the launcher.
