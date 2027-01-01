@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/appicon.png" width="72" alt=""></p>
 <h1 align="center">Utilitumus</h1>
 <p align="center"><strong>A hub for 14 native Mac utilities built with Swift.</strong><br>Install just the tools you need. Each runs on its own, even after you quit the Center.</p>
-<p align="center"><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip"><img src="docs/images/install-en.svg" width="225" height="46" alt="Download for Mac"></a></p>
+<p align="center"><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.1/Utilitumus.zip"><img src="docs/images/install-en.svg" width="225" height="46" alt="Download for Mac"></a></p>
 <p align="center">Apple silicon · macOS 14.2+ · ZIP</p>
 
 <p align="center">
@@ -31,7 +31,7 @@ Check memory use, battery health and fan speeds, or keep your Mac awake during a
 
 ## Get started
 
-1. [Download Utilitumus for Mac](https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip), unzip it and move the app to **Applications**. You can change the interface language in **Settings → Language**.
+1. [Download Utilitumus for Mac](https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.1/Utilitumus.zip), unzip it and move the app to **Applications**. You can change the interface language in **Settings → Language**.
 2. Open **Store** in the Center. Choose a utility, review its permissions and install it.
 3. Drag a utility to the top of the sidebar to pin its icon to the menu bar. You can now quit the Center.
 

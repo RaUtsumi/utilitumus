@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/appicon.png" width="72" alt=""></p>
 <h1 align="center">Utilitumus</h1>
 <p align="center"><strong>Один Центр для 14 нативных утилит на Swift.</strong><br>Установи только нужные. Каждая продолжит работать, даже если ты закроешь Центр.</p>
-<p align="center"><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip"><img src="docs/images/install-ru.svg" width="225" height="46" alt="Скачать для Mac"></a></p>
+<p align="center"><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.1/Utilitumus.zip"><img src="docs/images/install-ru.svg" width="225" height="46" alt="Скачать для Mac"></a></p>
 <p align="center">Apple silicon · macOS 14.2+ · ZIP</p>
 
 <p align="center">
@@ -31,7 +31,7 @@
 
 ## Установка
 
-1. [Скачай Utilitumus для Mac](https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip), распакуй архив и перенеси приложение в «Программы».
+1. [Скачай Utilitumus для Mac](https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.1/Utilitumus.zip), распакуй архив и перенеси приложение в «Программы».
 2. В Центре открой «Стор». Выбери утилиту, проверь, какие разрешения ей нужны, и установи её.
 3. Перетащи утилиту в верхнюю часть боковой панели, чтобы закрепить значок в строке меню. Теперь Центр можно закрыть.
 
