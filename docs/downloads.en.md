@@ -1,6 +1,6 @@
 # Standalone utilities for Mac
 
-[Project overview](../README.md) · [Русский](downloads.md) · [Report a bug](../CONTRIBUTING.md)
+[Project overview](../README.md) · [Russian](downloads.md) · [Report a bug](../CONTRIBUTING.md)
 
 Each utility can run on its own without the Utilitumus launcher. You need a Mac with Apple silicon and macOS 14.2 or later.
 

@@ -36,7 +36,7 @@ The output contains the launcher and `Contents/Helpers/Utilitumus Links.app`. In
 UTILITUMUS_DEV_DIR="$HOME/utilitumus-dev" scripts/dev.sh --alone awake
 ```
 
-Use an absolute development path containing only ASCII letters, digits, slashes, dots, underscores and hyphens. This mode also uses Perl and `/usr/bin/python3`. Substitute a utility ID from the [catalog](../Catalog/catalog.json), such as `voice` or `mouse`, for `awake`.
+Use an absolute development path containing only ASCII letters, digits, slashes, dots, underscores and hyphens. This mode also uses Perl and `/usr/bin/python3`. Substitute a utility ID from the [catalog](../Catalog/catalog.json), such as `voice` or `windows`, for `awake`.
 
 The script builds a separate development app and prints a launch command. Use the entire printed command so the preview gets its temporary home and test preferences. It does not install an agent or connect to the launcher. It omits nested helpers and restricts access to live system features. Use it for the UI, including the Voice screen without recognition. The regular launcher-connected modes of [dev.sh](../scripts/dev.sh) require the project signing identity.
 

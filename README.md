@@ -1,12 +1,39 @@
-# Utilitumus
+<p align="center"><img src="docs/images/appicon.png" width="88" alt=""></p>
+<h1 align="center">Utilitumus</h1>
+<p align="center"><strong>14 native Mac utilities built with Swift. Install only the ones you need.</strong></p>
+<p align="center"><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip"><img src="docs/images/install-en.svg" width="225" height="46" alt="Download for Mac"></a></p>
+<p align="center">Apple silicon · macOS 14.2+ · ZIP</p>
 
-[Русский](README.ru.md) · [Standalone utilities](docs/downloads.en.md) · [Report a bug or suggest an idea](CONTRIBUTING.md)
+<p align="center">
+  <a href="https://rautsumi.github.io/utilitumus/en/home.html">Website</a> ·
+  <a href="docs/images/Utilitumus-GitHub-60.mp4?raw=true">Watch demo</a> ·
+  <a href="https://rautsumi.github.io/utilitumus/en/">Guides</a> ·
+  <a href="README.ru.md">Russian</a>
+</p>
 
-Utilitumus is a collection of small Mac apps. Pick a utility for one task, or use the launcher to install several, adjust their settings and manage updates from one window.
+[![A selection of utilities in the Store](docs/images/utilities.png)](https://rautsumi.github.io/utilitumus/en/home.html#stories)
 
-**Requirements** — Apple silicon and macOS 14.2 or later. The table includes Russian labels so you can find each utility in the launcher.
+Use the Center to install utilities, change settings and check for updates. Your utilities keep running when you quit the Center.
 
-The interface starts in Russian. Choose **Настройки → Язык** to switch to English, Spanish or Simplified Chinese. Standalone windows have a language menu in the footer. The selection is shared across utilities. Some status messages and older release notes remain in Russian.
+## Find a utility
+
+<img src="docs/images/windows.png" width="22" alt=""> **Workspace** · [Windows](https://rautsumi.github.io/utilitumus/en/windows/) · [Menu Bar](https://rautsumi.github.io/utilitumus/en/menubar/) · [Browser](https://rautsumi.github.io/utilitumus/en/browser/)
+
+<img src="docs/images/sound.png" width="22" alt=""> **Audio &amp; Display** · [Mixer](https://rautsumi.github.io/utilitumus/en/mixer/) · [Sound](https://rautsumi.github.io/utilitumus/en/sound/) · [Brightness](https://rautsumi.github.io/utilitumus/en/brightness/)
+
+<img src="docs/images/keyboard.png" width="22" alt=""> **Input &amp; Text** · [Clipboard](https://rautsumi.github.io/utilitumus/en/clipboard/) · [Voice](https://rautsumi.github.io/utilitumus/en/voice/) · [Read Aloud](https://rautsumi.github.io/utilitumus/en/speak/) · [Keyboard](https://rautsumi.github.io/utilitumus/en/keyboard/)
+
+<img src="docs/images/power.png" width="22" alt=""> **System &amp; Power** · [System Load](https://rautsumi.github.io/utilitumus/en/load/) · [Battery](https://rautsumi.github.io/utilitumus/en/power/) · [Fans](https://rautsumi.github.io/utilitumus/en/fans/) · [Stay Awake](https://rautsumi.github.io/utilitumus/en/awake/)
+
+The demo shows how to install Fans, pin it to the menu bar and check fan speeds. The second half previews Assistant in a development build.
+
+## Get started
+
+**One utility.** Check the [standalone download list](docs/downloads.en.md) for available builds and installation steps. A utility opened directly from Finder runs in its own window. Click its Dock icon to reopen the window or press ⌘Q to quit. Running it this way does not register a login agent or enable automatic updates.
+
+**Through the Center.** [Download the ZIP](https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip), extract it and move Utilitumus to Applications. Open the Store, choose a utility and review its permissions before installing it. To change the interface language, go to **Settings → Language**.
+
+The two modes share settings. Quit the standalone copy before installing the same utility through the launcher. If the launcher already manages that utility, opening it from Finder brings up the managed copy.
 
 ## Assistant · Development preview
 
@@ -14,7 +41,7 @@ The interface starts in Russian. Choose **Настройки → Язык** to s
 
 In the preview, press **⌘K** in the Center and type “Show me the Windows utility.” Press **Return** to send the command to Codex. Assistant shows the proposed action and target. Press **⌘Return** to apply it or **Esc** to cancel.
 
-![Assistant proposes opening Windows and waits for confirmation](docs/images/assistant.png)
+![Assistant proposes opening Windows and waits for confirmation](docs/images/confirm.png)
 
 Assistant uses Codex CLI signed in with a ChatGPT account that has Codex access. It sends the command text to Codex, so leave out private information. The Center checks the proposed action against a fixed list before asking for confirmation.
 
@@ -29,26 +56,6 @@ Assistant uses Codex CLI signed in with a ChatGPT account that has Codex access.
 The goal is to let you describe how you use your Mac. Assistant would recommend **Sound** for the microphone and **Mixer** for music volume, explain what each utility needs, and show the proposed changes together. You could skip any change, approve the rest and see which settings took effect.
 
 The preview handles one action at a time. Recommending utilities, setting them up together and automating changes when a call starts are future work.
-
-## Choose a utility
-
-| What you want to do | Look for |
-| --- | --- |
-| Snap windows to a grid, dim individual displays or hide menu bar icons | Windows (Окна), Brightness (Яркость), Menu Bar (Строка меню) |
-| Change mouse scrolling independently of the trackpad or remember a keyboard layout per app | Mouse (Мышь), Keyboard (Клавиатура) |
-| Set the volume of one app or keep a preferred microphone and output | Mixer (Микшер), Sound (Звук) |
-| Dictate text on your Mac, read a selection aloud or retrieve copied text | Voice (Голос), Read Aloud (Озвучка), Clipboard (Буфер) |
-| Route links to different browsers or temporarily close a group of apps and restore it later | Browser (Браузер), App Stash (Стеш программ) |
-| Keep your Mac awake, track battery health or adjust fan speeds | Stay Awake (Не спать), Battery (Батарея), Fans (Вентиляторы) |
-| Inspect memory use and background processes or manage local Telegram bots | System Load (Нагрузка), Bots (Боты) |
-
-## Get started
-
-**One utility.** Check the [standalone download list](docs/downloads.en.md) for available builds and installation steps. A utility opened directly from Finder runs in its own window. Click its Dock icon to reopen the window or press ⌘Q to quit. Running it this way does not register a login agent or enable automatic updates.
-
-**Several utilities.** If you have access to [GitHub Releases](https://github.com/RaUtsumi/utilitumus/releases), look for `Utilitumus.zip` in a launcher release. Extract it, move `Utilitumus.app` to Applications and open it. In the Store (**Стор**), select a utility to review its permissions, then click **＋** to install it. Access to the release files and catalog depends on repository visibility. Standalone links will appear after each build has been released and tested. Older archives may require the launcher.
-
-The two modes share settings. Quit the standalone copy before installing the same utility through the launcher. If the launcher already manages that utility, opening it from Finder brings up the managed copy.
 
 ## Background activity and permissions
 

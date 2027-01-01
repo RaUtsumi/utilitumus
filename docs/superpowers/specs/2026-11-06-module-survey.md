@@ -16,24 +16,24 @@ Paths are relative to `Sources/` unless they start with another top-level folder
 
 | Order | Module | id | LOC | Props / actions | macOS grants the utility needs | Risk |
 |---|---|---|---|---|---|---|
-| 1 | Звук | `sound` | 905 | 8 / 3 | none | low |
-| 2 | Мышь | `mouse` | 662 | 3 / 3 | Accessibility (required), maybe Input Monitoring for the Magic Mouse watch | low |
-| 3 | Микшер | `mixer` | 1023 | 6 / 5 | system audio capture, plus an entitlement | medium |
-| 4 | Стеш | `stash` | 1054 | 9 / 16 | Accessibility (required) | medium |
-| 5 | Клавиатура | `keyboard` | 1340 | 15 / 14 | Input Monitoring (required) | high |
-| 6 | Браузер | `browser` | 1894 + 40 helper | 6 / 7 | none (default-browser handler instead) | high |
-| 7 | Нагрузка | `load` | 7672 | 14 / 21 | none | medium |
-| 8 | Голос | `voice` | 1835 + 351 C helper | 11 / 15 | Microphone (required), Accessibility (optional), plus an entitlement | medium |
-| 9 | Буфер | `clipboard` | 1762 | 10 / 16 | Accessibility (optional), Keychain item access | high |
-| 10 | Вентиляторы | `fans` | 2149 + 183 helper + 181 shared | 15 / 14 | root service, `apple-events` entitlement | high |
+| 1 | Sound | `sound` | 905 | 8 / 3 | none | low |
+| 2 | Mouse | `mouse` | 662 | 3 / 3 | Accessibility (required), maybe Input Monitoring for the Magic Mouse watch | low |
+| 3 | Mixer | `mixer` | 1023 | 6 / 5 | system audio capture, plus an entitlement | medium |
+| 4 | App Stash | `stash` | 1054 | 9 / 16 | Accessibility (required) | medium |
+| 5 | Keyboard | `keyboard` | 1340 | 15 / 14 | Input Monitoring (required) | high |
+| 6 | Browser | `browser` | 1894 + 40 helper | 6 / 7 | none (default-browser handler instead) | high |
+| 7 | System Load | `load` | 7672 | 14 / 21 | none | medium |
+| 8 | Voice | `voice` | 1835 + 351 C helper | 11 / 15 | Microphone (required), Accessibility (optional), plus an entitlement | medium |
+| 9 | Clipboard | `clipboard` | 1762 | 10 / 16 | Accessibility (optional), Keychain item access | high |
+| 10 | Fans | `fans` | 2149 + 183 helper + 181 shared | 15 / 14 | root service, `apple-events` entitlement | high |
 
 Totals: 97 props and 114 actions.
 
-This order differs from the spec's stage 4 (Нагрузка → Микшер → Буфер → Мышь → Звук → Браузер → Клавиатура → Голос → Вентиляторы → Стеш):
+This order differs from the spec's stage 4 (System Load → Mixer → Clipboard → Mouse → Sound → Browser → Keyboard → Voice → Fans → App Stash):
 
-- **Нагрузка moves from first to seventh.** It needs no permissions, but it has the largest wire surface by far: 100 top-level types in its data folders, 1 of them declared `Codable`.
-- **Стеш moves from last to fourth.** It is one store and one view with no background work.
-- **Буфер moves late.** A failure there can lock the user out of encrypted history.
+- **System Load moves from first to seventh.** It needs no permissions, but it has the largest wire surface by far: 100 top-level types in its data folders, 1 of them declared `Codable`.
+- **App Stash moves from last to fourth.** It is one store and one view with no background work.
+- **Clipboard moves late.** A failure there can lock the user out of encrypted history.
 
 ### Things the Awake pattern does not yet cover
 
@@ -56,7 +56,7 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
 3. **The launcher's quick actions disappear when a module goes external, including on Awake today.**
    - `MenuBar.swift:65,72,77` hides the Fans, Awake and Stash sections behind `runsBuiltIn`.
    - `Dashboard.swift:179,197-203` returns only `status.line` for external modules, with no action button and no attention colour unless `needsSetup > 0`.
-   - That loses "Максимум/Авто", "Спрятать/Вернуть", "Обновить", "Проверить", "Не спать" and the orange states for overheating, secure input, missing key and missing model.
+   - That loses "Maximum/Auto", "Hide/Restore", "Update", "Check", "Stay Awake" and the orange states for overheating, secure input, missing key and missing model.
    - This conflicts with the amendment that the launcher must not change visually. `LinkStatus` has only `enabled`, `line` and `needsSetup`.
 
 4. **Blocking work on the utility's main thread reads as "module is dead".**
@@ -68,7 +68,7 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
      - Stash's AX calls (`Stash/StashStore.swift:447,516`).
 
 5. **Self-identity checks use `Bundle.main` and will stop protecting the launcher.** Affected sites:
-   - `Stash/StashStore.swift:233` would let Стеш close the launcher.
+   - `Stash/StashStore.swift:233` would let App Stash close the launcher.
    - `Load/Native/Background/LaunchAgents.swift:60` covers the launcher's label, but other utilities' agents become stoppable "third-party" agents.
    - `Load/Native/Core/StopActions.swift:18-19` fences only the utility's pid and ancestors, so the launcher becomes stoppable.
    - `Keyboard/KeyboardController.swift:227`, `Clipboard/ClipboardController.swift:213`, `Voice/VoiceController.swift:202`, `Fans/GameModeController.swift:126,220`, `Browser/BrowserView.swift:659`.
@@ -112,7 +112,7 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
 
 ## 2. Per module
 
-### 2.1 Звук (`sound`)
+### 2.1 Sound (`sound`)
 
 1. **Size:** 905 lines in 8 files. No third-party dependencies.
 2. **Permissions:** none. `App/Store/StoreModel.swift:94` lists no needs and `App/Setup/SetupStep.swift:137` has no steps. Listeners and writes are plain CoreAudio (`Sound/AudioMonitor.swift:49,170`).
@@ -128,12 +128,12 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
 6. **Risk: low.** No grants or files. The only hazard is two enforcers fighting over the default device if the passive rule (gap 7) is not fixed.
 7. **Screen identity:** the code shows nothing that blocks an identical screen. It is the best first proof of the generic helper. A utility installed without the hub never runs the MicGuard migration; decide whether that matters.
 
-### 2.2 Мышь (`mouse`)
+### 2.2 Mouse (`mouse`)
 
 1. **Size:** 662 lines in 5 files. No third-party dependencies.
 2. **Permissions:**
    - Accessibility: active scroll tap `Mouse/MouseScrollTap.swift:72` (`.defaultTap`), checks `Mouse/MouseController.swift:19,56,62`, step `App/Setup/SetupStep.swift:150-152`.
-   - HID: `IOHIDManagerOpen` at `Mouse/MouseScrollTap.swift:130` silently falls back when "нет прав" (comment at `:119`). No setup step covers it. **Probe:** whether the utility needs a separate Input Monitoring grant for the Magic Mouse watch.
+   - HID: `IOHIDManagerOpen` at `Mouse/MouseScrollTap.swift:130` silently falls back when permission is missing (comment at `:119`). No setup step covers it. **Probe:** whether the utility needs a separate Input Monitoring grant for the Magic Mouse watch.
 3. **Where it runs:**
    - Utility: tap thread, 120 Hz animation timer, 2 s health poll. All of it stays inside the utility, so no fast state crosses XPC.
    - Launcher: `MouseView`.
@@ -145,7 +145,7 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
    - The Accessibility step is required even when `needsTap` is false, so someone with default settings blocks handover for a permission they do not need. Decide whether to make it conditional.
    - `speed` and `smoothness` are clamped only on load (`MouseScrollLogic.swift:47-48`), so the wire handler must clamp them.
 
-### 2.3 Микшер (`mixer`)
+### 2.3 Mixer (`mixer`)
 
 1. **Size:** 1023 lines in 4 files. No third-party dependencies.
 2. **Permissions:**
@@ -164,7 +164,7 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
    - `MixerView.swift:198` tells the user to enable "Utilitumus" in Settings. The entry will be the utility.
    - `MixerView.swift:226` says everything returns on exit from Utilitumus. Quitting the launcher will no longer stop the mixer. See Q2.
 
-### 2.4 Стеш (`stash`)
+### 2.4 App Stash (`stash`)
 
 1. **Size:** 1054 lines in 2 files. No third-party dependencies.
 2. **Permissions:** Accessibility (`Stash/StashStore.swift:78-120,167,253,416,442,486`; step `SetupStep.swift:147-149`, required). Also `terminate`/`forceTerminate`, `openApplication` and `/bin/ps`, none of which need a grant.
@@ -181,9 +181,9 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
    - Unguarded hub call: `Dashboard.swift:352-354` uses `isOn(.stash)`, which is true for external modules (`ModuleManager.swift:118`), so the hub would keep refreshing its own stale store. Must become `runsBuiltIn`.
    - Keys: `StashedApps` (+ `.unreadable`), `StashExcludedBundleIDs`, `StashScenarios`.
 6. **Risk: medium. Can lose data and weaken a check.** `StashedApps` is the only record of programs already closed; a missed `.standard` default makes it look empty, so those programs and window positions never come back. `isEligible` (`:233`) would no longer protect the launcher.
-7. **Screen identity:** `StashView.swift:343` promises "Finder и Utilitumus не закрываются", which holds only if the launcher id is added to the protected list. The confirmation in `Dashboard.swift:341-349` reads `StashStore.shared.selected`; see Q9.
+7. **Screen identity:** `StashView.swift:343` promises "Finder and Utilitumus stay open", which holds only if the launcher id is added to the protected list. The confirmation in `Dashboard.swift:341-349` reads `StashStore.shared.selected`; see Q9.
 
-### 2.5 Клавиатура (`keyboard`)
+### 2.5 Keyboard (`keyboard`)
 
 1. **Size:** 1340 lines in 8 files. No third-party dependencies.
 2. **Permissions:**
@@ -206,7 +206,7 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
    - Handover needs a `quit`-style stop, and `LinkXPC.quit` needs a reason, or uninstall needs a separate call.
 7. **Screen identity:** nothing visible blocks it. `KeyboardController.swift:227` treats "our window" as `Bundle.main`, so switching to the launcher would restore or record a layout for it. Without the fix the launcher becomes an app with its own remembered layout.
 
-### 2.6 Браузер (`browser`)
+### 2.6 Browser (`browser`)
 
 1. **Size:** 1894 lines in 5 files, plus `LinkHelper/main.swift` 40 lines and its `Info.plist`. Installed `Utilitumus Links.app` is 956 KB. No third-party dependencies.
 2. **Permissions:** none in TCC (`StoreModel.swift:94`). It relies on the default-browser registration instead: `LSRegisterURL` at `UtilitumusApp.swift:294` and `Browser/BrowserView.swift:236`, `setDefaultApplication` at `BrowserView.swift:242` and `SetupStep.swift:92-100`.
@@ -226,7 +226,7 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
    - **Weakened check:** see helper identity in §4.
 7. **Screen identity and an open question:** the code suggests this module may need no XPC-backed model, since the launcher can keep `BrowserCatalog` against the shared domain. See Q7. `BrowserView.swift:176` shows "Utilitumus" as the default browser name.
 
-### 2.7 Нагрузка (`load`)
+### 2.7 System Load (`load`)
 
 1. **Size:** 7672 lines in 42 files. No linked third-party code. Optionally runs external tools such as `smartctl`, `tmux`, Docker via socket (`Load/Native/Core/Tool.swift`, `Sessions/MuxProbe.swift:104`).
 2. **Permissions:** none in TCC (`StoreModel.swift:94`). Reads `~/.claude` (`Sessions/SessionsBuilder.swift:14-15`), kills processes (`Core/StopActions.swift:189`, `Background/BackgroundActions.swift:75`), runs `launchctl` (`:377`) and `bots.toml` commands (`:428`). `Tool.run` disclaims responsibility to keep the app's grants from child tools (`Core/Tool.swift:7-17`).
@@ -244,7 +244,7 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
    - Double running means two writers to `load-history.json`.
 7. **Screen identity:** `OverviewTab.swift:79` shows "Utilitumus · memory · CPU" from `selfMemMB`/`selfCPU`, which would now measure the utility. Decide what that row means. `isSelf` on sessions (`SnapshotKey.swift:70`) has the same question.
 
-### 2.8 Голос (`voice`)
+### 2.8 Voice (`voice`)
 
 1. **Size:** 1835 lines in 8 files, plus `VoiceHelper/main.c` 351 lines.
    - sherpa-onnx v2.0.1 in `Vendor/sherpa-onnx`: 112 MB on disk including the downloaded archive. The `lib` folder is about 96 MB and `libonnxruntime.a` alone is 75 MB. Linked statically by `build.sh:68-78`.
@@ -269,9 +269,9 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
    - `statuses` are computed once in `init` (`:105-107`), so a download done by the other process stays "not installed" until restart.
    - Store install, cancel, delete and `removeBuiltIn` (`StoreModel.swift:485,490,511-512`) must go through the utility once external. Models themselves survive; the path does not change.
    - Helper identity must keep being checked on install (§4). `VoiceEngine.verifyHelper` moves intact (`VoiceEngine.swift:63,78-85`).
-7. **Screen identity:** the "Проверить" field cannot behave the same. `VoiceController.swift:410` inserts directly when `NSApp.isActive` and the key responder is a text view. In a utility that is never true for the launcher's `TextEditor` (`VoiceView.swift:243`), so test dictation falls through to AX paste, or to "Скопировано — вставь ⌘V" without Accessibility. See Q6.
+7. **Screen identity:** the dictation test field cannot behave the same. `VoiceController.swift:410` inserts directly when `NSApp.isActive` and the key responder is a text view. In a utility that is never true for the launcher's `TextEditor` (`VoiceView.swift:243`), so test dictation falls through to AX paste, or to "Copied. Press ⌘V to paste." without Accessibility. See Q6.
 
-### 2.9 Буфер (`clipboard`)
+### 2.9 Clipboard (`clipboard`)
 
 1. **Size:** 1762 lines in 7 files. No third-party dependencies; uses CryptoKit.
 2. **Permissions:**
@@ -290,13 +290,13 @@ Awake has no setup steps, no sliders, no images, no helper, one-field actions an
    - Files: `~/Library/Application Support/Utilitumus/Clipboard/index.bin`, `img-<id>.bin`.
 6. **Risk: high. Can lose or lock user data.**
    - The Keychain item was created by the hub. **Probe before writing any code:** whether the utility's identity can read it without a prompt, what a denial returns, and whether any status can be `errSecItemNotFound`. `key()` creates a new key on `errSecItemNotFound` (`ClipboardStore.swift:33-34`), and a store opened with a new key sets the old index aside (`:67-68`, `ClipboardController.swift:113`), which looks like lost history.
-   - A Keychain prompt during `start()` blocks main (gap 4), so the launcher shows "Не отвечает".
+   - A Keychain prompt during `start()` blocks main (gap 4), so the launcher shows "Not Responding".
    - `ClipboardStore` keeps everything in memory and rewrites the index, so two live instances mean last-writer-wins on real data (gap 7).
-   - AX is optional, so handover is immediate and auto-paste silently degrades to "Скопировано — вставь ⌘V" until re-granted.
+   - AX is optional, so handover is immediate and auto-paste silently degrades to "Copied. Press ⌘V to paste." until re-granted.
    - `VoiceHUD` must exist in the utility for that message (`:269`).
 7. **Screen identity and open questions:** Q5 asks whether recent rows may cross XPC at all. **Probe:** `togglePanel` from the launcher button (`ClipboardView.swift:15`) with another process's non-activating panel: does it take the keyboard while the launcher is active, and where does paste go? Today panel and launcher share a process.
 
-### 2.10 Вентиляторы (`fans`)
+### 2.10 Fans (`fans`)
 
 1. **Size:** 2149 lines in 8 files, plus `FanHelper/main.swift` 183, `Shared/SMC.swift` 134, `Shared/FanLink.swift` 47. Installed `utilitumus-fan` is 103 KB. No third-party dependencies.
 2. **Permissions:**
@@ -328,13 +328,13 @@ The spec accepts that each utility is a new identity for macOS (`local.utilitumu
 
 | Grant | Today | After the move |
 |---|---|---|
-| Accessibility | 1 entry: Utilitumus | 4 entries: Мышь, Стеш, Голос, Буфер |
-| Input Monitoring | 1 entry | Клавиатура, possibly Мышь (**Probe**) |
-| Microphone | 1 entry | Голос |
-| System audio capture | 1 entry | Микшер |
-| Keychain | item created by hub | Буфер (**Probe**) |
+| Accessibility | 1 entry: Utilitumus | 4 entries: Mouse, App Stash, Voice, Clipboard |
+| Input Monitoring | 1 entry | Keyboard, possibly Mouse (**Probe**) |
+| Microphone | 1 entry | Voice |
+| System audio capture | 1 entry | Mixer |
+| Keychain | item created by hub | Clipboard (**Probe**) |
 
-Required steps keep the built-in module running until granted: Мышь, Стеш, Клавиатура, Голос mic. Steps that do not block handover, so function degrades immediately: Голос Accessibility, Буфер Accessibility, Микшер capture.
+Required steps keep the built-in module running until granted: Mouse, App Stash, Keyboard, Voice mic. Steps that do not block handover, so function degrades immediately: Voice Accessibility, Clipboard Accessibility, Mixer capture.
 
 ---
 
@@ -400,10 +400,10 @@ Ideally before `awake-v1.0.0` and hub 0.6.0 ship (they are unreleased). `LinkCli
 
 | Stage | Modules | Note |
 |---|---|---|
-| Parallel A | Звук, Мышь, Микшер, Стеш | Disjoint folders. Do Звук first alone to prove the helper. |
-| Parallel B | Клавиатура, Нагрузка | Disjoint. |
-| Serial | Браузер, Голос, Вентиляторы | Each moves a helper, so each edits `build.sh`, `App/UpdateBundle.swift`, `install.sh` and the installer checks. |
-| Serial | Буфер | After the Keychain probe. Disjoint from Голос only once item 5 of §6 is done. |
+| Parallel A | Sound, Mouse, Mixer, App Stash | Disjoint folders. Do Sound first alone to prove the helper. |
+| Parallel B | Keyboard, System Load | Disjoint. |
+| Serial | Browser, Voice, Fans | Each moves a helper, so each edits `build.sh`, `App/UpdateBundle.swift`, `install.sh` and the installer checks. |
+| Serial | Clipboard | After the Keychain probe. Disjoint from Voice only once item 5 of §6 is done. |
 
 Serial items can overlap with parallel ones. They collide only with each other.
 
@@ -415,7 +415,7 @@ Serial items can overlap with parallel ones. They collide only with each other.
 | `App/Design/Dashboard.swift:136-193` | `source`, `perform`, `compute` | Prep commit moves external modules to status-driven data (protocol v3). |
 | `App/MenuBar.swift:45-90` | quick sections | Same, driven by `status` quick actions. |
 | `App/Setup/SetupStep.swift:134-187` | per-module steps | Prep commit: remote steps for external modules, one code path. |
-| `App/Store/StoreModel.swift` | Voice specifics | Only Голос touches it after the prep. |
+| `App/Store/StoreModel.swift` | Voice specifics | Only Voice touches it after the prep. |
 | `App/ModuleManager.swift`, `ModuleHooks+Live.swift` | hook behaviour | Prep commit adds "handover stop". Hooks stay until code removal. |
 | `scripts/build-app.sh` | per-app flags | Per-app manifest file in `Apps/<X>/`, so the script no longer changes. |
 | `build.sh` | helper builds and sources | Serial stage only. |
@@ -432,11 +432,11 @@ Each is a decision for the author. I did not guess.
 
 - **Q1. Who draws the checklist before handover?** Until handover, the launcher shows the built-in screen, and that screen's checklist reads the launcher's grants. The grant has to happen somewhere. Options: the utility's own window, a launcher screen backed by the utility's steps, or a special phase in the Store. It also needs a decision on whether a required step that a user doesn't need (mouse default settings) should block handover forever.
 - **Q2. What does "quit Utilitumus" mean now?** `FansView.swift:692` and `MixerView.swift:226` promise that everything returns to normal on exit. A launcher quit no longer stops utilities (spec goal: utilities outlive it). Change the text, or have a launcher quit stop some modules?
-- **Q3. Skew between hub and utility.** Screens compile into the hub and state comes from a separately updated utility. A new required `State` field fails to decode and flips the tab to "Не отвечает". Options: optional-only additions, a `moduleWire` version per module, or a `minHub` per catalog entry. Also: a screen change now always needs a hub release.
+- **Q3. Skew between hub and utility.** Screens compile into the hub and state comes from a separately updated utility. A new required `State` field fails to decode and flips the tab to "Not Responding". Options: optional-only additions, a `moduleWire` version per module, or a `minHub` per catalog entry. Also: a screen change now always needs a hub release.
 - **Q4. Slider feedback.** Awake's "show the reply" rule makes Mouse and Fans sliders lag. Options: a local drag value everywhere, as `MixerRow` already has, or optimistic state in the generic model. Pixel tests would not catch this.
 - **Q5. May clipboard text reach the launcher?** The amendment allows "what the screen shows", and the screen shows 5 recent rows. The alternative is showing only counts and kinds, which changes the screen.
-- **Q6. Voice "Проверить" field.** Options: send recognised text to the launcher for that field only (a new text path out of the utility), rely on AX paste (needs the grant first), or change the section.
-- **Q7. Does Браузер need a utility process?** Its work already runs in Links.app, it needs no TCC grants and its settings are already a shared domain. Options: a thin utility that only packages the helper with no XPC model (launcher keeps the current screen), or a full model for consistency. Also: which bundle owns the handler during the transition?
+- **Q6. Voice dictation test field.** Options: send recognised text to the launcher for that field only (a new text path out of the utility), rely on AX paste (needs the grant first), or change the section.
+- **Q7. Does Browser need a utility process?** Its work already runs in Links.app, it needs no TCC grants and its settings are already a shared domain. Options: a thin utility that only packages the helper with no XPC model (launcher keeps the current screen), or a full model for consistency. Also: which bundle owns the handler during the transition?
 - **Q8. Launcher crash during lease.** How quickly should the utility fall back (hot key suspended, 1 s polling)? Tied to the connection, or a timeout?
 - **Q9. Quick actions and confirmation.** Should Dashboard and menu-bar actions run through `moduleAction`? The Stash confirmation needs the list of names, so status alone isn't enough.
 - **Q10. Model protocol or state and action?** Awake uses a per-module protocol and a generic view. Load has four observed objects (`LoadStore`, `BackgroundStore`, `LiveStats`, `ChartHover`), and Sound and Fans have several. Options: nested generics, or a single store of `State` plus `send(Action)` used by both built-in and remote variants. The second reduces the 1,000-line forwarding estimate but rewrites more view bindings now.
