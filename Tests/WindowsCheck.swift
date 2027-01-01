@@ -24,6 +24,21 @@ import Carbon.HIToolbox
         precondition(profiles.assign(nil, to: "next", in: chrome) == nil)
         precondition(profiles.activeKeys(for: chrome)["next"] == nil)
         precondition(profiles.assign(next, to: "left", in: "com.example.Editor") == "next")
+        var editedKeys = settings
+        precondition(editedKeys.assign(next, to: "left", in: "") == nil)
+        precondition(editedKeys.assign(nil, to: "left", in: chrome) == nil)
+        precondition(editedKeys.assign(nil, to: "right", in: chrome) == nil)
+        let global = editedKeys.resetShortcut(for: "left", in: chrome)
+        precondition(global == next && editedKeys.assign(global, to: "left", in: chrome) == nil)
+        precondition(editedKeys.activeKeys(for: chrome)["right"] == nil)
+        let standard = editedKeys.resetShortcut(for: "left", in: "")
+        precondition(standard == settings.keys["left"])
+        precondition(editedKeys.assign(standard, to: "left", in: "") == nil)
+        precondition(editedKeys.keys == settings.keys && editedKeys.activeKeys(for: chrome)["left"] == next)
+        precondition(editedKeys.assign(standard, to: "right", in: chrome) == nil)
+        let beforeConflict = editedKeys
+        precondition(editedKeys.assign(editedKeys.resetShortcut(for: "left", in: chrome), to: "left", in: chrome) == "right")
+        precondition(editedKeys == beforeConflict && editedKeys.valid)
         var oldHub = settings
         oldHub.keepLayoutOptions(from: profiles)
         precondition(oldHub.profiles == profiles.profiles)

@@ -1,4 +1,9 @@
 {
+    "Изменить сочетание": ["Change shortcut", "Cambiar atajo"],
+    "Убрать сочетание": ["Clear shortcut", "Quitar atajo"],
+    "Вернуть стандартное": ["Restore default", "Restaurar predeterminado"],
+    "Взять из общих настроек": ["Use global shortcut", "Usar atajo global"],
+    "Действия с сочетанием": ["Shortcut options", "Opciones del atajo"],
     "Управлять боковой панелью из меню": ["Control the sidebar from the menu", "Controlar la barra lateral desde el menú"],
     "Возобновить закрепление": ["Resume pinning", "Reanudar fijación"],
     "Обновить положение панели": ["Refresh sidebar position", "Actualizar posición de la barra lateral"]

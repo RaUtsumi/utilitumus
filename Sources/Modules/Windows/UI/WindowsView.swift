@@ -160,7 +160,7 @@ struct WindowsView<Model: WindowsModel>: View {
                 }.labelsHidden().frame(maxWidth: 200).disabled(!query.isEmpty)
                 TextField(localizedUI("Поиск по всем командам"), text: $query)
             }
-            Text(localizedUI("▶ применяет команду к последнему окну другой программы. Нажми сочетание и задай клавиши или дополнительную кнопку мыши. Delete удаляет, Esc отменяет."))
+            Text(localizedUI("▶ применяет команду к последнему окну другой программы. Нажми сочетание и задай клавиши или дополнительную кнопку мыши. В меню «…» можно убрать или вернуть сочетание. Esc отменяет ввод."))
                 .font(DS.rowSubtitle).foregroundStyle(.secondary)
             if model.snapshot.supportsProfiles == true { profilePicker }
             if let bindingIssue { Text(bindingIssue).font(DS.rowSubtitle).foregroundStyle(.orange) }
@@ -177,6 +177,7 @@ struct WindowsView<Model: WindowsModel>: View {
                         DSButton(recording == item.id ? "Нажми клавиши…" : selectedKeys[item.id]?.label ?? "Назначить", small: true) {
                             record(item.id)
                         }
+                        shortcutMenu(item.id)
                         Button { model.send(.execute(item.id)) } label: { Image(systemName: "play.fill") }
                             .buttonStyle(.plain).help(localizedUI("Применить")).disabled(!model.snapshot.trusted)
                     }
@@ -191,6 +192,28 @@ struct WindowsView<Model: WindowsModel>: View {
         }
     }
 
+    private func shortcutMenu(_ id: String) -> some View {
+        let current = selectedKeys[id]
+        let fallback = settings.resetShortcut(for: id, in: profile)
+        let resetTitle = profile.isEmpty ? "Вернуть стандартное" : "Взять из общих настроек"
+        return Menu {
+            Button(localizedUI("Изменить сочетание")) { record(id) }
+            Button(localizedUI("Убрать сочетание")) {
+                Self.save(nil, id: id, app: profile, model: model, issue: $bindingIssue)
+            }.disabled(current == nil)
+            if let fallback {
+                Button(localizedUI(resetTitle) + "  " + fallback.label) {
+                    Self.save(fallback, id: id, app: profile, model: model, issue: $bindingIssue)
+                }.disabled(current == fallback)
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle").frame(width: 20, height: 20)
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .help(localizedUI("Действия с сочетанием"))
+        .accessibilityLabel(localizedUI("Действия с сочетанием") + ", " + localizedUI(WindowCommand.byID[id]?.title ?? id))
+    }
+
     private func record(_ id: String) {
         target.recorder.stop()
         target.send = model.send
@@ -199,19 +222,25 @@ struct WindowsView<Model: WindowsModel>: View {
         let issue = $bindingIssue
         target.assign = { [weak model] shortcut in
             guard let model else { return }
-            var copy = model.snapshot.settings
-            if let owner = copy.assign(shortcut, to: id, in: app) {
-                issue.wrappedValue = localizedFormat("Сначала освободи сочетание у команды «%@».", localizedUI(WindowCommand.byID[owner]?.title ?? owner))
-                return
-            }
-            guard copy.valid else {
-                issue.wrappedValue = localizedUI("Не удалось сохранить профиль. Проверь сочетания и размер настроек.")
-                return
-            }
-            model.send(.configure(copy))
+            Self.save(shortcut, id: id, app: app, model: model, issue: issue)
         }
         recording = id
         target.recorder.start(target)
+    }
+
+    private static func save(_ shortcut: WindowShortcut?, id: String, app: String,
+                             model: Model, issue: Binding<String?>) {
+        issue.wrappedValue = nil
+        var copy = model.snapshot.settings
+        if let owner = copy.assign(shortcut, to: id, in: app) {
+            issue.wrappedValue = localizedFormat("Сначала освободи сочетание у команды «%@».", localizedUI(WindowCommand.byID[owner]?.title ?? owner))
+            return
+        }
+        guard copy.valid else {
+            issue.wrappedValue = localizedUI("Не удалось сохранить профиль. Проверь сочетания и размер настроек.")
+            return
+        }
+        model.send(.configure(copy))
     }
 
     private var snapping: some View {

@@ -133,6 +133,11 @@ struct WindowsSettings: Codable, Equatable, Sendable {
         return ignored.contains(id) ? [:] : profiles?[id] ?? keys
     }
 
+    // App profiles are snapshots. Restore just this entry from the current global set.
+    func resetShortcut(for id: String, in app: String) -> WindowShortcut? {
+        (app.isEmpty ? WindowShortcut.defaults : keys)[id]
+    }
+
     mutating func assign(_ shortcut: WindowShortcut?, to id: String, in app: String) -> String? {
         var bindings = profiles?[app] ?? keys
         if let shortcut, let owner = bindings.first(where: { $0.key != id && $0.value == shortcut }) {

@@ -313,7 +313,7 @@
   "Привязка": ["Snapping", "Ajuste a los bordes"],
   "Раздел": ["Section", "Sección"],
   "Поиск по всем командам": ["Search all commands", "Buscar en todos los comandos"],
-  "▶ применяет команду к последнему окну другой программы. Нажми сочетание и задай клавиши или дополнительную кнопку мыши. Delete удаляет, Esc отменяет.": ["▶ applies the command to the last active window in another app. Click a shortcut and press keys or an extra mouse button. Delete clears it, Esc cancels.", "▶ aplica el comando a la última ventana activa de otra app. Haz clic en un atajo y pulsa las teclas o un botón adicional del ratón. Delete lo elimina y Esc cancela."],
+  "▶ применяет команду к последнему окну другой программы. Нажми сочетание и задай клавиши или дополнительную кнопку мыши. В меню «…» можно убрать или вернуть сочетание. Esc отменяет ввод.": ["▶ applies the command to the last active window in another app. Click a shortcut and press keys or an extra mouse button. Use … to clear or restore a shortcut. Esc cancels recording.", "▶ aplica el comando a la última ventana activa de otra app. Haz clic en un atajo y pulsa las teclas o un botón adicional del ratón. Usa … para quitar o restaurar un atajo. Esc cancela la grabación."],
   "Сочетания": ["Shortcuts", "Atajos"],
   "Сочетание занято": ["Shortcut already in use", "Atajo en uso"],
   "Нажми клавиши…": ["Press keys…", "Pulsa las teclas…"],
