@@ -49,7 +49,7 @@ struct StudioView<Model: StudioModel>: View {
         let utilities = board.units.filter { $0.kind == .utility }
         let work = utilities.filter { $0.statusKey == .work }.count
         let tasks = utilities.reduce(0) { $0 + $1.openTasks }
-        return "\(utilities.count) утилит · в работе \(work) · открытых задач \(tasks)"
+        return localizedFormat("%@ утилит · в работе %@ · открытых задач %@", String(utilities.count), String(work), String(tasks))
     }
 
     private func commitAction(_ state: StudioState) -> DSAction? {
@@ -62,13 +62,13 @@ struct StudioView<Model: StudioModel>: View {
             StudioServerPill(state: state)
             if state.phase == .running {
                 DSButton("В браузере", icon: "safari", style: .plain, small: true) { model.openInBrowser() }
-                    .help("Страница Студии в браузере по умолчанию: запасной путь")
+                    .help(localizedUI("Страница Студии в браузере по умолчанию: запасной путь"))
             }
             Button { showSettings.toggle() } label: {
                 Image(systemName: "gearshape").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
                     .frame(width: 26, height: 26).hoverFill(Circle(), normal: .clear, hovered: .white.opacity(0.1))
             }
-            .buttonStyle(.plain).focusEffectDisabled().help("Папка Студии").accessibilityLabel("Настройки Студии")
+            .buttonStyle(.plain).focusEffectDisabled().help(localizedUI("Папка Студии")).accessibilityLabel(localizedUI("Настройки Студии"))
             .popover(isPresented: $showSettings, arrowEdge: .bottom) { StudioSettingsPopover(model: model) }
             moduleControls(.studio)
         }
@@ -81,7 +81,7 @@ struct StudioView<Model: StudioModel>: View {
             HStack(spacing: 8) {
                 Image(systemName: toast.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                     .foregroundStyle(toast.isError ? Color(red: 1.0, green: 0.7, blue: 0.25) : Color(red: 0.35, green: 0.84, blue: 0.5))
-                Text(toast.text).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.92)).lineLimit(3)
+                Text(toast.id == -1 ? localizedUI(toast.text) : toast.text).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.92)).lineLimit(3)
             }
             .padding(.horizontal, 14).padding(.vertical, 9)
             .background(Capsule().fill(Color(white: 0.12, opacity: 0.96)))
@@ -117,14 +117,14 @@ struct StudioServerPill: View {
         HStack(spacing: 6) {
             Circle().fill(state.phase == .running && state.board?.problem != nil ? Color(red: 1.0, green: 0.7, blue: 0.25) : color)
                 .frame(width: 7, height: 7)
-            Text(text).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+            Text(localizedUI(text)).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
         }
         .padding(.horizontal, 10).padding(.vertical, 4)
         .background(Capsule().fill(.white.opacity(0.08)))
-        .help(state.phase == .running ? (state.ownsServer ? "Запущена этим модулем: выключишь модуль — остановится"
-                                                          : "Запущена не здесь: выключишь модуль — продолжит работать") : (state.message ?? ""))
+        .help(localizedUI(state.phase == .running ? (state.ownsServer ? "Запущена этим модулем: выключишь модуль — остановится"
+                                                          : "Запущена не здесь: выключишь модуль — продолжит работать") : (state.message ?? "")))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Студия: \(text)")
+        .accessibilityLabel(localizedFormat("Студия: %@", localizedUI(text)))
     }
 }
 
@@ -136,11 +136,11 @@ struct StudioSettingsPopover<Model: StudioModel>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("ПАПКА СТУДИИ").font(DS.sectionTitle).tracking(0.8).foregroundStyle(.white.opacity(0.42))
+            Text(localizedUI("Папка Студии").uppercased()).font(DS.sectionTitle).tracking(0.8).foregroundStyle(.white.opacity(0.42))
             StudioFolderField(model: model, text: $folderText, edited: $edited)
-            Text(model.state.ownsServer && model.state.phase == .running
+            Text(localizedUI(model.state.ownsServer && model.state.phase == .running
                  ? "Сервер запущен этим модулем: выключишь модуль — остановится."
-                 : "Абсолютный путь к папке, где лежит файл studio.")
+                 : "Абсолютный путь к папке, где лежит файл studio."))
                 .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
             if model.state.phase != .stopped || !model.state.folder.isEmpty {
                 DSButton("Подключиться заново", icon: "arrow.clockwise", small: true) { model.send(.reconnect) }
@@ -160,13 +160,13 @@ struct StudioFolderField<Model: StudioModel>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            TextField("", text: $text, prompt: Text("/путь/к/папке"))
+            TextField("", text: $text, prompt: Text(localizedUI("/путь/к/папке")))
                 .textFieldStyle(.plain).font(.system(size: 12.5))
                 .padding(.horizontal, 10).padding(.vertical, 6)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.white.opacity(0.08)))
                 .onChange(of: text) { edited = text != model.state.folder }
                 .onSubmit(save)
-                .accessibilityLabel("Путь к папке Студии")
+                .accessibilityLabel(localizedUI("Путь к папке Студии"))
             DSButton("Сохранить", small: true, action: save)
         }
     }
@@ -187,9 +187,9 @@ struct StudioIdleView<Model: StudioModel>: View {
         let state = model.state
         VStack(spacing: 14) {
             Image(systemName: icon(state)).font(.system(size: 30, weight: .light)).foregroundStyle(color(state))
-            Text(title(state)).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
+            Text(localizedUI(title(state))).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
             if let message = state.message {
-                Text(message).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
+                Text(localizedUI(message)).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 440)
             }
             if state.phase == .starting {

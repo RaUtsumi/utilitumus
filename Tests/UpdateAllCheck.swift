@@ -23,6 +23,7 @@ final class Stage: @unchecked Sendable {
     private let lock = NSLock()
     private var _catalog = Data()
     private var _catalogFails = false
+    private var _catalogReads = 0
     private var _states: [String: Data] = [:]
     private var _helloFails: Set<String> = []
     private var _offline: Set<String> = []
@@ -37,6 +38,8 @@ final class Stage: @unchecked Sendable {
 
     private func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
 
+    var catalogReads: Int { locked { _catalogReads } }
+    func recordCatalogRead() { locked { _catalogReads += 1 } }
     var catalog: Data { get { locked { _catalog } } set { locked { _catalog = newValue } } }
     var catalogFails: Bool { get { locked { _catalogFails } } set { locked { _catalogFails = newValue } } }
     var helloFails: Set<String> { get { locked { _helloFails } } set { locked { _helloFails = newValue } } }
@@ -170,10 +173,16 @@ struct StoreWithSidebar: View {
     check(UpdateBusy.reason(.voice, state: voice(status: .verifying)) != nil, "голос: проверяет модель")
     check(UpdateBusy.reason(.awake, state: awakeOn) != nil, "не спать: включён")
     check(UpdateBusy.reason(.awake, state: awakeOff) == nil, "не спать: выключен")
-    var bots = BotsState.empty
-    check(UpdateBusy.reason(.bots, state: LinkWire.encoded(bots)) == nil, "боты свободны")
-    bots.running = true
-    check(UpdateBusy.reason(.bots, state: LinkWire.encoded(bots)) != nil, "боты: идёт команда")
+    var load = LoadState(measure: nil, live: LoadLive(measureMillis: 0, selfMemMB: 0, selfCPU: nil), history: nil,
+                         stopPrompt: nil, stopRunning: false, notice: nil,
+                         background: LoadBackgroundState(data: BackgroundData(), prompt: nil, running: false, journal: []))
+    check(UpdateBusy.readable(.load, state: LinkWire.encoded(load)) && UpdateBusy.reason(.load, state: LinkWire.encoded(load)) == nil, "нагрузка свободна")
+    load.stopRunning = true
+    check(UpdateBusy.reason(.load, state: LinkWire.encoded(load)) != nil, "нагрузка: остановка процесса")
+    load.stopRunning = false
+    load.background.running = true
+    check(UpdateBusy.reason(.load, state: LinkWire.encoded(load)) != nil, "нагрузка: остановка фоновой программы")
+    check(!UpdateBusy.readable(.load, state: Data()), "нагрузка: пустое состояние не читается")
     var speak = SpeakState.stored()
     check(UpdateBusy.readable(.speak, state: LinkWire.encoded(speak)) && UpdateBusy.reason(.speak, state: LinkWire.encoded(speak)) == nil, "озвучка свободна")
     speak.phase = .speaking
@@ -181,11 +190,6 @@ struct StoreWithSidebar: View {
     speak.phase = .paused
     check(UpdateBusy.reason(.speak, state: LinkWire.encoded(speak)) != nil, "озвучка: на паузе тоже занята")
     check(!UpdateBusy.readable(.speak, state: Data("мусор".utf8)), "озвучка: чужое состояние не разобралось")
-    let stash = StashState(running: [], stubborn: [], stashed: [], usage: [:], scenarios: [], busy: nil, report: nil)
-    check(UpdateBusy.reason(.stash, state: LinkWire.encoded(stash)) == nil, "стеш свободен")
-    var stashBusy = stash
-    stashBusy.busy = "Закрываю"
-    check(UpdateBusy.reason(.stash, state: LinkWire.encoded(stashBusy)) != nil, "стеш занят")
     check(UpdateBusy.reason(.awake, state: Data("мусор".utf8)) == nil, "не разобралось: свободна, иначе не обновить никогда")
     check(UpdateBusy.reason(.fans, state: Data()) == nil && UpdateBusy.reason(.keyboard, state: Data()) == nil, "у вентиляторов и клавиатуры `mayRestart` всегда да")
 }
@@ -223,6 +227,7 @@ struct StoreWithSidebar: View {
             },
             refreshScreen: { RemoteModules.testModels[$0]?.refresh() }),
         loadCatalog: {
+            stage.recordCatalogRead()
             if stage.catalogFails { throw URLError(.notConnectedToInternet) }
             return stage.catalog
         },
@@ -261,29 +266,50 @@ struct StoreWithSidebar: View {
     check(NSHostingView(rootView: UpdateAllNotice()).fittingSize.height == 0, "без каталога плашки в панели нет")
     await shots("offline", window: false)
 
-    // Каталог пуст: тишина.
+    // Вернулись после первой ошибки. Два уведомления до запуска задачи дают один запрос.
+    check(registry.catalogSucceededAt == nil, "нет сети: отметки успешного чтения нет")
     stage.catalogFails = false
     setCatalog([])
-    await registry.update()
-    check(!registry.catalogFailed, "каталог снова читается")
+    let beforeRetry = stage.catalogReads
+    updates.checkIfStale()
+    updates.checkIfStale()
+    check(updates.checking, "после ошибки не ждём час до повтора")
+    await waitUntil("повторного чтения при возврате") { !updates.checking }
+    check(stage.catalogReads == beforeRetry + 1 && !registry.catalogFailed && registry.catalogSucceededAt != nil,
+          "двойной возврат: каталог снова прочитан ровно один раз")
+    updates.checkIfStale()
+    check(!updates.checking, "свежий успешный каталог не перечитываем")
     check(updates.rows.isEmpty && updates.startable.isEmpty, "обновлять нечего")
     check(NSHostingView(rootView: UpdateAllNotice()).fittingSize.height == 0, "обновлять нечего: плашки нет")
     await shots("nothing")
 
     // Основной каталог.
     setCatalog([entry("sound"), entry("load", minHub: "9.9.0"), entry("mixer", notes: ["Громкость запоминается", "Быстрее открывается"]),
-                entry("mouse"), entry("clipboard"), entry("keyboard", brokenSha: true), entry("awake"), entry("stash")])
+                entry("windows"), entry("clipboard"), entry("keyboard", brokenSha: true), entry("awake"), entry("brightness"), entry("power")])
     stage.setState("awake", awakeOn)
-    stage.setState("bots", LinkWire.encoded(BotsState.empty))
+    stage.setState("speak", LinkWire.encoded(SpeakState.stored()))
     await registry.update()
-    let wanted: [Module] = [.sound, .mixer, .mouse, .clipboard, .keyboard, .awake]
+    let wanted: [Module] = [.sound, .mixer, .clipboard, .keyboard, .awake, .windows, .brightness]
     check(updates.startable == wanted, "в «Обновить всё» только установленные: \(updates.startable.map(\.rawValue))")
     check(NSHostingView(rootView: UpdateAllNotice()).fittingSize.height > 0, "плашка появилась")
 
+    // Ошибка после успеха не стирает ни доступные, ни отложенные до новой версии Центра записи.
+    let previousSuccess = registry.catalogSucceededAt
+    stage.catalogFails = true
+    await updates.check()
+    check(registry.catalogFailed && registry.catalogSucceededAt == previousSuccess &&
+          updates.startable == wanted && registry.heldByHub[.load] != nil, "сбой сохраняет последний успешный каталог")
+    stage.catalogFails = false
+    let beforeRecovery = stage.catalogReads
+    updates.checkIfStale()
+    await waitUntil("восстановления каталога при возврате") { !updates.checking }
+    check(stage.catalogReads == beforeRecovery + 1 && !registry.catalogFailed,
+          "недавний успех не подавляет повтор после ошибки")
+
     // Не установленный модуль: только предложение поставить.
-    check(!updates.rows.contains { $0.module == .stash }, "не установленного нет в списке")
-    check(!store.hasUpdate(.stash) && store.updateNotes(.stash).isEmpty && registry.needsNewerHub(.stash) == nil, "у него нет обновления и заметок")
-    check(store.state(.stash) == .available && registry.catalogApp(.stash) != nil, "у него обычная установка")
+    check(!updates.rows.contains { $0.module == .power }, "не установленного нет в списке")
+    check(!store.hasUpdate(.power) && store.updateNotes(.power).isEmpty && registry.needsNewerHub(.power) == nil, "у него нет обновления и заметок")
+    check(store.state(.power) == .available && registry.catalogApp(.power) != nil, "у него обычная установка")
 
     // Нужен центр новее.
     let loadRow = updates.rows.first { $0.module == .load }
@@ -322,18 +348,19 @@ struct StoreWithSidebar: View {
     check(updates.running && stage.reached, "закрытие листа ничего не отменило")
     await shots("progress")
 
-    stage.helloFails = ["mouse"]
+    stage.helloFails = ["windows"]
     stage.hold(nil)
     await waitUntil("конца прохода") { !updates.running }
 
     let phases = Dictionary(uniqueKeysWithValues: updates.rows.map { ($0.module, $0.phase) })
     check(phases[.sound] == .done && installedVersion("Sound") == "2.0.0", "звук обновился")
     check(phases[.mixer] == .done && installedVersion("Mixer") == "2.0.0", "микшер обновился")
-    if case .failed(let message)? = phases[.mouse] {
-        check(message.contains("прежняя версия"), "мышь: утилита не ответила, текст «\(message)»")
-    } else { check(false, "мышь: ждали сбой, \(String(describing: phases[.mouse]))") }
-    check(installedVersion("Mouse") == "1.0.0", "мышь откатилась на прежнюю версию")
-    check(installedVersion("Clipboard") == "2.0.0", "сбой посередине не остановил следующих")
+    if case .failed(let message)? = phases[.windows] {
+        check(message.contains("прежняя версия"), "«Окна»: утилита не ответила, текст «\(message)»")
+    } else { check(false, "«Окна»: ждали сбой, \(String(describing: phases[.windows]))") }
+    check(installedVersion("Windows") == "1.0.0", "«Окна» вернулись на прежнюю версию")
+    check(installedVersion("Clipboard") == "2.0.0", "буфер обновился из Стора")
+    check(phases[.brightness] == .done && installedVersion("Brightness") == "2.0.0", "после сбоев очередь обновила яркость")
     check(stage.downloads.filter { $0 == "clipboard" }.count == 1, "буфер скачан один раз: очередь не повторила за Стором")
     if case .failed(let message)? = phases[.keyboard] {
         check(message.contains("контрольная сумма"), "клавиатура: не та сумма, текст «\(message)»")
@@ -344,8 +371,8 @@ struct StoreWithSidebar: View {
     } else { check(false, "не спать: ждали ожидание, \(String(describing: phases[.awake]))") }
     check(!stage.quits.contains { $0.hasPrefix("awake") } && installedVersion("Awake") == "1.0.0", "занятую утилиту не останавливали")
     check(!stage.downloads.contains("awake"), "и не качали зря")
-    check(!stage.downloads.contains("load") && !stage.downloads.contains("stash"), "не установленный и «нужен центр новее» не качались")
-    check(!fm.fileExists(atPath: paths.appsDir.appendingPathComponent("Stash.app").path), "не установленный не появился")
+    check(!stage.downloads.contains("load") && !stage.downloads.contains("power"), "не установленный и «нужен центр новее» не качались")
+    check(!fm.fileExists(atPath: paths.appsDir.appendingPathComponent("Power.app").path), "не установленный не появился")
     check(stage.maxInFlight == 1, "по одной за раз (одновременно \(stage.maxInFlight))")
     check(stage.quits.allSatisfy { $0.hasSuffix(":update") }, "причина выхода всегда «обновление», путь удаления не трогали: \(stage.quits)")
     check(soundScreen.responding, "открытый экран сам вернулся после обновления, без уведомления от утилиты")
@@ -363,12 +390,12 @@ struct StoreWithSidebar: View {
 
     // Повтор сбойных.
     stage.helloFails = []
-    updates.retry(.mouse)
-    updates.retry(.mouse)
-    await waitUntil("повтора мыши") { !updates.running }
-    check(installedVersion("Mouse") == "2.0.0", "повтор: мышь обновилась")
-    check(stage.downloads.filter { $0 == "mouse" }.count == 2, "двойной повтор не запустил дважды")
-    setCatalog([entry("load", minHub: "9.9.0"), entry("keyboard"), entry("bots"), entry("stash")])
+    updates.retry(.windows)
+    updates.retry(.windows)
+    await waitUntil("повтора «Окон»") { !updates.running }
+    check(installedVersion("Windows") == "2.0.0", "повтор: «Окна» обновились")
+    check(stage.downloads.filter { $0 == "windows" }.count == 2, "двойной повтор не запустил дважды")
+    setCatalog([entry("load", minHub: "9.9.0"), entry("keyboard"), entry("speak"), entry("power")])
     await registry.update()
     stage.offline = ["keyboard"]
     updates.retry(.keyboard)
@@ -382,29 +409,29 @@ struct StoreWithSidebar: View {
     check(installedVersion("Keyboard") == "2.0.0", "повтор: клавиатура обновилась")
 
     // Занята стала, пока качалось: установщик спрашивает ещё раз перед самой остановкой.
-    var botsBusy = BotsState.empty
-    botsBusy.running = true
-    stage.busyOnDownload("bots", LinkWire.encoded(botsBusy))
+    var speakBusy = SpeakState.stored()
+    speakBusy.phase = .speaking
+    stage.busyOnDownload("speak", LinkWire.encoded(speakBusy))
     updates.start()
-    await waitUntil("конца прохода ботов") { !updates.running }
-    if case .waiting? = updates.rows.first(where: { $0.module == .bots })?.phase {
-        check(installedVersion("Bots") == "1.0.0" && !stage.quits.contains { $0.hasPrefix("bots") }, "занялась во время скачивания: не остановлена")
-    } else { check(false, "боты: ждали ожидание") }
+    await waitUntil("конца прохода озвучки") { !updates.running }
+    if case .waiting? = updates.rows.first(where: { $0.module == .speak })?.phase {
+        check(installedVersion("Speak") == "1.0.0" && !stage.quits.contains { $0.hasPrefix("speak") }, "занялась во время скачивания: не остановлена")
+    } else { check(false, "озвучка: ждали ожидание") }
     // Кнопка в Сторе у занятой утилиты: та же проверка, понятный текст, ничего не оборвано.
-    store.update(.bots)
+    store.update(.speak)
     await waitUntil("отказа кнопки") { store.failure != nil }
-    check(store.failure?.message.contains("Сейчас нельзя") == true && !stage.quits.contains { $0.hasPrefix("bots") }, "кнопка в Сторе: «\(store.failure?.message ?? "")»")
+    check(store.failure?.message.contains("Сейчас нельзя") == true && !stage.quits.contains { $0.hasPrefix("speak") }, "кнопка в Сторе: «\(store.failure?.message ?? "")»")
     store.dismissFailure()
-    stage.setState("bots", LinkWire.encoded(BotsState.empty))
-    await waitUntil("обновления ботов") { installedVersion("Bots") == "2.0.0" && !updates.running }
+    stage.setState("speak", LinkWire.encoded(SpeakState.stored()))
+    await waitUntil("обновления озвучки") { installedVersion("Speak") == "2.0.0" && !updates.running }
 
     // Переход на утилиту при запуске центра и очередь одновременно: установщик один за раз.
-    setCatalog([entry("load", minHub: "0.6.0"), entry("stash")])
+    setCatalog([entry("load", minHub: "0.6.0"), entry("power")])
     await registry.update()
     let migration = ModuleMigrationEnvironment(
         defaults: Kit.defaults, hubVersion: "0.6.0",
         loadCatalog: { stage.catalog },
-        wantsUtility: { $0 == .stash },
+        wantsUtility: { $0 == .power },
         hasBundle: { fm.fileExists(atPath: paths.appsDir.appendingPathComponent(SatelliteRegistry.bundleName($0) + ".app").path) },
         install: { module, app in try await SatelliteRegistry.shared.install(module, app: app) })
     stage.hold("load")
@@ -414,7 +441,7 @@ struct StoreWithSidebar: View {
     stage.hold(nil)
     await migrating.value
     await waitUntil("конца прохода load") { !updates.running }
-    check(installedVersion("Load") == "2.0.0" && installedVersion("Stash") == "2.0.0", "очередь и переход оба дошли до конца")
+    check(installedVersion("Load") == "2.0.0" && installedVersion("Power") == "2.0.0", "очередь и переход оба дошли до конца")
     check(stage.maxInFlight == 1, "и не шли одновременно")
 
     // Итог: всё сделано.

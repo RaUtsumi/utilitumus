@@ -102,10 +102,20 @@ private struct FanCard: View {
 
             LoadBar(value: load)
 
-            DSSegmented(FanMode.allCases, selection: $config.mode) { $0.title }
-                .frame(maxWidth: .infinity)
-                .disabled(overridden)
-                .opacity(overridden ? 0.5 : 1)
+            // AppKit распределяет ширину самого длинного заголовка на все три сегмента.
+            ViewThatFits(in: .horizontal) {
+                DSSegmented(FanMode.allCases, selection: $config.mode) { $0.title }
+                DSSegmented(FanMode.allCases, selection: $config.mode) { mode in
+                    switch mode {
+                    case .auto: localizedUI("авто").capitalized
+                    case .constant: "Фикс."
+                    case .sensor: "Датчик"
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .disabled(overridden)
+            .opacity(overridden ? 0.5 : 1)
 
             modeArea
         }
@@ -118,13 +128,13 @@ private struct FanCard: View {
 
     @ViewBuilder private var modeArea: some View {
         if fullPower {
-            note(localizedFormat("На максимуме: «Полная мощность». После неё вернётся «%@».", "\(config.mode.title)"), color: .green)
+            note(localizedFormat("На максимуме: «Полная мощность». После неё вернётся «%@».", localizedUI(config.mode.title)), color: .green)
         } else if let gameName {
-            note(localizedFormat("На максимуме: играешь в %@. После игры вернётся «%@».", "\(gameName)", "\(config.mode.title)"), color: .green)
+            note(localizedFormat("На максимуме: играешь в %@. После игры вернётся «%@».", "\(gameName)", localizedUI(config.mode.title)), color: .green)
         } else {
             switch config.mode {
             case .auto:
-                note("Оборотами управляет macOS.").frame(minHeight: 20, alignment: .leading)
+                note(localizedUI("Оборотами управляет macOS.")).frame(minHeight: 20, alignment: .leading)
 
             case .constant:
                 HStack(spacing: 8) {
@@ -147,7 +157,7 @@ private struct FanCard: View {
 
             case .sensor:
                 if sharedSensor {
-                    note(localizedFormat("%@: %@–%@ °C. Настройки ниже.", "\(config.sensor.title)", "\(Int(config.fromTemp))", "\(Int(config.toTemp))"))
+                    note(localizedFormat("%@: %@–%@ °C. Настройки ниже.", localizedUI(config.sensor.title), "\(Int(config.fromTemp))", "\(Int(config.toTemp))"))
                         .frame(minHeight: 20, alignment: .leading)
                 } else {
                     SensorSettings(config: $config, cpuTemp: cpuTemp, gpuTemp: gpuTemp, compact: true)
@@ -172,7 +182,7 @@ private struct TempSlider: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.system(size: 12)).foregroundStyle(.white.opacity(0.8))
+            Text(localizedUI(title)).font(.system(size: 12)).foregroundStyle(.white.opacity(0.8))
                 .lineLimit(1).fixedSize()
             // Без step: на macOS 26 он рисует под дорожкой точечные засечки.
             Slider(value: Binding(get: { value }, set: { let new = $0.rounded(); if new != value { value = new } }), in: range)
@@ -209,7 +219,7 @@ private struct SensorSettings: View {
                 } else {
                     (Text(nowText.map { $0 + ". " } ?? "").foregroundStyle(.white.opacity(0.85))
                         + Text(localizedFormat("Ниже %@ °C решает macOS, к %@ °C — максимум.", "\(Int(config.fromTemp))", "\(Int(config.toTemp))")).foregroundStyle(dim))
-                        .font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.9)
+                        .font(.system(size: 11)).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 DSSegmented(SensorSource.allCases, selection: $config.sensor) { $0.title }
@@ -265,9 +275,9 @@ private struct TemperatureCard: View {
 
     private var summary: String {
         var parts: [String] = []
-        if let v = cpu.map(\.value).max() { parts.append("Процессор \(String(format: "%.0f°", v))") }
-        if let v = gpu.map(\.value).max() { parts.append("Видеокарта \(String(format: "%.0f°", v))") }
-        return parts.isEmpty ? "нет датчиков" : parts.joined(separator: " · ")
+        if let v = cpu.map(\.value).max() { parts.append(localizedUI("Процессор") + " " + String(format: "%.0f°", v)) }
+        if let v = gpu.map(\.value).max() { parts.append(localizedUI("Видеокарта") + " " + String(format: "%.0f°", v)) }
+        return parts.isEmpty ? localizedUI("нет датчиков") : parts.joined(separator: " · ")
     }
 
     var body: some View {
@@ -293,7 +303,7 @@ private struct TemperatureCard: View {
             }
             .buttonStyle(.plain)
             .disabled(cpu.isEmpty && gpu.isEmpty)
-            .help(expanded ? "Скрыть датчики" : "Показать все датчики")
+            .help(expanded ? localizedUI("Скрыть датчики") : localizedUI("Показать все датчики"))
 
             if expanded {
                 Separator()
@@ -310,7 +320,7 @@ private struct TemperatureCard: View {
     @ViewBuilder private func group(_ title: String, _ sensors: [SensorReading]) -> some View {
         if !sensors.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text(localizedFormat("%@ · датчиков: %@", "\(title)", "\(sensors.count)")).font(.system(size: 11.5, weight: .medium))
+                Text(localizedFormat("%@ · датчиков: %@", localizedUI(title), "\(sensors.count)")).font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.white.opacity(0.7))
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110))], alignment: .leading, spacing: 6) {
                     ForEach(sensors) { s in
@@ -423,7 +433,7 @@ private struct GameModeCard<Model: FansModel>: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(localizedUI("Максимум в играх")).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
                     Text(localizedUI("Игра на переднем плане — вентиляторы на максимум"))
-                        .font(.system(size: 11.5)).foregroundStyle(dim).lineLimit(1)
+                        .font(.system(size: 11.5)).foregroundStyle(dim).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 10)
                 if game.gameModeEnabled {

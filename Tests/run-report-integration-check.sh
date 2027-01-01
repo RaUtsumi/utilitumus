@@ -12,7 +12,7 @@ trap 'rm -rf "$OUT"' EXIT
 KIT_FILES=()
 while IFS= read -r f; do KIT_FILES+=("$f"); done < <(find Sources/Kit -name '*.swift' | LC_ALL=C sort)
 
-swiftc -parse-as-library -target "$TARGET" -D KIT_TEST_DEFAULTS \
+swiftc "-j${UTILITUMUS_SWIFT_JOBS:-2}" -parse-as-library -target "$TARGET" -D KIT_TEST_DEFAULTS \
   -o "$OUT/ReportIntegrationCheck" \
   Tests/ReportIntegrationCheck.swift \
   "${KIT_FILES[@]}" \

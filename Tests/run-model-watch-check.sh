@@ -506,7 +506,7 @@ for m in gigaam parakeet; do
   has "$m: строка модели" "MODEL	$m	$want_folder	$want_sha	$want_size	"
 done
 has "адрес: владелец, репо, тег" "SOURCE	k2-fsa	sherpa-onnx	asr-models	.tar.bz2"
-has "требуемые файлы parakeet" "encoder.int8.onnx,decoder.int8.onnx,joiner.int8.onnx,tokens.txt"
+has "требуемые файлы parakeet" "encoder.int8.onnx,encoder.int8.weights,decoder.int8.onnx,joiner.int8.onnx,tokens.txt"
 unset SWIFT_UNDER_TEST
 
 echo "== разбор: поломанный файл не молчит"

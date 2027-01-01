@@ -140,7 +140,6 @@ func fixtureHistory() -> HistoryWindow {
     return HistoryWindow(stepSeconds: 300, from: from - 3000, to: Int(fixedNow), series: series.map { .init(key: $0.0, name: $0.1) }, points: points, firstSample: from)
 }
 
-let botStop = ["/Users/u/bin/stop-bot", "--token", secret]
 func loadTestBackground() -> BackgroundData {
     let helper = AgentItem(label: "com.vendor.helper", name: "Helper", vendor: "Vendor", plist: "/Users/u/Library/LaunchAgents/com.vendor.helper.plist", pids: [900020], memMB: 300,
                            keepalive: true, runAtLoad: true, disabled: false, domain: "gui", note: "обновления перестанут приходить", sudoHint: nil, verbs: [.stop, .disable],
@@ -149,12 +148,7 @@ func loadTestBackground() -> BackgroundData {
                         keepalive: false, runAtLoad: false, disabled: true, domain: "gui", note: "", sudoHint: nil, verbs: [.enable], targets: [], loaded: false, refusal: nil)
     let root = AgentItem(label: "com.vendor.daemon", name: "", vendor: "", plist: "/Library/LaunchDaemons/com.vendor.daemon.plist", pids: [900021], memMB: 50,
                          keepalive: false, runAtLoad: true, disabled: false, domain: "system", note: "служба", sudoHint: "sudo launchctl bootout system/com.vendor.daemon", verbs: [], targets: [], loaded: true, refusal: "системная служба")
-    let spec = BotSpec(id: "shopbot", name: "Shop bot", project: "shop", url: "https://bot.example", launchd: ["com.shop.bot"], bundleIDs: [],
-                       commands: [.stop: .argv(botStop), .restart: .argv(["/Users/u/bin/restart-bot"])], requiresEnv: [], envFile: nil, note: "держит 8765")
-    let running = BotItem(id: "shopbot", name: "Shop bot", state: .running, pids: [900022, 900023, 900024], memMB: 292, uptime: 172800, ports: ["8765"], url: "https://bot.example",
-                          note: "держит 8765", actions: [.stop, .restart], spec: spec)
-    let noConfig = BotItem(id: "newbot", name: "New bot", state: .noConfig, pids: [], memMB: 0, uptime: 0, ports: [], url: nil, note: "Не настроен: впиши TOKEN в .env", actions: [], spec: spec)
-    return BackgroundData(agents: [helper, off, root], bots: [running, noConfig])
+    return BackgroundData(agents: [helper, off, root])
 }
 
 func loadTestJournal() -> [ActionLog.Entry] {
@@ -283,7 +277,7 @@ func realFileStamp(_ url: URL?) -> String {
     let actions: [LoadAction] = [
         .refreshNow, .screenAppeared, .screenDisappeared, .cancelStop, .dismissNotice, .cancelBackground, .reloadJournal,
         .confirmStop(planID: planID), .confirmBackground(planID: planID), .setBackgroundTabOpen(true),
-        .requestAgent(label: "com.vendor.helper", verb: .disable), .requestBot(id: "shopbot", verb: .restart),
+        .requestAgent(label: "com.vendor.helper", verb: .disable),
         .requestStop(.process(id(900001))), .requestStop(.group("app:Chrome")), .requestStop(.session(id(900002))),
         .requestStop(.sessionChild(session: id(900002), child: id(900004))), .requestStop(.shell(id(900010))),
         .requestStop(.shellChild(shell: id(900010), child: id(900001))), .requestStop(.orphan(id(900005))),
@@ -314,6 +308,15 @@ func realFileStamp(_ url: URL?) -> String {
     func replyError(_ raw: Data) -> String? {
         (try? JSONDecoder().decode(LinkReply<LoadState>.self, from: store.handle(raw)))?.error
     }
+    for verb in ["start", "stop", "restart"] {
+        let old = Data(#"{"requestBot":{"id":"shopbot","verb":"\#(verb)"}}"#.utf8)
+        check(replyError(old) == "Непонятная команда" && store.background.prompt == nil && runner.plans.isEmpty,
+              "старая команда бота отклонена: \(verb)")
+    }
+    let legacy = Data(#"{"agents":[],"bots":[{"id":"old"}]}"#.utf8)
+    let legacyData = try? JSONDecoder().decode(BackgroundData.self, from: legacy)
+    check(legacyData == BackgroundData() && legacyData.map(encoded) == Data(#"{"agents":[],"bots":[]}"#.utf8),
+          "старый список ботов игнорируется, прежний лаунчер получит пустой массив")
     check(replyError(extra) == "Непонятная команда", "через связь: лишние поля — «Непонятная команда»")
     check(replyError(Data(repeating: 0x20, count: LoadStore.maxActionBytes + 1)) == "Непонятная команда", "через связь: слишком длинное — «Непонятная команда»")
     check(replyError(encoded(LoadAction.dismissNotice)) == nil, "через связь: настоящее действие принято")
@@ -321,10 +324,10 @@ func realFileStamp(_ url: URL?) -> String {
     // MARK: Отказы
     func refuse(_ action: LoadAction, _ name: String, expect: String? = nil) {
         let before = encoded(store.wireState)
-        let stops = engine.executed.count, bots = runner.plans.count
+        let stops = engine.executed.count, backgroundPlans = runner.plans.count
         let error = store.handle(action)
         check(error != nil && (expect == nil || error == expect), "\(name): отказ «\(error ?? "нет отказа")»")
-        check(encoded(store.wireState) == before && engine.executed.count == stops && runner.plans.count == bots, "\(name): состояние то же, ничего не выполнено")
+        check(encoded(store.wireState) == before && engine.executed.count == stops && runner.plans.count == backgroundPlans, "\(name): состояние то же, ничего не выполнено")
     }
     let long = String(repeating: "x", count: LoadStore.maxIDBytes + 1)
     refuse(.requestStop(.process(LoadRowID(pid: 900001, uniqueID: 0))), "голый pid")
@@ -358,10 +361,6 @@ func realFileStamp(_ url: URL?) -> String {
     refuse(.requestAgent(label: "com.vendor.helper", verb: .enable), "кнопки «Вернуть» у агента нет")
     refuse(.requestAgent(label: "com.vendor.daemon", verb: .stop), "системный агент без кнопок")
     refuse(.requestAgent(label: long, verb: .stop), "длинная метка", expect: "Непонятная команда")
-    refuse(.requestBot(id: "other", verb: .stop), "чужой бот")
-    refuse(.requestBot(id: "shopbot", verb: .start), "кнопки «Включить» у бота нет")
-    refuse(.requestBot(id: "newbot", verb: .start), "ненастроенный бот")
-    refuse(.requestBot(id: long, verb: .stop), "длинный id бота", expect: "Непонятная команда")
 
     // Строка на экране есть, а процесс уже другой или под защитой: свежий замер решает, тихо, без публикации.
     var changed = engine.snapshot
@@ -427,27 +426,22 @@ func realFileStamp(_ url: URL?) -> String {
     check(store.handle(.requestAgent(label: "com.vendor.helper", verb: .stop)) == nil, "агент: просьба принята")
     check(store.wireState.background.prompt?.title == "Остановить Helper", "агент: подтверждение")
     check(store.handle(.cancelBackground) == nil && store.background.prompt == nil, "агент: отмена")
-    check(store.handle(.requestBot(id: "shopbot", verb: .stop)) == nil, "бот: просьба принята")
-    let botPrompt = store.background.prompt
-    check(botPrompt?.command.contains("stop-bot") == true, "бот: команду показывает модуль, из своего bots.toml")
-    refuse(.confirmBackground(planID: UUID()), "чужой id плана бота")
-    refuse(.confirmStop(planID: botPrompt!.id), "id плана бота в подтверждении остановки")
+    check(store.handle(.requestAgent(label: "com.vendor.helper", verb: .stop)) == nil, "агент: повторная просьба принята")
+    let agentPrompt = store.background.prompt
+    refuse(.confirmBackground(planID: UUID()), "чужой id плана агента")
+    refuse(.confirmStop(planID: agentPrompt!.id), "id плана агента в подтверждении остановки")
     store.background.confirm(UUID())
-    check(!store.background.running && runner.plans.isEmpty, "модель с чужим id плана бота ничего не выполняет")
+    check(!store.background.running && runner.plans.isEmpty, "модель с чужим id плана агента ничего не выполняет")
     runner.hold = true
-    check(store.handle(.confirmBackground(planID: botPrompt!.id)) == nil, "бот: подтверждение своим id принято")
+    check(store.handle(.confirmBackground(planID: agentPrompt!.id)) == nil, "агент: подтверждение своим id принято")
     await until("команда началась") { runner.plans.count == 1 }
-    refuse(.confirmBackground(planID: botPrompt!.id), "второе подтверждение", expect: "Уже выполняется другое действие")
+    refuse(.confirmBackground(planID: agentPrompt!.id), "второе подтверждение", expect: "Уже выполняется другое действие")
     refuse(.requestAgent(label: "com.vendor.helper", verb: .stop), "просьба во время действия", expect: "Уже выполняется другое действие")
-    refuse(.requestBot(id: "shopbot", verb: .restart), "просьба во время действия", expect: "Уже выполняется другое действие")
     refuse(.cancelBackground, "отмена во время действия", expect: "Уже выполняется другое действие")
     runner.hold = false
     await until("команда кончилась") { !store.background.running }
-    if case .bot(let verb, let spec)? = runner.plans.first?.action, case .argv(let argv)? = spec.commands[verb] {
-        check(verb == .stop && argv == botStop, "исполнитель получил команду модуля")
-    } else {
-        check(false, "исполнитель получил команду модуля")
-    }
+    check(runner.plans.first?.verb == .stop && runner.plans.first?.item.label == "com.vendor.helper",
+          "исполнитель получил команду модуля")
     await until("баннер") { store.notice?.text == "стенд: ничего не запущено" }
 
     // MARK: Служебные
@@ -483,111 +477,7 @@ func realFileStamp(_ url: URL?) -> String {
         second.releaseWriter()
     }
 
-    await botCommandIsTheShownOne(engine)
-
     check(zip(realFiles, stamps).allSatisfy { realFileStamp($0) == $1 }, "настоящие load-history.json и actions.log не менялись")
-}
-
-/// Настоящий исполнитель и настоящий разбор файла, но файл из шва, а команды стенд не запускает: Kit отказывает прямо
-/// перед запуском («Стенд не запускает…»). Этот отказ и значит «сверка пройдена, дошло бы до запуска».
-@MainActor func botCommandIsTheShownOne(_ engine: FakeEngine) async {
-    // Файл шва один на домен настроек, а проверки идут одновременно: у процесса свой. Домен настроек уже выбран раньше.
-    _ = Kit.defaults
-    setenv("KIT_TEST_SUITE", "local.utilitumus.test.load-wire.\(getpid())", 1)
-    let file = BotRegistry.url
-    check(file.lastPathComponent.contains(".\(getpid()).") && !file.path.hasPrefix(Kit.realHome + "/"), "файл ботов свой и не в настоящем доме: \(file.path)")
-    defer { try? FileManager.default.removeItem(at: file) }
-    func put(_ start: String) {
-        let text = "[[bot]]\nid = \"filebot\"\nname = \"File bot\"\nproject = \"p\"\nlaunchd = [\"com.stand.filebot\"]\nstart = \(start)\n"
-        check(FileManager.default.createFile(atPath: file.path, contents: Data(text.utf8), attributes: [.posixPermissions: 0o600]), "файл ботов записан")
-    }
-    let reached = "Стенд не запускает команды ботов"
-    let shownA = #"["/nonexistent/stand-bot-a"]"#, shownB = #"["/nonexistent/stand-bot-b"]"#
-
-    put(shownA)
-    let background = BackgroundStore(collect: { s in
-        BackgroundData(bots: BotRegistry.load().map { BotRegistry.status($0, procs: s.procs, tree: s.tree, launchd: s.launchd) })
-    }, readJournal: { [] })
-    let store = LoadStore(engine: engine, background: background)
-
-    /// Как экран в центре: просьба и подтверждение через действия связи, на экране только то, что прислал модуль.
-    func ask() -> LoadBackgroundPrompt? {
-        check(store.handle(.requestBot(id: "filebot", verb: .start)) == nil, "просьба принята")
-        return store.background.prompt
-    }
-    func confirm(_ prompt: LoadBackgroundPrompt?) async -> LoadNotice? {
-        store.dismissNotice()
-        guard let prompt, store.handle(.confirmBackground(planID: prompt.id)) == nil else { check(false, "подтверждение принято"); return nil }
-        await until("итог действия") { !store.background.running && store.notice != nil }
-        return store.notice
-    }
-    func showing(_ command: BotCommand?) async {
-        store.apply(engine.snapshot, force: true)
-        await until("список по файлу") { background.data.bots.first?.spec.commands[.start] == command }
-    }
-
-    await showing(.argv(["/nonexistent/stand-bot-a"]))
-    let same = ask()
-    check(same?.command == "/nonexistent/stand-bot-a", "вопрос показывает команду из файла")
-    check(await confirm(same)?.text == reached, "файл тот же: сверка пройдена, дошло до запуска")
-
-    await showing(.argv(["/nonexistent/stand-bot-a"]))
-    let stale = ask()
-    put(shownB)
-    let refused = await confirm(stale)
-    check(refused?.text == BotRunner.changedMessage && refused?.isError == true, "файл изменили после вопроса: отказ «\(refused?.text ?? "нет")»")
-
-    await showing(.argv(["/nonexistent/stand-bot-b"]))
-    let again = ask()
-    check(again?.command == "/nonexistent/stand-bot-b", "повторный вопрос показывает новую команду")
-    check(await confirm(again)?.text == reached, "новую команду подтвердили: дошло до запуска")
-
-    // В файле была не команда: вопрос её не показал, значит и появившуюся без нового вопроса запускать нельзя.
-    put(#""не список строк""#)
-    await showing(.invalid)
-    let unseen = ask()
-    check(unseen?.command == "", "вопрос без команды")
-    check(await confirm(unseen)?.text.contains("не список строк") == true, "в файле всё ещё не команда: об этом и сообщение")
-    await showing(.invalid)
-    let unseenThenSet = ask()
-    put(shownA)
-    check(await confirm(unseenThenSet)?.text == BotRunner.changedMessage, "команда появилась после вопроса без команды: отказ")
-
-    // Смена направления в файле: вопрос её не показывает и команду не переставляет, а сверка идёт по настоящему argv.
-    let sly = "/nonexistent/bot\u{202E}gpj.exe", tricks: [UInt32] = [0x202E, 0x200F, 0x2066, 0x0A, 0x07]
-    put(#"["/nonexistent/bot\u202Egpj.exe", "a\u200Fb\u2066c\nd\u0007"]"#)
-    await showing(.argv([sly, "a\u{200F}b\u{2066}c\nd\u{7}"]))
-    let tricky = ask()
-    check(tricky?.command == "'/nonexistent/bot gpj.exe' 'a b c d '", "команда в вопросе читается как есть: \(tricky?.command ?? "нет")")
-    for (name, text) in [("command", tricky?.command), ("message", tricky?.message)] {
-        check(text?.unicodeScalars.contains { tricks.contains($0.value) } == false, "\(name) без смены направления и управляющих символов")
-    }
-    check(await confirm(tricky)?.text == reached, "очистка только для показа: настоящий argv прошёл сверку")
-
-    // Имя и пояснение из того же файла попадают в заголовок и текст вопроса.
-    let plain = FileManager.default.createFile(atPath: file.path, contents: Data(#"""
-    [[bot]]
-    id = "filebot"
-    name = "File\u202Ebot"
-    project = "p"
-    note = "note\u202Eover"
-    launchd = ["com.stand.filebot"]
-    start = ["/nonexistent/stand-bot-a"]
-
-    """#.utf8), attributes: [.posixPermissions: 0o600])
-    check(plain, "файл ботов записан")
-    await showing(.argv(["/nonexistent/stand-bot-a"]))
-    let named = ask()
-    check(named?.title == "Включить File bot", "заголовок без смены направления: \(named?.title ?? "нет")")
-    check(named?.message.unicodeScalars.contains { tricks.contains($0.value) } == false && named?.message.contains("note over") == true, "пояснение без смены направления")
-    check(store.handle(.cancelBackground) == nil, "отмена")
-
-    // Те же имя и пояснение в строке списка.
-    var dirty = BotSpec.none
-    dirty.name = "Row\u{202E}bot"
-    dirty.note = "note\u{202E}over"
-    let row = BotRegistry.status(dirty, procs: [:], tree: ProcessTree([:]), launchd: [:])
-    check(row.name == "Row bot" && !row.note.unicodeScalars.contains { $0.value == 0x202E }, "строка списка без смены направления: \(row.name)")
 }
 #endif
 
@@ -725,7 +615,6 @@ func comparePNG(_ dirA: String, _ dirB: String) {
     let data = store.background.data
     let plans: [(String, BackgroundPlan)] = [
         ("agent-stop", .agent(data.agents[0], .stop)), ("agent-disable", .agent(data.agents[0], .disable)), ("agent-enable", .agent(data.agents[1], .enable)),
-        ("bot-stop", .bot(data.bots[0], .stop)), ("bot-restart", .bot(data.bots[0], .restart)),
     ]
     for (name, plan) in plans {
         await Stand.shot(BackgroundConfirmSheet(background: store.background, plan: plan), name: "bg-\(name)", into: dir, height: 700)
@@ -743,7 +632,6 @@ func comparePNG(_ dirA: String, _ dirB: String) {
     func setTabOpen(_ open: Bool) {}
     func reloadJournal() {}
     func request(_ agent: AgentItem, _ verb: AgentVerb) {}
-    func request(_ bot: BotItem, _ verb: BotVerb) {}
     func cancel() {}
     func confirm(_ planID: UUID) {}
 }
@@ -822,7 +710,6 @@ func throughWire(_ state: LoadState) -> LoadState { try! JSONDecoder().decode(Lo
     let plans: [(String, () -> Void)] = [
         ("agent-stop", { store.background.request(data.agents[0], .stop) }), ("agent-disable", { store.background.request(data.agents[0], .disable) }),
         ("agent-enable", { store.background.request(data.agents[1], .enable) }),
-        ("bot-stop", { store.background.request(data.bots[0], .stop) }), ("bot-restart", { store.background.request(data.bots[0], .restart) }),
     ]
     for (name, request) in plans {
         request()
@@ -871,7 +758,7 @@ func throughWire(_ state: LoadState) -> LoadState { try! JSONDecoder().decode(Lo
     var decoded: LoadState?
     let dec = median((0..<9).map { _ in clock { decoded = try? JSONDecoder().decode(LoadState.self, from: json) } })
     check(!json.isEmpty && decoded == state, "настоящее состояние через JSON равно исходному")
-    print("процессов \(snapshot.procs.count), групп \(m.groups.count), участников \(m.groups.reduce(0) { $0 + $1.members.count }), сессий \(m.sessions.claude.count), агентов \(state.background.data.agents.count), ботов \(state.background.data.bots.count), журнал \(state.background.journal.count)")
+    print("процессов \(snapshot.procs.count), групп \(m.groups.count), участников \(m.groups.reduce(0) { $0 + $1.members.count }), сессий \(m.sessions.claude.count), агентов \(state.background.data.agents.count), журнал \(state.background.journal.count)")
     print(String(format: "JSON %d байт (%.1f КБ); wireState %.2f мс, кодирование %.2f мс, разбор %.2f мс (медиана из 9, главный поток)", json.count, Double(json.count) / 1024, build, enc, dec))
     let parts: [(String, Int)] = [
         ("measure", encoded(m).count), ("groups", encoded(m.groups).count), ("map", encoded(m.map).count), ("advice", encoded(m.advice).count), ("sessions", encoded(m.sessions).count),

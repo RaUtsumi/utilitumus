@@ -32,8 +32,8 @@ struct LoadSnapshot: Sendable {
     func group(_ id: String) -> ProcessGroup? { groups.first { $0.id == id } }
 
     /// Кнопка «Остановить» для процесса: план или nil, если трогать нельзя.
-    func stopPlan(process pid: Int32) -> StopPlan? {
-        StopPlanner(procs: procs, fence: fence, tree: tree).plan(process: pid)
+    func stopPlan(process pid: Int32, heading: String? = nil) -> StopPlan? {
+        StopPlanner(procs: procs, fence: fence, tree: tree).plan(process: pid, heading: heading)
     }
 
     func stopPlan(group id: String) -> StopPlan? {
@@ -73,7 +73,7 @@ actor LoadEngine {
         let memory = SystemMemory.read()
         let rootList = roots.current
         let assigned = attribution.assign(procs, tree: tree, roots: rootList)
-        // Процессы ботов из bots.toml трогают только их кнопки.
+        // Защищаем процессы из bots.toml и их потомков.
         let botFence = BotRegistry.fence(BotRegistry.load(), procs: procs, tree: tree, launchd: launchd.current())
         let own = Protection.ownPids()
         let fence = Protection.fence(procs: procs, tree: tree, ownPids: own, extra: botFence)

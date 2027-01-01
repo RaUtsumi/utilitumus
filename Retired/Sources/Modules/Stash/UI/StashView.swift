@@ -33,10 +33,9 @@ private struct ChipView: View {
 }
 
 func memoryText(_ mb: Double) -> String {
-    let text = mb >= 1024
-        ? String(format: "%.1f ГБ", mb / 1024)
-        : localizedFormat("%@ МБ", "\(Int(mb.rounded()))")
-    return text.replacingOccurrences(of: ".", with: ",")
+    guard mb >= 1024 else { return localizedFormat("%@ МБ", String(Int(mb.rounded()))) }
+    let locale = Locale(identifier: InterfaceStrings.shared.language.rawValue)
+    return localizedFormat("%@ ГБ", String(format: "%.1f", locale: locale, mb / 1024))
 }
 
 private func usageText(_ usage: AppUsage) -> String {
@@ -62,6 +61,7 @@ private struct StashAppRow: View {
     /// Доля памяти от самой тяжёлой программы (0…1).
     let share: Double
     let isOn: Binding<Bool>
+    let protection: Binding<Bool>?
     @Environment(\.dsTint) private var tint
 
     var body: some View {
@@ -89,7 +89,18 @@ private struct StashAppRow: View {
                 }
             }
             Spacer(minLength: 6)
+            if let protection {
+                let label = localizedUI(protection.wrappedValue ? "Снять защиту" : "Всегда оставлять открытой")
+                Button { protection.wrappedValue.toggle() } label: {
+                    Image(systemName: protection.wrappedValue ? "lock.fill" : "lock.open")
+                        .frame(width: 22, height: 24).contentShape(Rectangle())
+                        .foregroundStyle(protection.wrappedValue ? tint : Color.white.opacity(0.55))
+                }
+                .buttonStyle(.plain).help(label).accessibilityLabel(Text(label + " · " + entry.name))
+            }
             DSToggle(verbatim: entry.name, isOn: isOn)
+                .disabled(protection?.wrappedValue == true)
+                .help(localizedUI(protection == nil ? "Спрятать выбранные" : "Выбрать на один раз"))
         }
         .padding(.horizontal, 10).padding(.vertical, 7)
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
@@ -273,6 +284,9 @@ private struct FlowLayout: Layout {
 
 /// Число и слово «программа» в нужной форме; тот же текст и на дашборде в диалоге подтверждения.
 func programs(_ n: Int) -> String {
+    if InterfaceStrings.shared.language != .russian {
+        return localizedFormat(n == 1 ? "%@ программу" : "%@ программ", String(n))
+    }
     let mod100 = n % 100, mod10 = n % 10
     if (11...14).contains(mod100) { return localizedFormat("%@ программ", "\(n)") }
     switch mod10 {
@@ -286,8 +300,8 @@ func programs(_ n: Int) -> String {
 struct StashView<Model: StashModel>: View {
     @Environment(\.pageActive) private var pageActive
     @ObservedObject var store: Model
-    @State private var confirmStash = false
-    @State private var pendingScenario: StashScenario?
+    @State private var pending: StashConfirmation?
+    @State private var needsUpdate = false
     @State private var namePrompt: NamePrompt?
     @State private var nameText = ""
 
@@ -341,12 +355,21 @@ struct StashView<Model: StashModel>: View {
         let hasHeavy = entries.contains { store.usage[$0.bundleID]?.isHeavy == true }
         let maxRows: CGFloat = store.stashedPrograms.isEmpty ? 7 : 4
         let rowStep: CGFloat = 48 + 6
+        let protected = store.protectedBundleIDs
         return StashBlock(title: "Программы") {
-            Text(localizedUI("Finder и Utilitumus не закрываются"))
-                .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.4))
-                .lineLimit(1)
+            if store.hasTemporarySelection {
+                DSButton("Сбросить выбор", icon: "arrow.counterclockwise", small: true) { store.resetSelection() }
+                    .help(localizedUI("Выбрать все программы без защиты"))
+            } else {
+                Text(localizedUI("Finder и Utilitumus не закрываются"))
+                    .font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.4))
+                    .lineLimit(1)
+            }
             if hasHeavy {
-                DSButton("Только тяжёлые", icon: "flame", small: true) { store.selectOnlyHeavy() }
+                DSButton("Только тяжёлые", icon: "flame", small: true) {
+                    guard store.canConfirm else { needsUpdate = true; return }
+                    store.selectOnlyHeavy()
+                }
                     .help(localizedUI("Оставить отмеченными только тяжёлые программы: от 1 ГБ памяти или 25 % процессора"))
             }
         } content: {
@@ -364,8 +387,15 @@ struct StashView<Model: StashModel>: View {
                             share: (usage?.memoryMB ?? 0) / maxMB,
                             isOn: Binding(
                                 get: { store.isClosing(entry.bundleID) },
-                                set: { store.setClosing(entry.bundleID, $0) }
-                            )
+                                set: { value in
+                                    if protected == nil { needsUpdate = true }
+                                    else { store.setSelected(entry.bundleID, value) }
+                                }
+                            ),
+                            protection: protected.map { ids in
+                                Binding(get: { ids.contains(entry.bundleID) },
+                                        set: { store.setClosing(entry.bundleID, !$0) })
+                            }
                         )
                     }
                 }
@@ -401,10 +431,15 @@ struct StashView<Model: StashModel>: View {
                             icons: scenario.bundleIDs.map { store.icon(forBundleID: $0) },
                             enabled: store.busy == nil && alive > 0
                         ) {
-                            pendingScenario = scenario
+                            guard store.canConfirm else { needsUpdate = true; return }
+                            pending = StashConfirmation(store.runningPrograms(of: scenario))
+                            if pending == nil { needsUpdate = true }
                         }
                         .contextMenu {
-                            Button(localizedUI("Выбрать эти программы")) { store.select(scenario) }
+                            Button(localizedUI("Выбрать эти программы")) {
+                                guard store.canConfirm else { needsUpdate = true; return }
+                                store.select(scenario)
+                            }
                             Button(localizedUI("Обновить из текущего выбора")) { store.updateScenario(scenario.id) }
                                 .disabled(selectedCount == 0)
                             Button(localizedUI("Переименовать…")) { ask(.rename(scenario)) }
@@ -424,17 +459,23 @@ struct StashView<Model: StashModel>: View {
             module: .stash,
             subtitle: subtitle,
             primary: DSAction(store.busy == nil ? "Спрятать выбранные" : "Прячу…", icon: "eye.slash.fill") {
-                if store.busy == nil, selectedCount > 0 { confirmStash = true }
+                if store.busy == nil, selectedCount > 0 {
+                    pending = store.selectedConfirmation
+                    if pending == nil { needsUpdate = true }
+                }
             }
         ) {
             if !store.stashedPrograms.isEmpty {
                 RestoreCard(apps: store.stashedPrograms,
-                            icons: Dictionary(uniqueKeysWithValues: store.stashedPrograms.map { ($0.bundleID, $0.icon) }),
+                            icons: Dictionary(store.stashedPrograms.map { ($0.bundleID, $0.icon) }, uniquingKeysWith: { first, _ in first }),
                             enabled: store.busy == nil) {
                     Task { await store.restore() }
                 }
             }
 
+            if !store.stubbornPrograms.isEmpty && (!store.canConfirm || store.stubbornPrograms.contains(where: { $0.instance == nil })) {
+                DSRow(icon: "arrow.down.circle", title: "Обнови «Стеш программ» для безопасного закрытия")
+            }
             if !store.stubbornPrograms.isEmpty {
                 DSSection("Не закрылись за 10 секунд") {
                     ForEach(store.stubbornPrograms) { entry in
@@ -442,7 +483,10 @@ struct StashView<Model: StashModel>: View {
                             appIcon(entry.icon, size: 30)
                             Text(entry.name).font(DS.rowTitle).foregroundStyle(.white.opacity(0.95))
                             Spacer(minLength: 10)
-                            DSButton("Закрыть принудительно", small: true) { store.forceTerminate(entry.bundleID) }
+                            DSButton("Закрыть принудительно", small: true) {
+                                if let instance = entry.instance { store.forceTerminate(instance) }
+                            }
+                                .disabled(entry.instance == nil || store.protectedBundleIDs?.contains(entry.bundleID) != false)
                         }
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .frame(minHeight: 50)
@@ -453,6 +497,7 @@ struct StashView<Model: StashModel>: View {
                     DSRow(icon: "exclamationmark.triangle.fill", title: "Несохранённое пропадёт",
                           subtitle: "Закроется только по кнопке") {
                         DSButton("Закрыть все принудительно", small: true) { store.forceTerminateAll() }
+                            .disabled(store.stubbornPrograms.allSatisfy { $0.instance == nil || store.protectedBundleIDs?.contains($0.bundleID) != false })
                     }
                 }
             }
@@ -482,27 +527,20 @@ struct StashView<Model: StashModel>: View {
             scenariosSection
         }
         // Один промах мышью закрыл бы терминалы с работой — сначала список.
-        .confirmationDialog(localizedFormat("Закрыть %@?", "\(programs(selectedCount))"), isPresented: $confirmStash) {
-            Button(localizedUI("Закрыть и спрятать"), role: .destructive) {
-                Task { await store.stashSelected() }
-            }
-            Button(localizedUI("Отмена"), role: .cancel) {}
-        } message: {
-            Text(store.selectedNames.joined(separator: ", ")
-                 + "\n\nНесохранённое программы спросят сами.")
-        }
         .confirmationDialog(
-            localizedFormat("Закрыть %@?", "\(programs(pendingScenario.map { store.runningPrograms(of: $0).count } ?? 0))"),
-            isPresented: Binding(get: { pendingScenario != nil }, set: { if !$0 { pendingScenario = nil } }),
-            presenting: pendingScenario
-        ) { scenario in
+            localizedFormat("Закрыть %@?", programs(pending?.names.count ?? 0)),
+            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+            presenting: pending
+        ) { snapshot in
             Button(localizedUI("Закрыть и спрятать"), role: .destructive) {
-                Task { await store.stash(scenario) }
+                Task { await store.stashConfirmed(snapshot.instances) }
             }
             Button(localizedUI("Отмена"), role: .cancel) {}
-        } message: { scenario in
-            Text(store.runningPrograms(of: scenario).map(\.name).joined(separator: ", ")
-                 + "\n\nНесохранённое программы спросят сами.")
+        } message: { snapshot in
+            Text(snapshot.names.joined(separator: ", ") + "\n\n" + localizedUI("Несохранённое программы спросят сами."))
+        }
+        .alert(localizedUI("Обнови «Стеш программ» для выбора без изменения исключений"), isPresented: $needsUpdate) {
+            Button(localizedUI("Отмена"), role: .cancel) {}
         }
         .alert(namePromptTitle, isPresented: Binding(get: { namePrompt != nil }, set: { if !$0 { namePrompt = nil } })) {
             TextField(localizedUI("Название"), text: $nameText)

@@ -4,6 +4,45 @@ import Foundation
 /// Утилита обновляет себя, пока центра нет. Доверие держится на подписи, как у установщика центра,
 /// но ни плист, ни агента здесь не трогаем: меняется только бандл.
 enum SatelliteSelfUpdate {
+    /// Тот же ключ и значение по умолчанию, что у AutoUpdatePolicy в центре.
+    static let enabledKey = "AutoUpdate.Enabled"
+    static var enabled: Bool {
+        // Центр и служба читают общий домен из разных процессов.
+        Kit.defaults.synchronize()
+        return Kit.defaults.object(forKey: enabledKey) as? Bool ?? true
+    }
+
+    /// Свой график службы. Не изменяет историю центра и не ограничивает обновление по кнопке.
+    struct Schedule {
+        let id: String
+        private var lastKey: String { "App.\(id).LastUpdateCheck" }
+        private var retryKey: String { "App.\(id).UpdateRetry" }
+
+        func due(now: Date = Date()) -> Bool {
+            if let state = Kit.defaults.dictionary(forKey: retryKey),
+               let failed = state["date"] as? Date, let count = state["count"] as? Int {
+                let hours = [1, 2, 4, 6][min(4, max(1, count)) - 1]
+                let elapsed = now.timeIntervalSince(failed)
+                return elapsed < 0 || elapsed >= TimeInterval(hours * 3600)
+            }
+            guard let last = Kit.defaults.object(forKey: lastKey) as? Date else { return true }
+            let elapsed = now.timeIntervalSince(last)
+            return elapsed < 0 || elapsed >= 86400
+        }
+
+        func failed(version: String, now: Date = Date()) {
+            let previous = Kit.defaults.dictionary(forKey: retryKey)
+            let count = previous?["version"] as? String == version ? (previous?["count"] as? Int ?? 0) : 0
+            Kit.defaults.set(["date": now, "version": version, "count": min(3, max(0, count)) + 1] as [String: Any],
+                             forKey: retryKey)
+        }
+
+        func completed(now: Date = Date()) {
+            Kit.defaults.set(now, forKey: lastKey)
+            Kit.defaults.removeObject(forKey: retryKey)
+        }
+    }
+
     /// Утилиты из `SatelliteCatalog.personOnly` каталог не читают вовсе: для них в нём нечего искать.
     /// Запрет действует начиная с версии, где есть этот код. Уже выпущенные решают по-старому: ближайший выпуск
     /// Вентиляторов и Буфера они могут поставить себе сами при закрытом центре, `minHub` и `manualUpdate` их не держат.

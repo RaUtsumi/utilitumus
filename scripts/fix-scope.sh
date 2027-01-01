@@ -12,7 +12,6 @@ fix_checks_of() {
     brightness) echo run-brightness-check ;;
     menubar) echo run-menubar-check ;;
     awake) echo run-awake-app-check run-awake-remote-check run-awake-settings-check ;;
-    bots) echo run-bots-remote-check ;;
     browser) echo run-browser-routing-check run-browser-link-handler-check run-browser-remote-check ;;
     clipboard) echo run-clipboard-check run-clipboard-key-check run-clipboard-panel-check run-clipboard-remote-check run-clipboard-wire-check ;;
     fans) echo run-fan-gate-check run-fan-helper-check run-fan-version-check run-fans-remote-check run-fans-wire-check ;;
@@ -20,12 +19,9 @@ fix_checks_of() {
     power) echo run-power-check ;;
     load) echo run-load-remote-check run-load-safety-check run-load-wire-check run-own-identity-check run-tool-spawn-check ;;
     mixer) echo run-mixer-eq-check run-mixer-remote-check run-mixer-wire-check ;;
-    mouse) echo run-mouse-remote-check run-mouse-wire-check ;;
     sound) echo run-sound-remote-check run-sound-wire-check ;;
     speak) echo run-speak-copy-check run-speak-core-check run-speak-privacy-check run-speak-screen-check run-speak-service-check ;;
-    stash) echo run-own-identity-check run-stash-module-check run-stash-remote-check run-stash-title-check run-stash-wire-check ;;
-    studio) echo run-studio-board-check run-studio-install-check run-studio-nav-check run-studio-runner-check run-studio-screen-check run-studio-wire-check ;;
-    voice) echo run-voice-remote-check run-voice-remote-pure-check run-voice-security-check run-voice-wire-check ;;
+    voice) echo run-voice-notices-check run-voice-remote-check run-voice-remote-pure-check run-voice-security-check run-voice-wire-check ;;
     # Лаунчер (fix.sh hub): оболочка и следы утилит в ней, боковая панель, дашборд и меню-бар, значки меню (раздел настроек), Стор,
     # обновление центра и утилит, следы шва в бандле. Окна настроек целиком проверкой не охвачено: menu-icons снимает раздел «Значки в меню»,
     # auto-update — раздел «Обновления».

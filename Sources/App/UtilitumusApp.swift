@@ -12,20 +12,16 @@ struct ModuleDetail: View {
             case .menubar: RemoteMenubarPage()
             case .awake: RemoteAwakePage()
             case .sound: RemoteSoundPage()
-            case .mouse: RemoteMousePage()
             case .mixer: RemoteMixerPage()
             case .browser: RemoteBrowserPage()
             case .fans: RemoteFansPage()
             case .voice: RemoteVoicePage()
             case .keyboard: RemoteKeyboardPage()
-            case .stash: RemoteStashPage()
             case .power: RemotePowerPage()
             case .load: RemoteLoadPage()
             case .clipboard: RemoteClipboardPage()
-            case .bots: RemoteBotsPage()
             case .speak: RemoteSpeakPage()
             case .windows: RemoteWindowsPage()
-            case .studio: RemoteStudioPage()
             }
         } else {
             ModuleMissingPage(module: module)
@@ -472,6 +468,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 /// Точка входа.
 @main
+enum UtilitumusEntry {
+    @MainActor static func main() {
+        let args = CommandLine.arguments
+        guard args.dropFirst().first == "--windows" else { UtilitumusApp.main(); return }
+        let check = args.count == 4 && args[2] == "--check"
+        guard check || args.count == 3, let command = RectangleShortcuts.placement(args.last ?? "") else {
+            FileHandle.standardError.write(Data("Usage: Utilitumus --windows [--check] <command or Rectangle URL>\n".utf8))
+            exit(64)
+        }
+        Task { @MainActor in
+            do {
+                let client = LinkClient(id: LinkIdentity.id("windows"))
+                if check {
+                    let state = try JSONDecoder().decode(WindowsState.self, from: try await client.moduleState())
+                    let status = try await client.status()
+                    print("Command: \(command), enabled: \(status.enabled), accessibility: \(state.trusted), conflicts: \(state.conflicts.count)")
+                    exit(status.enabled && state.trusted ? 0 : 1)
+                }
+                let data = try await client.moduleAction(LinkWire.encoded(WindowsAction.execute(command)))
+                let reply = try JSONDecoder().decode(LinkReply<WindowsState>.self, from: data)
+                if let error = reply.error {
+                    FileHandle.standardError.write(Data((error + "\n").utf8))
+                    exit(1)
+                }
+                print("Accepted: " + command)
+                exit(0)
+            } catch {
+                FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
+                exit(1)
+            }
+        }
+        RunLoop.main.run()
+        exit(1)
+    }
+}
+
 struct UtilitumusApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 

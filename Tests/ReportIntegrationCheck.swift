@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import SwiftUI
+import Observation
 
 // Изолированный прогон проверок этапов 1–2 HUB_INTEGRATION.md:
 // - реестр, приоритет маршрутов, Микшер/Магазин/отдельное окно;
@@ -61,7 +62,12 @@ private func checkEditorWindow(in root: URL, preview: String) throws {
     check(opens == 1 && submits == 0, "Удержание Cmd+Return не отправляет репорт")
     _ = monitor.handleKeyDown(event(.command, 36))
     check(submits == 1, "Новое Cmd+Return работает при потерянном keyUp")
+    #if KIT_TEST_DEFAULTS && REPORT_GUEST_TEST
+    let receiver = root.appendingPathComponent("editor-inbox")
+    let service = try ReportService(client: root.appendingPathComponent("window"), receiver: receiver)
+    #else
     let service = try ReportService(baseURL: root.appendingPathComponent("window"))
+    #endif
     let context = ReportRegistry.resolveStandaloneContext(module: .mixer, utilityVersion: "0", installedLauncherVersion: nil)
     let synthetic = ReportCapture.makeSyntheticPNG(widthPx: 960, heightPx: 540, backingScale: 1)
     let source = NSHostingView(rootView: ZStack {
@@ -123,9 +129,55 @@ private func checkEditorWindow(in root: URL, preview: String) throws {
     )
     _ = currentEditorMonitor.handleKeyDown(event(.command, 36))
     _ = currentEditorMonitor.handleKeyDown(event(.command, 36, repeatKey: true))
+    check(service.isEditorPresented && service.outbox.isEmpty && service.totalHistoryCount == 0,
+          "Без согласия Cmd+Return оставляет редактор открытым")
+    RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+    // Только события скрытого окна теста. SwiftUI обрабатывает их на уровне NSHostingView.
+    func toggleConsent() {
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let click = NSEvent.mouseEvent(with: kind, location: NSPoint(x: 758, y: 105),
+                                          modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                          windowNumber: window.windowNumber, context: nil, eventNumber: 1,
+                                          clickCount: 1, pressure: 1)!
+            window.sendEvent(click)
+        }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+    }
+    toggleConsent()
+    toggleConsent()
+    _ = currentEditorMonitor.handleKeyDown(event(.command, 36))
+    check(service.isEditorPresented && service.outbox.isEmpty, "Снятый флажок блокирует отправку")
+    toggleConsent()
+    guard let description = fields.first(where: { $0.string == draft.description + "\n" }) else {
+        check(false, "Поле описания осталось доступно")
+        return
+    }
+    window.makeFirstResponder(description)
+    description.insertText("Тест", replacementRange: NSRange(location: description.string.utf16.count, length: 0))
+    RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+    _ = currentEditorMonitor.handleKeyDown(event(.command, 36))
+    check(service.isEditorPresented && service.outbox.isEmpty && service.totalHistoryCount == 0,
+          "Правка описания сбрасывает согласие")
+    toggleConsent()
+    _ = currentEditorMonitor.handleKeyDown(event(.command, 36))
+    check(service.isHistoryPresented, "После подтверждения редактор открывает историю")
+    #if KIT_TEST_DEFAULTS && REPORT_GUEST_TEST
+    let reader = try ReportMockAPI(baseURL: receiver)
+    let acceptedDir = reader.acceptedFilesURL.appendingPathComponent(draft.reportId)
+    let received = try Data(contentsOf: acceptedDir.appendingPathComponent(".manifest.json"))
+    let envelope = try JSONDecoder().decode(ReportManifest.self, from: received)
+    let filesMatch = try envelope.attachments.allSatisfy { file in
+        let bytes = try Data(contentsOf: acceptedDir.appendingPathComponent(file.id))
+        return bytes.count == file.bytes && ReportCrypto.sha256Hex(bytes) == file.sha256
+    }
+    check(try reader.acceptedReportCount() == 1 && envelope.description == draft.description + "\nТест" &&
+          envelope.annotations.count == 2 && !envelope.attachments.isEmpty && filesMatch &&
+          envelope.diagnostics == nil && envelope.ownerSignature == nil,
+          "Отдельный приёмник прочитал одну форму, обе пометки и проверил байты вложений")
+    #endif
     let packaged = try service.store.loadOutbox(reportId: draft.reportId)
     let manifest = try packaged.map { try JSONDecoder().decode(ReportManifest.self, from: $0.manifestBytes) }
-    check(manifest?.description == draft.description + "\n" &&
+    check(manifest?.description == draft.description + "\nТест" &&
           manifest?.annotations.first?.comment == draft.annotations[0].comment + "\n" &&
           service.totalHistoryCount == 1, "Cmd+Return отправляет свежий текст обоих AppKit-полей один раз")
 
@@ -148,6 +200,21 @@ private func runAllChecks() throws {
         let storeTarget = ReportRegistry.target(id: "app.store")
         check(storeTarget?.targetId == "app.store" && storeTarget?.utilityId == nil, "Магазин: встроенное направление без utilityId")
         check(ReportRegistry.target(id: "dashboard")?.targetId == "app.home", "Legacy key dashboard -> app.home")
+
+        // Даже уже выбранное направление должно отреагировать без повторного открытия редактора.
+        let strings = InterfaceStrings.shared
+        let previous = strings.language
+        let changes = [DispatchSemaphore(value: 0), DispatchSemaphore(value: 0)]
+        for (target, change) in zip([mixer, storeTarget].compactMap { $0 }, changes) {
+            withObservationTracking { _ = target.title } onChange: { change.signal() }
+        }
+        strings.language = previous == .english ? .spanish : .english
+        check(changes.allSatisfy { $0.wait(timeout: .now()) == .success }, "Оба заголовка наблюдают смену языка")
+        check(mixer.title == Module.mixer.title && storeTarget?.title == localizedUI("Магазин"),
+              "Сохранённые направления показывают текущий перевод")
+        check(ReportRegistry.search(localizedUI("Магазин")).contains { $0.id == "app.store" },
+              "Поиск находит переведённое название встроенного направления")
+        strings.language = previous
 
         // Приоритет: модальный экран (Настройки) перекрывает страницу Микшера
         let modalCtx = ReportRegistry.resolveLauncherContext(
@@ -354,7 +421,7 @@ private func runAllChecks() throws {
             _ = try api.putReport(reportId: id, idempotencyKey: id,
                                   manifestBytes: Data(repeating: 32, count: caps.maxManifestBytes + 1), attachments: [:])
         }
-        let accepted = try service.submitDraft(draft)
+        let accepted = try service.submitDraft(draft, reviewed: draft)
         let sent = try service.store.loadOutbox(reportId: id)!
         check(accepted.localState == .delivered && sent.attachments.count == 1, "Текстовое вложение доставлено без снимка")
         try service.store.saveDraft(draft)
@@ -447,7 +514,7 @@ private func runAllChecks() throws {
         let n1 = d1.allocateAnnotationNumber()
         d1.annotations.append(ReportAnnotation(id: "m1", number: n1, type: .point, attachmentId: "original", points: [[0.5, 0.5]], comment: "Линия"))
         service!.updateDraft(d1)
-        let h1 = try service!.submitDraft(d1)
+        let h1 = try service!.submitDraft(d1, reviewed: d1)
         check(h1.localState == .delivered && h1.isMockDelivery == true && h1.targetId == "utility.mixer",
               "Первый репорт Микшера доставлен в локальный имитатор с явной отметкой тестовой доставки")
         check(h1.taskBotId != nil && h1.sessionId == nil && h1.revision == 1, "Первый репорт принят с тестовой карточкой и без сессии")
@@ -478,7 +545,7 @@ private func runAllChecks() throws {
         service!.updateDraft(d2)
         service!.store.simulateDiskFull = true
         do {
-            _ = try service!.submitDraft(d2)
+            _ = try service!.submitDraft(d2, reviewed: d2)
             check(false, "При нехватке места submitDraft обязан вернуть ошибку")
         } catch {
             check(true, "При нехватке места возвращена ошибка без ложного «Отправлено»")
@@ -489,7 +556,7 @@ private func runAllChecks() throws {
 
         // Репорт Микшера #2: потеря ответа PUT после приёма на стороне имитатора!
         service!.mockAPI.dropNextPutResponse = true
-        let h2Pending = try service!.submitDraft(d2)
+        let h2Pending = try service!.submitDraft(d2, reviewed: d2)
         check(h2Pending.localState == .pending && h2Pending.statusLabel == "Сохранён на Mac · ждёт передачи",
               "При потере ответа PUT клиент оставляет запись в состоянии «Сохранён на Mac · ждёт передачи»")
         check(try service!.mockAPI.acceptedReportCount() == 2,
@@ -633,7 +700,7 @@ private func runAllChecks() throws {
         draft.annotations = []
         draft.description = "Тест несовпадения SHA"
         service.mockAPI.mismatchNextGetHash = true
-        let conflict = try service.submitDraft(draft)
+        let conflict = try service.submitDraft(draft, reviewed: draft)
         check(conflict.localState == .conflict, "Несовпадение SHA в GET после 201 отмечается конфликтом")
         service.syncChanges()
         check(try service.store.loadHistory(reportId: draft.reportId)?.localState == .conflict, "Сверка сохраняет диагностированный конфликт")
@@ -641,7 +708,7 @@ private func runAllChecks() throws {
         var pending = service.openNewDraft(context: context, captured: nil)
         pending.description = "Повтор при активации"
         service.mockAPI.offlineMode = true
-        check(try service.submitDraft(pending).localState == .pending, "Офлайн оставляет запись в локальном outbox")
+        check(try service.submitDraft(pending, reviewed: pending).localState == .pending, "Офлайн оставляет запись в локальном outbox")
         service.mockAPI.offlineMode = false
         let center = NotificationCenter()
         service.observeApplicationLifecycle(center: center)
@@ -686,6 +753,12 @@ struct ReportIntegrationCheckMain {
     @MainActor
     static func main() {
         do {
+            #if KIT_TEST_DEFAULTS && REPORT_GUEST_TEST
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            try checkEditorWindow(in: root, preview: root.appendingPathComponent("synthetic.png").path)
+            try checkGuest(in: root)
+            #else
             let args = CommandLine.arguments
             if args.count == 5, args[1] == "--reopen" {
                 let service = try ReportService(baseURL: URL(fileURLWithPath: args[2]))
@@ -698,6 +771,7 @@ struct ReportIntegrationCheckMain {
                 exit(failures == 0 ? 0 : 1)
             }
             try runAllChecks()
+            #endif
         } catch {
             failures += 1
             fputs("НЕОБРАБОТАННОЕ ИСКЛЮЧЕНИЕ: \(error)\n", stderr)
@@ -706,6 +780,70 @@ struct ReportIntegrationCheckMain {
             fputs("ПРОВАЛ: ошибок \(failures)\n", stderr)
             exit(1)
         }
+        #if REPORT_GUEST_TEST
+        print("Гостевая проверка локального имитатора пройдена")
+        #else
         print("ГОТОВО: все проверки этапов 1–2 пройдены без ошибок")
+        #endif
     }
 }
+
+#if KIT_TEST_DEFAULTS && REPORT_GUEST_TEST
+@MainActor
+private func checkGuest(in root: URL) throws {
+    let client = root.appendingPathComponent("synthetic-client")
+    let receiver = root.appendingPathComponent("synthetic-inbox")
+    let context = ReportRegistry.resolveStandaloneContext(module: .windows, utilityVersion: "1.0.0", installedLauncherVersion: nil)
+    let service = try ReportService(client: client, receiver: receiver)
+    let inbox = try ReportMockAPI(baseURL: receiver)
+    var draft = service.openNewDraft(context: context, captured: nil)
+    check(!draft.includeDiagnostics, "Диагностика выключена")
+    func rejected(_ reviewed: ReportDraft?, _ reason: String) throws {
+        do {
+            _ = try service.submitDraft(draft, reviewed: reviewed)
+            check(false, "Отказ до постановки в очередь")
+        } catch ReportAPIError.localValidation {
+            let count = try inbox.acceptedReportCount()
+            check(count == 0 && service.outbox.isEmpty && service.isEditorPresented, "Нет приёма и исходящей записи · " + reason)
+        }
+    }
+    draft.description = "   "
+    try rejected(draft, "пустой текст")
+    draft.description = "Пример №87. Вымышленное окно не занимает левую половину."
+    try rejected(nil, "нет согласия")
+    let stale = draft
+    draft.description += " Повторяется дважды."
+    try rejected(stale, "пакет изменён")
+    let entry = try service.submitDraft(draft, reviewed: draft)
+    let accepted = try inbox.getReport(reportId: draft.reportId)
+    let file = inbox.acceptedFilesURL.appendingPathComponent(draft.reportId).appendingPathComponent(".manifest.json")
+    let payload = try JSONDecoder().decode(ReportManifest.self, from: Data(contentsOf: file))
+    check(entry.localState == .delivered && entry.isMockDelivery && accepted.status == "intake" &&
+          accepted.taskBotId == nil && accepted.sessionId == nil && payload.ownerSignature == nil &&
+          payload.diagnostics == nil && payload.attachments.isEmpty && payload.description == draft.description &&
+          payload.targetId == "utility.windows", "Независимое чтение текста из гостевого intake без карточки и сессии")
+    service.mockAPI.offlineMode = true
+    var next = service.openNewDraft(context: context, captured: nil)
+    next.description = "Пример №87. Отказ локального приёмника."
+    let pending = try service.submitDraft(next, reviewed: next)
+    check(try inbox.acceptedReportCount() == 1 && pending.localState == .pending &&
+          pending.acceptedAt == nil && service.pendingOutboxCount == 1, "При отказе нет ложной квитанции")
+    service.mockAPI.close()
+    let restart = try ReportService(client: client, receiver: receiver)
+    restart.retryPendingOutbox()
+    check(try inbox.acceptedReportCount() == 2 && restart.pendingOutboxCount == 0, "Повтор после открытия той же базы")
+    var lost = restart.openNewDraft(context: context, captured: nil)
+    lost.description = "Пример №87. Потеря ответа."
+    restart.mockAPI.dropNextPutResponse = true
+    let unknown = try restart.submitDraft(lost, reviewed: lost)
+    check(try inbox.acceptedReportCount() == 3 && unknown.localState == .pending, "Ответ потерян после локального приёма")
+    restart.retryPendingOutbox()
+    restart.retryPendingOutbox()
+    check(try inbox.acceptedReportCount() == 3 && restart.pendingOutboxCount == 0, "Нет дубля после повторов")
+    var wrong = restart.openNewDraft(context: context, captured: nil)
+    wrong.description = "Пример №87. Несовпадение квитанции."
+    restart.mockAPI.mismatchNextGetHash = true
+    let conflict = try restart.submitDraft(wrong, reviewed: wrong)
+    check(conflict.localState == .conflict, "Несовпадение хеша не считается доставкой")
+}
+#endif

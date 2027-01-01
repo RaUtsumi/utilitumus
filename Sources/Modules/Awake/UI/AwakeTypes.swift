@@ -22,7 +22,7 @@ enum AwakeKeys {
     /// «1 ч 23 мин» / «12 мин» / «меньше минуты».
     static func remainingText(until end: Date, now: Date = Date()) -> String {
         let minutes = Int((end.timeIntervalSince(now) / 60).rounded(.up))
-        if minutes <= 0 { return "меньше минуты" }
-        return minutes >= 60 ? localizedFormat("%@ ч %@ мин", "\(minutes / 60)", "\(minutes % 60)") : "\(minutes) мин"
+        if minutes <= 0 { return localizedUI("меньше минуты") }
+        return minutes >= 60 ? localizedFormat("%@ ч %@ мин", "\(minutes / 60)", "\(minutes % 60)") : localizedFormat("%@ мин", String(minutes))
     }
 }

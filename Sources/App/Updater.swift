@@ -48,7 +48,7 @@ final class Updater: ObservableObject {
                     return
                 }
                 guard let asset = release.assets.first(where: { $0.name == Self.assetName }) else {
-                    if quiet { state = .idle } else { fail("В релизе \(release.tagName) нет \(Self.assetName)") }
+                    if quiet { state = .idle } else { fail(localizedFormat("В релизе %@ нет %@", release.tagName, Self.assetName)) }
                     return
                 }
                 state = .available(version: version, notes: release.body ?? "", download: asset.browserDownloadURL)
@@ -116,7 +116,7 @@ final class Updater: ObservableObject {
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 { return nil }
-        guard status == 200 else { throw UpdateError("GitHub ответил \(status)") }
+        guard status == 200 else { throw UpdateError(localizedFormat("GitHub ответил %@", String(status))) }
         return try JSONDecoder().decode(Release.self, from: data)
     }
 

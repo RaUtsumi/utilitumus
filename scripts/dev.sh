@@ -4,7 +4,7 @@
 #   scripts/dev.sh mixer load browser     ровно эти утилиты и центр
 #   scripts/dev.sh --hub                  только центр, ни один модуль не показан
 #   scripts/dev.sh --all                  только центр, видны все модули: для правок самой панели
-#   scripts/dev.sh --alone mouse          только экран этой утилиты в своём окне, без центра (см. dev_alone ниже)
+#   scripts/dev.sh --alone awake          только экран этой утилиты в своём окне, без центра (см. dev_alone ниже)
 # Центр показывает только свой набор: боковая панель, дашборд, Стор, обновления, меню, значки, «О проекте».
 # Набор — то, что собирается, плюс модули, чей экран в центре менялся (Sources/App/Satellites/Remote<Имя>*): такой модуль
 # виден, а его утилита не пересобирается, если её файлы не менялись. Правка Sources/Kit набор не расширяет.
@@ -41,7 +41,7 @@ matches "$DEV" '^/[A-Za-z0-9/._-]+$' || fail "В пути к папке разр
 [ -z "${UTILITUMUS_DEV_CACHE:-}" ] || fail "UTILITUMUS_DEV_CACHE задаёт сам dev.sh, снаружи его не нужно."
 
 # id:Имя. Утилиты, которых нет в этой ветке, пропускаются.
-ALL_APPS="awake:Awake sound:Sound mouse:Mouse mixer:Mixer stash:Stash load:Load voice:Voice keyboard:Keyboard clipboard:Clipboard fans:Fans browser:Browser bots:Bots speak:Speak windows:Windows menubar:Menubar brightness:Brightness power:Power studio:Studio"
+ALL_APPS="awake:Awake sound:Sound mixer:Mixer load:Load voice:Voice keyboard:Keyboard clipboard:Clipboard fans:Fans browser:Browser speak:Speak windows:Windows menubar:Menubar brightness:Brightness power:Power"
 APPS=""
 for pair in $ALL_APPS; do [ -d "Sources/Apps/${pair##*:}" ] && APPS="$APPS $pair"; done
 . scripts/dev-scope.sh
@@ -138,6 +138,7 @@ fi
 
 # --- Утилиты: по очереди, у каждой свой кэш
 BUILT=()
+ENTRIES=""
 if [ ${#PICK[@]} -gt 0 ]; then
   T="$(now)"
   VERSIONS="$(APPS="$APPS" /usr/bin/python3 -I - "$CATALOG" "$INSTALLED_DIR" "${PICK[@]}" <<'PY'
@@ -181,7 +182,6 @@ PY
 
   # Архивы и каталог: записи пересобранных утилит заменяются, остальные не трогаются.
   T="$(now)"
-  ENTRIES=""
   for entry in ${BUILT[@]+"${BUILT[@]}"}; do
     IFS=: read -r id name version <<<"$entry"
     signed_by_author "$DEV/app/$name.app" "local.utilitumus.app.$id"
@@ -192,15 +192,21 @@ PY
     SIZE_MB="$(( ($(stat -f %z "$ZIP") + 999999) / 1000000 ))"
     ENTRIES="${ENTRIES:+$ENTRIES,}{\"id\":\"$id\",\"version\":\"$version\",\"minHub\":\"$MIN_HUB\",\"url\":\"file://$ZIP\",\"sha256\":\"$SHA\",\"sizeMB\":$SIZE_MB,\"notes\":[\"Сборка для разработки\"]}"
   done
-  ENTRIES="$ENTRIES" /usr/bin/python3 -I - "$CATALOG" <<'PY'
+fi
+# Даже --hub может использовать сохранённый каталог предыдущей сборки.
+ENTRIES="$ENTRIES" /usr/bin/python3 -I - "$CATALOG" <<'PY'
 import json, os, sys
 path = sys.argv[1]
 catalog = json.load(open(path))
 fresh = {a["id"]: a for a in json.loads("[" + os.environ["ENTRIES"] + "]")}
-catalog["apps"] = [fresh.pop(a["id"], a) for a in catalog["apps"]] + list(fresh.values())
+active = [a for a in catalog["apps"] if a["id"] not in ("bots", "mouse", "studio", "stash")]
+if not fresh and len(active) == len(catalog["apps"]):
+    sys.exit(0)
+catalog["apps"] = [fresh.pop(a["id"], a) for a in active] + list(fresh.values())
 json.dump(catalog, open(path + ".tmp", "w"), ensure_ascii=False)
 os.replace(path + ".tmp", path)
 PY
+if [ ${#PICK[@]} -gt 0 ]; then
   step "архивы и каталог" "$T"
 fi
 
@@ -284,7 +290,9 @@ step "центр: компиляция и линковка" "$T"
 # Бандл пересобирается и подписывается, только когда изменился бинарник, помощники, plist или ресурсы.
 T="$(now)"
 APP="$DEV/hub/Utilitumus.app"
+. scripts/bundle-notices.sh
 BUNDLE_STAMP="$({
+  shasum -a 256 "${BUNDLE_NOTICE_INPUTS[@]}"
   shasum -a 256 "$HC/Utilitumus" Info.plist Resources/WhatsNew.json Resources/Translations/*.json $( [ -f Resources/AppIcon.icns ] && echo Resources/AppIcon.icns )
   cat "$HC/Utilitumus Links.app.stamp"; echo "$SIGN_ID"
 } | shasum -a 256)"
@@ -299,6 +307,7 @@ if [ ! -d "$APP" ] || [ ! -f "$DEV/hub/stamp" ] || [ "$(<"$DEV/hub/stamp")" != "
   [ ! -f Resources/AppIcon.icns ] || cp Resources/AppIcon.icns "$APP/Contents/Resources/"
   cp Resources/WhatsNew.json "$APP/Contents/Resources/"
   cp -R Resources/Translations "$APP/Contents/Resources/"
+  copy_bundle_notices "$APP"
   codesign --force --options runtime --sign "$SIGN_ID" "$APP"
   echo "$BUNDLE_STAMP" > "$DEV/hub/stamp"
   SIGNED="yes"

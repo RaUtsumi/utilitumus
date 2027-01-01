@@ -16,6 +16,7 @@ struct StoreDetail: View {
         // Шаги знает утилита. Пока её нет, остаётся описание того, что она попросит.
         let steps = isSatellite ? module.setupSteps : []
         let permissions = store.missingPermissions(module)
+        let remaining = steps.filter { $0.id != permissions.first?.id }
         let needs = StoreCatalog.needs(module)
         let app = store.satellites.catalogApp(module)
         let notes = store.updateNotes(module)
@@ -39,6 +40,12 @@ struct StoreDetail: View {
                 Spacer(minLength: 4)
                 DSButton("", icon: "xmark", style: .plain, small: true) { store.close() }
                     .help(localizedUI("Закрыть (Esc)"))
+            }
+
+            // Первый обязательный доступ виден и после установки в уже прокрученной карточке.
+            if let first = permissions.first {
+                permissionRow(first, isNext: true)
+                    .background(RoundedRectangle(cornerRadius: DS.groupRadius, style: .continuous).fill(theme.group))
             }
 
             DSScroll(inset: DS.groupRadius) {
@@ -65,24 +72,23 @@ struct StoreDetail: View {
                             .padding(.horizontal, 14).padding(.vertical, 11)
                     }
 
-                    DSSection(steps.allSatisfy { $0.kind == .permission } ? "Разрешения" : "Разрешения и настройка",
-                              trailing: steps.isEmpty && needs.isEmpty ? "не нужны" : nil) {
-                        if !steps.isEmpty {
-                            ForEach(steps) { step in
-                                if permissions.contains(where: { $0.id == step.id }) {
-                                    SetupStepRow(step: step, status: step.status, isNext: permissions.first?.id == step.id,
-                                                 compact: true) {
-                                        store.requestPermission(module, id: step.id)
+                    if steps.isEmpty || !remaining.isEmpty {
+                        DSSection(remaining.allSatisfy { $0.kind == .permission } ? "Разрешения" : "Разрешения и настройка",
+                                  trailing: steps.isEmpty && needs.isEmpty ? "не нужны" : nil) {
+                            if !steps.isEmpty {
+                                ForEach(remaining) { step in
+                                    if permissions.contains(where: { $0.id == step.id }) {
+                                        permissionRow(step, isNext: false)
+                                    } else {
+                                        StoreNeedRow(step: step, status: step.status)
                                     }
-                                } else {
-                                    StoreNeedRow(step: step, status: step.status)
                                 }
+                            } else if !needs.isEmpty {
+                                ForEach(needs) { DSRow(icon: $0.permission.icon, title: $0.permission.title, subtitle: $0.why, iconTint: cat) }
+                            } else {
+                                DSRow(icon: "checkmark.shield.fill", title: "Ничего не просит",
+                                      subtitle: "Работает без особых разрешений", iconTint: .green)
                             }
-                        } else if !needs.isEmpty {
-                            ForEach(needs) { DSRow(icon: $0.permission.icon, title: $0.permission.title, subtitle: $0.why, iconTint: cat) }
-                        } else {
-                            DSRow(icon: "checkmark.shield.fill", title: "Ничего не просит",
-                                  subtitle: "Работает без особых разрешений", iconTint: .green)
                         }
                     }
 
@@ -128,6 +134,12 @@ struct StoreDetail: View {
         }
         // Esc закрывает панель.
         .background(Button("") { store.close() }.keyboardShortcut(.escape, modifiers: []).opacity(0).frame(width: 0, height: 0))
+    }
+
+    private func permissionRow(_ step: SetupStep, isNext: Bool) -> some View {
+        SetupStepRow(step: step, status: step.status, isNext: isNext, compact: true) {
+            store.requestPermission(module, id: step.id)
+        }
     }
 
     /// Скрытому вернуть строку в панель.
@@ -235,7 +247,7 @@ private struct StoreNeedRow: View {
                 Spacer(minLength: 4)
                 DSChip(chip.text, color: chip.color).fixedSize()
             }
-            Text(localizedUI(step.why)).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
+            Text(step.displayExplanation(step.why)).font(DS.rowSubtitle).foregroundStyle(.white.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 14).padding(.vertical, 9)

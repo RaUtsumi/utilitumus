@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// Строки вкладки «Фоновое»: агент, бот, журнал и подтверждение действия. Только системные цвета и шрифты.
+// Строки вкладки «Фоновое»: агент, журнал и подтверждение действия. Только системные цвета и шрифты.
 
 /// Точка состояния: запущен — зелёная, выключен — пустое кольцо, остальное — серая.
 private struct StateDot: View {
@@ -50,24 +50,6 @@ extension AgentItem {
         case .disable: return "Не запускать при входе"
         case .enable: return "Вернуть"
         }
-    }
-}
-
-extension BotItem {
-    fileprivate var dotKind: StateDot.Kind {
-        switch state {
-        case .running: return .on
-        case .partial: return .warn
-        case .stopped: return .off
-        case .noConfig: return .hollow
-        }
-    }
-
-    /// «292 MB · 2 д» — память и аптайм работающего бота.
-    var useText: String {
-        guard isOn else { return "" }
-        return [memMB > 0 || !pids.isEmpty ? Fmt.mb(memMB) : "", uptime > 0 ? Fmt.duration(uptime) : ""]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 
@@ -125,82 +107,6 @@ struct AgentRow: View {
     }
 }
 
-// MARK: Бот
-
-/// Кнопки бота: «Включить» / «Выключить» / «Перезапустить» — только те, что есть в bots.toml и подходят состоянию.
-struct BotButtons: View {
-    let bot: BotItem
-    let busy: Bool
-    let onAction: (BotVerb) -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if bot.actions.contains(.start) { DSButton(BotVerb.start.title, small: true) { onAction(.start) } }
-            if bot.actions.contains(.stop) { DSButton(BotVerb.stop.title, small: true) { onAction(.stop) } }
-            if bot.actions.contains(.restart) {
-                DSButton("", icon: "arrow.clockwise", small: true) { onAction(.restart) }
-                    .help(localizedUI("Перезапустить")).accessibilityLabel(localizedUI("Перезапустить"))
-            }
-        }
-        .disabled(busy)
-    }
-}
-
-struct BotRow: View {
-    let bot: BotItem
-    let busy: Bool
-    let onAction: (BotVerb) -> Void
-
-    private var link: URL? {
-        guard let s = bot.url, let u = URL(string: s), ["http", "https"].contains(u.scheme?.lowercased()) else { return nil }
-        return u
-    }
-
-    var body: some View {
-        LoadLine { content }
-    }
-
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                StateDot(kind: bot.dotKind)
-                Text(bot.name).font(DS.rowTitle).lineLimit(1).truncationMode(.middle)
-                if let link {
-                    Link(destination: link) {
-                        Label(link.absoluteString.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""),
-                              systemImage: "arrow.up.right.square")
-                    }
-                    .font(.caption).help(localizedUI("Панель бота — в браузере"))
-                }
-                Spacer(minLength: 8)
-                Text(bot.state.title).foregroundStyle(.secondary)
-                if !bot.useText.isEmpty { Text(bot.useText).foregroundStyle(.secondary).monospacedDigit().help(localizedUI("память · аптайм")) }
-            }
-            if bot.state == .noConfig {
-                Label(bot.note, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if !bot.note.isEmpty {
-                Text(bot.note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: 8) {
-                if bot.state != .noConfig {
-                    Text(facts).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                }
-                Spacer(minLength: 8)
-                BotButtons(bot: bot, busy: busy, onAction: onAction)
-            }
-        }
-    }
-
-    /// «порт 8765 · PID 27252 32086 +1»
-    private var facts: String {
-        let ports = bot.ports.isEmpty ? "—" : bot.ports.joined(separator: ", ")
-        let shown = bot.pids.prefix(2).map(String.init).joined(separator: " ")
-        let pids = bot.pids.isEmpty ? "—" : shown + (bot.pids.count > 2 ? " +\(bot.pids.count - 2)" : "")
-        return localizedFormat("порт %@ · PID %@", "\(ports)", "\(pids)")
-    }
-}
-
 // MARK: Журнал
 
 struct JournalSection: View {
@@ -228,7 +134,7 @@ struct JournalSection: View {
 
 // MARK: Подтверждение
 
-/// Подтверждение действия над агентом или ботом: что именно будет сделано, какие процессы остановятся
+/// Подтверждение действия над агентом: что именно будет сделано, какие процессы остановятся
 /// и какая команда запустится.
 struct BackgroundConfirmSheet<Background: LoadBackgroundModel>: View {
     @ObservedObject var background: Background

@@ -1,9 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Свой значок модуля в строке меню. Настройка `MenuBarIcon.<id>` в общем домене: нет ключа — как было до неё
-/// (у утилиты значок есть, пока центр не запущен), `true` — значок есть всегда,
-/// `false` — нет никогда. Значок наш и только наш: чужих значков в строке меню мы не трогаем.
+/// Свой значок в строке меню появляется только после явного закрепления утилиты.
 enum MenuBarIcon {
     static func key(_ module: Module) -> String { "MenuBarIcon.\(module.rawValue)" }
     /// Куда утилита кладёт просьбу «открой этот модуль» перед тем, как вывести центр вперёд.
@@ -37,8 +35,29 @@ enum MenuBarIcon {
         setting == true && (active || !hubRunning)
     }
 
-    /// Нужна ли утилите меню: центр запущен — клик по значку открывает меню, центра нет — окно утилиты, как раньше.
-    static func utilityUsesMenu(hubRunning: Bool) -> Bool { hubRunning }
+    /// Без центра утилита может предложить своё меню или открыть своё окно.
+    static func utilityUsesMenu(hubRunning: Bool, usesMenuWithoutHub: Bool = false) -> Bool {
+        hubRunning || usesMenuWithoutHub
+    }
+
+    enum HubAction: Equatable {
+        case download
+        case open(URL)
+
+        static let downloadURL = URL(string: "https://github.com/RaUtsumi/utilitumus/releases/latest/download/Utilitumus.zip")!
+
+        static func resolve(running: URL?, registered: @autoclosure () -> URL?) -> Self {
+            if let url = running ?? registered() { return .open(url) }
+            return .download
+        }
+
+        @MainActor var title: String {
+            switch self {
+            case .download: return localizedUI("Скачать Utilitumus")
+            case .open: return localizedUI("Открыть в Utilitumus")
+            }
+        }
+    }
 
     enum Entry: Equatable {
         case status(String)
@@ -48,13 +67,13 @@ enum MenuBarIcon {
         case hide
     }
 
-    /// Состав меню значка: строка статуса, быстрые действия, «Открыть в Utilitumus», «Скрыть значок».
+    /// Состав меню значка: строка статуса, быстрые действия, переход к центру, «Скрыть значок».
     /// Строку статуса модуль отдаёт сам и она не меняется на каждое событие; читается она при открытии меню, а не по таймеру.
-    static func entries(status: String, actions: [LinkQuickAction]) -> [Entry] {
+    static func entries(status: String, actions: [LinkQuickAction], expanded: Bool = false) -> [Entry] {
         var result: [Entry] = []
         let line = status.trimmingCharacters(in: .whitespacesAndNewlines)
         if !line.isEmpty { result.append(.status(line)) }
-        let shown = Array(actions.prefix(4))
+        let shown = Array(actions.prefix(expanded ? 16 : 4))
         if !shown.isEmpty {
             if !result.isEmpty { result.append(.separator) }
             result += shown.map { .action($0) }
@@ -88,7 +107,7 @@ enum MenuBarIcon {
 /// Переводим только известный префикс, оставляя имя, argv и само действие как есть.
 enum QuickActionText {
     static func title(_ source: String, module: Module) -> String {
-        module == .bots ? botTitle(source) : localizedUI(source)
+        localizedUI(source)
     }
 
     static func botTitle(_ source: String) -> String {
@@ -112,13 +131,14 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
     struct Content {
         var status: String
         var actions: [LinkQuickAction]
+        var controls: [NSView] = []
     }
 
     private let item: NSStatusItem
     private let module: Module
     private let content: () -> Content
     private let perform: (LinkQuickAction) -> Void
-    private let open: () -> Void
+    private let hubItem: () -> NSMenuItem
     private let hide: () -> Void
     private let click: () -> Void
     private let menu = NSMenu()
@@ -126,18 +146,28 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
     /// - Parameters:
     ///   - click: клик, когда меню не нужно (утилита без центра открывает своё окно).
     init(module: Module, content: @escaping () -> Content, perform: @escaping (LinkQuickAction) -> Void,
-         open: @escaping () -> Void, hide: @escaping () -> Void, click: @escaping () -> Void = {}) {
+         hubItem: @escaping () -> NSMenuItem, hide: @escaping () -> Void, click: @escaping () -> Void = {}) {
         self.module = module
         self.content = content
         self.perform = perform
-        self.open = open
+        self.hubItem = hubItem
         self.hide = hide
         self.click = click
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
-        item.button?.image = NSImage(systemSymbolName: module.icon, accessibilityDescription: module.title)
+        item.isVisible = false
+        // Берём файл из подписанного пакета, без поиска других копий через Launch Services.
+        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+           let icon = NSImage(contentsOf: url) {
+            icon.size = NSSize(width: 16, height: 16)
+            item.button?.image = icon
+        } else {
+            item.button?.image = NSImage(systemSymbolName: module.icon, accessibilityDescription: module.title)
+        }
+        item.button?.setAccessibilityLabel("Utilitumus " + module.title)
         item.button?.target = self
         item.button?.action = #selector(clicked)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         menu.delegate = self
         menu.autoenablesItems = false
         item.menu = menu
@@ -161,7 +191,14 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
 
     func remove() { NSStatusBar.system.removeStatusItem(item) }
 
-    @objc private func clicked() { click() }
+    @objc private func clicked() {
+        if let event = NSApp.currentEvent, let button = item.button,
+           event.type == .rightMouseUp || (event.type == .leftMouseUp && event.modifierFlags.contains(.control)) {
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY), in: button)
+        } else {
+            click()
+        }
+    }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         // У фоновой утилиты может не быть окна с DSThemed.
@@ -169,7 +206,13 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
         if InterfaceStrings.shared.language != language { InterfaceStrings.shared.language = language }
         menu.removeAllItems()
         let current = content()
-        for entry in MenuBarIcon.entries(status: current.status, actions: current.actions) {
+        for control in current.controls {
+            let row = NSMenuItem()
+            row.view = control
+            menu.addItem(row)
+        }
+        if !current.controls.isEmpty { menu.addItem(.separator()) }
+        for entry in MenuBarIcon.entries(status: current.status, actions: current.actions, expanded: module == .windows) {
             switch entry {
             case .status(let line):
                 let row = NSMenuItem(title: localizedUI(line), action: nil, keyEquivalent: "")
@@ -184,9 +227,7 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
             case .separator:
                 menu.addItem(.separator())
             case .open:
-                let row = NSMenuItem(title: localizedUI("Открыть в Utilitumus"), action: #selector(openPicked), keyEquivalent: "")
-                row.target = self
-                menu.addItem(row)
+                menu.addItem(hubItem())
             case .hide:
                 let row = NSMenuItem(title: localizedUI("Скрыть значок"), action: #selector(hidePicked), keyEquivalent: "")
                 row.target = self
@@ -206,7 +247,6 @@ final class MenuBarIconItem: NSObject, NSMenuDelegate {
         perform(quick)
     }
 
-    @objc private func openPicked() { open() }
     @objc private func hidePicked() { hide() }
 
     /// Вопрос перед действием: в меню-баре своего диалога нет.

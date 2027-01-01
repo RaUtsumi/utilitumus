@@ -404,10 +404,9 @@ final class KeyboardController: ObservableObject {
     }
 
     func requestAccess() {
+        guard !Kit.standRefuses("запросить разрешение") else { return }
         _ = CGRequestListenEventAccess()
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
-            if !Kit.standRefuses("системные настройки") { NSWorkspace.shared.open(url) }
-        }
+        Kit.openAccessSettings(.input) { CGPreflightListenEventAccess() }
     }
 
     func refreshSystem() {

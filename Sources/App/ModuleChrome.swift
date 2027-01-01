@@ -56,7 +56,6 @@ struct ModuleOffView: View {
         let needs = module.setupSteps
         ModuleCentered(module: module, title: module.title, lead: info.lead) {
             VStack(spacing: 14) {
-            if module == .mouse { DSChip("На доработке", color: .orange, icon: "hammer.fill") }
             HStack(alignment: .top, spacing: 16) {
                 if !abilities.isEmpty {
                     column("Что умеет") {

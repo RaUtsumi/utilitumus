@@ -36,7 +36,7 @@ func cleanSettings() {
 func prepareModels() {
     // Система может отдать путь без /private.
     func plain(_ path: String) -> String { path.hasPrefix("/private/") ? String(path.dropFirst(8)) : path }
-    // Сборка «после» держит модели во временной папке стенда, сборка «до» (старый коммит) — под подменённым домом.
+    // Недавние базы уже используют отдельную папку стенда, старые — подменённый дом.
     // Под настоящим домом не должно быть ни той, ни другой.
     let root = plain(VoiceModelStore.modelsRoot.path)
     let temp = plain(URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.path)
@@ -45,20 +45,28 @@ func prepareModels() {
           !root.hasPrefix(realHome) else {
         refuse("папка моделей под настоящим домом: \(root)")
     }
+    let isolated = root == temp + "/utilitumus-test-models/local.utilitumus.test.kit.voice-wire/Voice/Models"
     #if VOICE_WIRE_BASE
-    guard let fakeHome, root.hasPrefix(fakeHome) else { refuse("папка моделей не подменена: \(root)") }
+    guard isolated || fakeHome.map({ root.hasPrefix($0) }) == true else {
+        refuse("папка моделей не подменена: \(root)")
+    }
     #else
-    guard root.hasPrefix(temp + "/utilitumus-test-models/") else { refuse("папка моделей не во временной папке стенда: \(root)") }
-    // Прошлый прогон мог оставить хвосты.
-    try? FileManager.default.removeItem(at: VoiceModelStore.modelsRoot)
+    guard isolated else { refuse("папка моделей не во временной папке стенда: \(root)") }
     #endif
+    if isolated { try? FileManager.default.removeItem(at: VoiceModelStore.modelsRoot) }
     // Без bundle id `.standard` — домен по имени процесса, скрипт его удаляет.
     guard Bundle.main.bundleIdentifier == nil else { refuse("у процесса есть bundle id: настройки не тестовые") }
     for model in VoiceModel.allCases {
         let folder = VoiceModelStore.folder(of: model)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for file in model.requiredFiles {
-            FileManager.default.createFile(atPath: folder.appendingPathComponent(file).path, contents: nil)
+            let url = folder.appendingPathComponent(file)
+            FileManager.default.createFile(atPath: url.path, contents: Data([1]))
+            if file == "encoder.int8.weights" {
+                let handle = try! FileHandle(forWritingTo: url)
+                try! handle.truncate(atOffset: 610_897_920)
+                try! handle.close()
+            }
         }
     }
 }
@@ -534,6 +542,15 @@ func caseName(_ action: VoiceAction) -> String {
 }
 
 @MainActor func run() async {
+    let pinned = VoiceModel.parakeet.sizeBytes
+    func wrong(_ reported: Int64, _ received: Int64, _ status: Int? = 200) -> Bool {
+        VoiceArchiveSize.mismatch(expected: pinned, reported: reported, received: received, status: status)
+    }
+    check(wrong(pinned + 1, 1024), "другой размер виден с первого блока")
+    check(wrong(pinned - 1, 1024), "короткий архив отклонён")
+    check(!wrong(pinned, pinned), "тот же размер не подменяет проверку SHA-256")
+    check(!wrong(-1, 1024) && wrong(-1, pinned + 1), "без Content-Length контролируем фактический объём")
+    check(!wrong(42, 42, 404) && !wrong(42, 42, nil), "не подменяем ошибку сервера ошибкой размера")
     wire()
     await screen()
     await remoteScreen()

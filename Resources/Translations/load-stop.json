@@ -1,0 +1,94 @@
+{
+  "Остановит %@": [
+    "This will stop %@",
+    "Se detendrá %@"
+  ],
+  "%@, освободит ≈%@.": [
+    "%@ and free about %@.",
+    "%@ y se liberarán unos %@."
+  ],
+  " Остановятся также: %@.": [
+    " This will also stop %@.",
+    " También se detendrán estos procesos — %@."
+  ],
+  " Не тронет защищённые: %@.": [
+    " Protected processes will be left running (%@).",
+    " Los procesos protegidos seguirán activos (%@)."
+  ],
+  "Остановит %@ группы «%@», освободит ≈%@.": [
+    "This will stop %@ in the “%@” group and free about %@.",
+    "Se detendrá lo siguiente — %@ del grupo «%@». Se liberarán unos %@."
+  ],
+  "сессии «%@»": [
+    "in session “%@”",
+    "de la sesión «%@»"
+  ],
+  "Сама сессия останется.": [
+    "The session will stay open.",
+    "La sesión seguirá abierta."
+  ],
+  "во вкладке %@": [
+    "in tab %@",
+    "en la pestaña %@"
+  ],
+  "Шелл останется.": [
+    "The shell will stay open.",
+    "La shell seguirá abierta."
+  ],
+  "sessionId неизвестен — продолжить через --resume не выйдет.": [
+    "The session ID is unknown. You cannot resume with --resume.",
+    "Se desconoce el ID de sesión. No podrás reanudarla con --resume."
+  ],
+  "Продолжить потом: %@.": [
+    "To resume later, run %@.",
+    "Para reanudar más tarde, ejecuta %@."
+  ],
+  " Сессия сейчас работает — остановка прервёт задачу.": [
+    " The session is active. Stopping it will interrupt the task.",
+    " La sesión está activa. Al detenerla se interrumpirá la tarea."
+  ],
+  "Остановит сессию Claude «%@»": [
+    "This will stop Claude session “%@”",
+    "Se detendrá la sesión de Claude «%@»"
+  ],
+  "%@ ч": [
+    "%@ h",
+    "%@ h"
+  ],
+  "%@ д": [
+    "%@ d",
+    "%@ d"
+  ],
+  "сборку": [
+    "build",
+    "compilación"
+  ],
+  ", работает %@": [
+    ", running for %@",
+    ", en ejecución desde hace %@"
+  ],
+  "Остановит %@ — %@ %@%@": [
+    "This will stop %@ (%@ %@%@)",
+    "Se detendrá %@ (%@ %@%@)"
+  ],
+  "Закроет шелл %@": [
+    "This will close shell %@",
+    "Se cerrará la shell %@"
+  ],
+  " Вместе с шеллом завершится сессия Claude %@.": [
+    " Closing the shell will end the Claude session %@.",
+    " Al cerrar la shell terminará la sesión de Claude %@."
+  ],
+  "Закроет шелл %@ и завершит сессию Claude %@": [
+    "This will close shell %@ and end the Claude session %@",
+    "Se cerrará la shell %@ y terminará la sesión de Claude %@"
+  ],
+  "Остановит %@ — родитель завершился, работает %@": [
+    "This will stop %@ (parent exited, running for %@)",
+    "Se detendrá %@ (el proceso padre terminó, lleva %@ en ejecución)"
+  ],
+  "дочерний процесс": [
+    "child process",
+    "proceso secundario"
+  ]
+}

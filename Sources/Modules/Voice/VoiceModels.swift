@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import CryptoKit
 
@@ -32,6 +33,21 @@ final class VoiceModelStore: ObservableObject {
 
     func status(_ model: VoiceModel) -> Status { statuses[model] ?? .notInstalled }
 
+    /// Файлы могли восстановить или удалить с момента запуска утилиты.
+    func readyModel() -> VoiceModel? {
+        for model in VoiceModel.allCases {
+            switch status(model) {
+            case .downloading, .verifying: continue
+            case .installed:
+                if !Self.isInstalled(model) { statuses[model] = .notInstalled }
+            case .notInstalled, .failed:
+                if Self.isInstalled(model) { statuses[model] = .installed }
+            }
+        }
+        if status(selected) == .installed { return selected }
+        return VoiceModel.allCases.first { status($0) == .installed }
+    }
+
     /// Папка модели — только для установленной.
     func modelDirectory(_ model: VoiceModel) -> URL? {
         status(model) == .installed ? Self.folder(of: model) : nil
@@ -43,6 +59,10 @@ final class VoiceModelStore: ObservableObject {
         switch status(model) {
         case .downloading, .verifying, .installed: return
         case .notInstalled, .failed: break
+        }
+        if Self.isInstalled(model) {
+            statuses[model] = .installed
+            return
         }
         statuses[model] = .downloading(progress: 0)
         tasks[model] = Task { [weak self] in
@@ -62,9 +82,9 @@ final class VoiceModelStore: ObservableObject {
                 }
                 self?.statuses[model] = .installed
             } catch is CancellationError {
-                self?.statuses[model] = .notInstalled
+                self?.statuses[model] = Self.isInstalled(model) ? .installed : .notInstalled
             } catch {
-                self?.statuses[model] = .failed(error.localizedDescription)
+                self?.statuses[model] = Self.isInstalled(model) ? .installed : .failed(error.localizedDescription)
             }
             self?.tasks[model] = nil
         }
@@ -158,13 +178,23 @@ final class VoiceModelStore: ObservableObject {
         try Task.checkCancellation()
 
         let unpacked = staging.appendingPathComponent(model.folderName, isDirectory: true)
-        for file in model.requiredFiles
-        where !fm.fileExists(atPath: unpacked.appendingPathComponent(file).path) {
-            throw VoiceModelError("В архиве нет файла \(file)")
+        try commitInstallation(model, unpacked: unpacked, target: folder(of: model))
+    }
+
+    /// Обе папки на одном томе. При ошибке обмена исходная папка остаётся на месте,
+    /// при успехе её уберёт defer вместе с временным каталогом.
+    nonisolated static func commitInstallation(_ model: VoiceModel, unpacked: URL, target: URL) throws {
+        guard VoiceModelFiles.hasFiles(model, in: unpacked) else {
+            throw VoiceModelError("Файл повреждён или подменён")
         }
-        let target = folder(of: model)
-        try? fm.removeItem(at: target)
-        try fm.moveItem(at: unpacked, to: target)
+        try Task.checkCancellation()
+        if FileManager.default.fileExists(atPath: target.path) {
+            guard renamex_np(unpacked.path, target.path, UInt32(RENAME_SWAP)) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+        } else {
+            try FileManager.default.moveItem(at: unpacked, to: target)
+        }
     }
 
     /// SHA-256 файла потоково: 500 МБ в память не грузим.
@@ -199,12 +229,22 @@ struct VoiceModelError: LocalizedError {
     init(_ message: String) { errorDescription = message }
 }
 
+/// Для архива с закреплённой SHA-256 известен и точный размер.
+/// У ответа без Content-Length ограничиваем только фактически полученные байты.
+enum VoiceArchiveSize {
+    static func mismatch(expected: Int64, reported: Int64, received: Int64, status: Int?) -> Bool {
+        guard status == 200, expected > 0 else { return false }
+        return received > expected || (reported > 0 && reported != expected)
+    }
+}
+
 /// Загрузка одного файла с прогрессом и отменой через отмену задачи.
 private final class ModelDownloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     private let destination: URL
     private let expectedBytes: Int64
     private let onProgress: @Sendable (Double) -> Void
     private var continuation: CheckedContinuation<Void, Error>?
+    private var sizeMismatch = false
     private var moveError: Error?
     private var status = 0
 
@@ -232,13 +272,20 @@ private final class ModelDownloader: NSObject, URLSessionDownloadDelegate, @unch
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
                     totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        guard !sizeMismatch else { return }
+        if VoiceArchiveSize.mismatch(expected: expectedBytes, reported: totalBytesExpectedToWrite,
+                                     received: totalBytesWritten, status: (downloadTask.response as? HTTPURLResponse)?.statusCode) {
+            sizeMismatch = true
+            downloadTask.cancel()
+            return
+        }
         let total = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : expectedBytes
         onProgress(min(1, Double(totalBytesWritten) / Double(max(total, 1))))
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { return }
+        guard status == 200, !sizeMismatch else { return }
         // Файл во временной папке удаляется сразу после возврата из метода — переносим здесь.
         do {
             try? FileManager.default.removeItem(at: destination)
@@ -251,7 +298,9 @@ private final class ModelDownloader: NSObject, URLSessionDownloadDelegate, @unch
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let c = continuation
         continuation = nil
-        if let error {
+        if sizeMismatch {
+            c?.resume(throwing: VoiceModelError("Размер архива изменился. Загрузка остановлена. Проверь обновления «Голоса»."))
+        } else if let error {
             // Отмена приходит как NSURLErrorCancelled — превращаем в отмену задачи.
             if (error as? URLError)?.code == .cancelled { c?.resume(throwing: CancellationError()) }
             else { c?.resume(throwing: error) }

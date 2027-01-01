@@ -50,15 +50,13 @@ enum StoreCatalog {
         case .windows: return [StoreNeed(permission: .accessibility, why: "Чтобы перемещать окна и менять их размер")]
         case .fans: return [StoreNeed(permission: .rootHelper, why: "Пароль администратора, один раз: помощник управляет вентиляторами")]
         case .menubar: return [StoreNeed(permission: .accessibility, why: "Чтобы менять расположение значков из списка. Вручную можно без доступа")]
-        case .stash: return [StoreNeed(permission: .accessibility, why: "Чтобы вернуть окна программ на места")]
-        case .mouse: return [StoreNeed(permission: .accessibility, why: "Чтобы менять направление и плавность прокрутки")]
         case .keyboard: return [StoreNeed(permission: .inputMonitoring, why: "Для фишки «Язык по Fn»: чтобы заметить тап; ничего не записывается")]
         case .mixer: return [StoreNeed(permission: .systemAudio, why: "Система спросит при первом звуке")]
         case .clipboard: return [StoreNeed(permission: .accessibility, why: "Чтобы выбранная запись вставлялась сама")]
         case .voice: return [StoreNeed(permission: .microphone, why: "Чтобы слышать тебя; звук остаётся на этом Mac"),
                              StoreNeed(permission: .accessibility, why: "Чтобы текст вставлялся сам, иначе останется нажать ⌘V")]
         case .speak: return [StoreNeed(permission: .accessibility, why: "Чтобы взять выделенный текст из программы; без права работает меню «Службы»")]
-        case .sound, .brightness, .power, .load, .browser, .awake, .bots, .studio: return []
+        case .sound, .brightness, .power, .load, .browser, .awake: return []
         }
     }
 
@@ -68,10 +66,8 @@ enum StoreCatalog {
         case .sound: return "Возвращает выбранный звук"
         case .power: return "Заряд и износ батареи"
         case .load: return "Что ест память и процессор"
-        case .stash: return "Чистит Mac перед игрой"
         case .fans: return "Обороты вентиляторов Mac"
         case .mixer: return "Громкость по программам"
-        case .mouse: return "Своя прокрутка для мыши"
         case .browser: return "Браузер на каждую ссылку"
         case .voice: return "Диктовка в любое поле"
         case .clipboard: return "История буфера обмена"
@@ -79,10 +75,8 @@ enum StoreCatalog {
         case .brightness: return "Затемнение каждого монитора"
         case .menubar: return "Порядок и скрытие значков"
         case .awake: return "Mac не засыпает за работой"
-        case .bots: return "Боты одним списком"
         case .speak: return "Читает выделенное вслух"
         case .windows: return "Раскладка окон по экрану"
-        case .studio: return "Локальная панель в окне"
         }
     }
 
@@ -103,80 +97,6 @@ enum StoreCatalog {
         }
         return items
     }
-}
-
-/// Модуль, которого ещё нет: в витрине серая плитка «Скоро».
-struct StoreSoon: Identifiable {
-    let id: String
-    let title: String
-    let tagline: String
-    let icon: String
-    let categoryID: String
-
-    static let all = [
-        StoreSoon(id: "battery", title: "Батарея 80%", tagline: "Стоп зарядки на 80%",
-                  icon: "battery.75percent", categoryID: "background"),
-    ]
-}
-
-// MARK: - Наборы контента
-
-enum PackGroup: String, CaseIterable, Identifiable {
-    case voices, browser, mixer, themes
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .voices: return "Голоса"
-        case .browser: return "Правила браузера"
-        case .mixer: return "Пресеты микшера"
-        case .themes: return "Темы"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .voices: return "waveform"
-        case .browser: return "globe"
-        case .mixer: return "slider.vertical.3"
-        case .themes: return "paintpalette.fill"
-        }
-    }
-
-    /// Модуль, в чьи цвета красим группу.
-    var module: Module {
-        switch self {
-        case .voices: return .voice
-        case .browser: return .browser
-        case .mixer: return .mixer
-        case .themes: return .sound
-        }
-    }
-}
-
-struct StorePack: Identifiable {
-    let id: String
-    let group: PackGroup
-    let title: String
-    let detail: String
-    let megabytes: Double
-
-    var sizeText: String { megabytes < 1 ? localizedFormat("%@ КБ", "\(Int(megabytes * 1000))") : localizedFormat("%@ МБ", "\(Int(megabytes))") }
-
-    static let all = [
-        StorePack(id: "v-ru-s", group: .voices, title: "Русский, малая", detail: "быстрая", megabytes: 170),
-        StorePack(id: "v-ru-l", group: .voices, title: "Русский, точная", detail: "медленнее", megabytes: 480),
-        StorePack(id: "v-en-s", group: .voices, title: "English, малая", detail: "быстрая", megabytes: 120),
-        StorePack(id: "b-work", group: .browser, title: "Работа и личное", detail: "12 правил", megabytes: 0.04),
-        StorePack(id: "b-mail", group: .browser, title: "Почта и чаты", detail: "8 правил", megabytes: 0.03),
-        StorePack(id: "b-soc", group: .browser, title: "Соцсети отдельно", detail: "15 правил", megabytes: 0.06),
-        StorePack(id: "m-stream", group: .mixer, title: "Стрим", detail: "игра тише", megabytes: 0.01),
-        StorePack(id: "m-call", group: .mixer, title: "Созвон", detail: "музыка тише", megabytes: 0.01),
-        StorePack(id: "m-focus", group: .mixer, title: "Фокус", detail: "только работа", megabytes: 0.01),
-        StorePack(id: "t-dusk", group: .themes, title: "Закат", detail: "тёплая", megabytes: 0.2),
-        StorePack(id: "t-fog", group: .themes, title: "Туман", detail: "холодная", megabytes: 0.2),
-        StorePack(id: "t-lime", group: .themes, title: "Лайм", detail: "яркая", megabytes: 0.2),
-    ]
 }
 
 // MARK: - Состояние установки
@@ -205,11 +125,6 @@ struct StoreFailure: Equatable {
     let message: String
 }
 
-enum StoreTab: String, CaseIterable, Hashable {
-    case showcase, packs
-    var title: String { self == .showcase ? "Витрина" : "Наборы контента" }
-}
-
 extension Notification.Name {
     /// Стор просит главное окно открыть модуль (после установки): в `object` — `Module`.
     static let storeOpenModule = Notification.Name("Utilitumus.StoreOpenModule")
@@ -219,7 +134,6 @@ extension Notification.Name {
 final class StoreModel: ObservableObject {
     static let shared = StoreModel()
 
-    @Published var tab: StoreTab = .showcase
     @Published var detail: Module?
     /// Модуль, удаление которого ждёт подтверждения.
     @Published var pendingRemoval: Module?
@@ -397,6 +311,10 @@ final class StoreModel: ObservableObject {
         switch error {
         case SatelliteInstallError.rollbackFailed:
             return "Не получилось, и прежнее состояние вернуть не удалось. Поставь модуль заново"
+        case SatelliteInstallError.server(let code):
+            return localizedFormat("Не удалось скачать модуль: сервер ответил %@", String(code))
+        case SatelliteInstallError.invalidName(let name):
+            return localizedFormat("Недопустимое имя модуля: %@", name)
         case let error as SatelliteInstallError:
             return error.errorDescription ?? fallback
         case let error as KitSigning.Failure:

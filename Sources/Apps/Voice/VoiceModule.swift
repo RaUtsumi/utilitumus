@@ -52,7 +52,7 @@ final class VoiceModule: SatelliteModule {
         return [
             LinkSetupStep(id: "voice.mic", title: "Микрофон", why: "Чтобы слышать тебя; звук остаётся на этом Mac", icon: "mic.fill",
                           done: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized),
-            LinkSetupStep(id: "voice.model", title: "Модель распознавания скачана",
+            LinkSetupStep(id: "voice.model", title: modelReady ? "Модель распознавания скачана" : "Модель распознавания",
                           why: "Речь распознаётся на этом Mac, нужна модель (\(selected.title), \(Int((Double(selected.sizeBytes) / 1_000_000).rounded())) МБ)",
                           icon: "arrow.down.circle.fill", kind: .system, buttonTitle: "Скачать", done: modelReady, busy: busy, error: error),
             LinkSetupStep(id: "voice.ax", title: "Универсальный доступ",

@@ -13,10 +13,8 @@ enum UpdateBusy {
         case .voice: return can(VoiceState.self)
         case .awake: return can(AwakeState.self)
         case .load: return can(LoadState.self)
-        case .stash: return can(StashState.self)
-        case .bots: return can(BotsState.self)
         case .speak: return can(SpeakState.self)
-        case .sound, .fans, .mixer, .mouse, .browser, .clipboard, .brightness, .menubar, .keyboard, .power, .windows, .studio: return true
+        case .sound, .fans, .mixer, .browser, .clipboard, .brightness, .menubar, .keyboard, .power, .windows: return true
         }
     }
 
@@ -38,15 +36,11 @@ enum UpdateBusy {
         case .load:
             guard let load = read(LoadState.self) else { return nil }
             return load.stopRunning || load.background.running ? "выполняется остановка" : nil
-        case .stash:
-            return read(StashState.self)?.busy != nil ? "закрывает или возвращает программы" : nil
-        case .bots:
-            return read(BotsState.self)?.running == true ? "выполняется команда бота" : nil
         case .speak:
             // Пауза тоже занятость: перезапуск забыл бы недочитанный текст.
             guard let speak = read(SpeakState.self) else { return nil }
             return speak.phase == .idle ? nil : "идёт чтение вслух"
-        case .sound, .fans, .mixer, .mouse, .browser, .clipboard, .brightness, .menubar, .keyboard, .power, .windows, .studio:
+        case .sound, .fans, .mixer, .browser, .clipboard, .brightness, .menubar, .keyboard, .power, .windows:
             return nil
         }
     }
@@ -196,14 +190,22 @@ final class UpdateAll: ObservableObject {
     func check() async {
         guard !checking else { return }
         checking = true
-        await satellites.update()
-        checking = false
+        await performCheck()
     }
 
-    /// Человек вернулся в центр, а каталог читали давно.
+    private func performCheck() async {
+        defer { checking = false }
+        await satellites.update()
+    }
+
+    /// После ошибки повторяем при следующем возврате, даже если в кэше есть недавний каталог.
     func checkIfStale() {
-        if let read = satellites.catalogReadAt, Date().timeIntervalSince(read) < 3600 { return }
-        Task { await check() }
+        guard !checking, !satellites.readingCatalog else { return }
+        if !satellites.catalogFailed, let read = satellites.catalogSucceededAt,
+           Date().timeIntervalSince(read) < 3600 { return }
+        // Несколько уведомлений о возврате могут прийти до запуска задачи.
+        checking = true
+        Task { await performCheck() }
     }
 
     func start() {

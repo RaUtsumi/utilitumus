@@ -38,6 +38,36 @@ func check(_ ok: Bool, _ name: String) {
     check(LinkWire.decodeAction(VoiceAction.self, from: LinkWire.encoded(VoiceAction.addExcluded(String(repeating: "a", count: 600))), limit: 512) == nil,
           "отказ: длиннее лимита")
 
+    // Разреженные файлы сохраняют реальные размеры без скачивания весов.
+    do {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        func sparse(_ name: String, _ bytes: UInt64) throws {
+            let url = dir.appendingPathComponent(name)
+            try Data().write(to: url)
+            let handle = try FileHandle(forWritingTo: url)
+            defer { try? handle.close() }
+            try handle.truncate(atOffset: bytes)
+        }
+        func ready() -> Bool { VoiceModelFiles.hasFiles(.parakeet, in: dir) }
+        for file in ["decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"] { try sparse(file, 1) }
+        try sparse("encoder.int8.onnx", 653_312_901)
+        check(ready(), "Parakeet: встроенные веса старой установки")
+        try sparse("encoder.int8.onnx", 42_455_691)
+        check(!ready(), "Parakeet: без внешних весов установка неполная")
+        try sparse("encoder.int8.weights", 1)
+        check(!ready(), "Parakeet: оборванный файл весов")
+        try sparse("encoder.int8.weights", 610_897_920)
+        check(ready(), "Parakeet: новый граф с внешними весами")
+        try sparse("tokens.txt", 0)
+        check(!ready(), "Parakeet: пустой словарь не подходит")
+        try FileManager.default.removeItem(at: dir.appendingPathComponent("tokens.txt"))
+        check(!ready(), "Parakeet: без словаря установка неполная")
+    } catch {
+        check(false, "стенд файлов Parakeet: \(error)")
+    }
+
     // Хвосты чужой загрузки: создание стора их не стирает, стирает только запуск модуля, и один раз.
     let root = VoiceModelStore.modelsRoot
     try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -54,6 +84,33 @@ func check(_ ok: Bool, _ name: String) {
     store.cleanLeftoversOnce()
     check(FileManager.default.fileExists(atPath: archive.path), "второй раз за процесс не трогает")
     try? FileManager.default.removeItem(at: archive)
+
+    do {
+        let target = VoiceModelStore.folder(of: .gigaam)
+        let candidate = root.appendingPathComponent(UUID().uuidString)
+        let fm = FileManager.default
+        try fm.createDirectory(at: target, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: target); try? fm.removeItem(at: candidate) }
+        for file in VoiceModel.gigaam.requiredFiles { try Data([1]).write(to: target.appendingPathComponent(file)) }
+        check(store.readyModel() == .gigaam, "восстановленная на диске модель доступна без перезапуска")
+        try fm.createDirectory(at: candidate, withIntermediateDirectories: false)
+        func install(_ source: URL) throws {
+            try VoiceModelStore.commitInstallation(.gigaam, unpacked: source, target: target)
+        }
+        func token(_ dir: URL) -> Data? { try? Data(contentsOf: dir.appendingPathComponent("tokens.txt")) }
+        do { try install(candidate); check(false, "принята неполная замена") }
+        catch { check(token(target) == Data([1]), "неполная замена оставляет прежний словарь") }
+        for file in VoiceModel.gigaam.requiredFiles { try Data([2]).write(to: candidate.appendingPathComponent(file)) }
+        // Обмен каталога с его потомком невозможен даже у владельца файлов.
+        let nested = target.appendingPathComponent("nested")
+        try fm.copyItem(at: candidate, to: nested)
+        do { try install(nested); check(false, "обмен с вложенной папкой должен завершиться ошибкой") }
+        catch { check(token(target) == Data([1]), "ошибка обмена оставляет прежнюю модель на месте") }
+        try install(candidate)
+        check(token(target) == Data([2]) && token(candidate) == Data([1]), "готовая замена меняет каталоги местами")
+        try fm.removeItem(at: target.appendingPathComponent("tokens.txt"))
+        check(store.readyModel() == nil, "пропавший после запуска словарь исключает модель из диктовки")
+    } catch { check(false, "стенд замены модели: \(error)") }
 
     // Ответ на действия по связи: состояние не меняется от отказа и нет фазы записи.
     let controller = VoiceController.shared
@@ -158,6 +215,24 @@ final class FakeCapture: VoiceCapturing, @unchecked Sendable {
     _ = c.handle(.toggleTestRecording)
     check(await waitUntil { c.phase == .idle && hudMessage() != nil }, "режим истёк: запись доведена до конца")
     check(hudMessage()?.contains("не вставлен") == true && pasteboardText() == pasteBefore, "режим истёк: текст не вставлен, буфер не тронут")
+
+    c.endTest()
+    let first = NSObject(), second = NSObject()
+    let fields: [(VoiceController.Destination, VoiceController.Destination?)] = [
+        (.manual(10), .manual(11)),
+        (.local(ObjectIdentifier(first)), .local(ObjectIdentifier(second))),
+        (.manual(10), nil),
+    ]
+    for (start, finish) in fields {
+        c.seam.focus = { start }
+        c.beginRecording()
+        try? await Task.sleep(for: .milliseconds(400))
+        c.finishRecording()
+        c.seam.focus = { finish }
+        check(await waitUntil { c.phase == .idle } && pasteboardText() == pasteBefore &&
+              hudMessage() == localizedUI("Фокус изменился — текст не вставлен"),
+              "после смены программы, поля или потери фокуса диктовка не отправляет текст")
+    }
 
     // Остановка модуля.
     c.endTest()

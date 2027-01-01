@@ -67,6 +67,7 @@ private struct FlowLayout: Layout {
 
 /// Экран модуля «Браузер».
 struct BrowserView: View {
+    @Environment(\.visibleSetupStepID) private var visibleSetupStepID
     @Environment(\.pageActive) private var pageActive
     @ObservedObject var catalog = BrowserCatalog.shared
     @State private var defaultID: String?
@@ -84,8 +85,9 @@ struct BrowserView: View {
     /// Акцент модуля: `DSPage` кладёт его в окружение только для содержимого, а здесь он нужен в самом экране.
     private var tint: Color { theme.accent(.browser) }
 
-    private var primary: DSAction {
-        isDefault
+    private var primary: DSAction? {
+        if !isDefault && visibleSetupStepID == "browser.default" { return nil }
+        return isDefault
             ? DSAction("Проверить", icon: "checkmark.seal") { openTest() }
             : DSAction("Сделать основным", icon: "checkmark.seal.fill") { if !busy { setDefault(to: BrowserHelper.appURL) } }
     }
@@ -370,7 +372,7 @@ struct BrowserView: View {
                             .foregroundStyle(isMain ? Color.yellow : .white.opacity(0.4))
                     }
                     .buttonStyle(.plain)
-                    .help(isMain ? "Основной браузер" : "Сделать основным")
+                    .help(localizedUI(isMain ? "Основной браузер" : "Сделать основным"))
                 }
                 DSToggle("Показывать в панели", isOn: Binding(
                     get: { true },
@@ -396,7 +398,7 @@ struct BrowserView: View {
                     .stroke(.white.opacity(own ? 0.3 : 0.14), lineWidth: 0.7))
         }
         .buttonStyle(.plain)
-        .help(own ? "Своя клавиша: клик — сменить" : "Клавиша по порядку: клик — назначить свою")
+        .help(localizedUI(own ? "Своя клавиша: клик — сменить" : "Клавиша по порядку: клик — назначить свою"))
     }
 
     // MARK: - Правила

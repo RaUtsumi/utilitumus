@@ -7,7 +7,8 @@ struct StashProgram: Identifiable {
     let icon: NSImage?
     /// Сколько окон вернётся; нужно только плашкам «Вернуть».
     var windowCount = 0
-    var id: String { bundleID }
+    var instance: UUID?
+    var id: String { instance?.uuidString ?? bundleID }
 }
 
 /// Всё, что экран Стеша берёт у своей модели. Работает ли модуль здесь же
@@ -33,11 +34,14 @@ protocol StashModel: ObservableObject {
     func refreshAccess()
     func refreshUsage() async
     func setClosing(_ bundleID: String, _ closing: Bool)
+    var protectedBundleIDs: Set<String>? { get }
+    var hasTemporarySelection: Bool { get }
+    func setSelected(_ bundleID: String, _ selected: Bool)
+    func resetSelection()
     func selectOnlyHeavy()
-    func stashSelected() async
-    func stash(_ scenario: StashScenario) async
+    func stashConfirmed(_ instances: [UUID]) async
     func restore() async
-    func forceTerminate(_ bundleID: String)
+    func forceTerminate(_ instance: UUID)
     func forceTerminateAll()
     @discardableResult func addScenario(name: String) -> Bool
     func updateScenario(_ id: UUID)
@@ -46,7 +50,28 @@ protocol StashModel: ObservableObject {
     func select(_ scenario: StashScenario)
 }
 
+/// Имена и цели создаются из одного списка до показа вопроса.
+struct StashConfirmation {
+    let names: [String]
+    let instances: [UUID]
+
+    init?(_ programs: [StashProgram]) {
+        names = programs.map(\.name)
+        instances = programs.compactMap(\.instance)
+        guard !names.isEmpty, instances.count == names.count else { return nil }
+    }
+}
+
 extension StashModel {
+    var canConfirm: Bool {
+        protectedBundleIDs != nil && runningPrograms.allSatisfy { $0.instance != nil }
+    }
+
+    var selectedConfirmation: StashConfirmation? {
+        guard busy == nil, canConfirm else { return nil }
+        return StashConfirmation(runningPrograms.filter { isClosing($0.bundleID) })
+    }
+
     /// Самые тяжёлые сверху; пока замеров нет — по имени.
     var programsByWeight: [StashProgram] {
         runningPrograms.sorted { (usage[$0.bundleID]?.memoryMB ?? 0) > (usage[$1.bundleID]?.memoryMB ?? 0) }
@@ -54,6 +79,7 @@ extension StashModel {
 
     /// Запущенные сейчас программы сценария.
     func runningPrograms(of scenario: StashScenario) -> [StashProgram] {
-        runningPrograms.filter { scenario.bundleIDs.contains($0.bundleID) }
+        let protected = protectedBundleIDs ?? []
+        return runningPrograms.filter { !protected.contains($0.bundleID) && scenario.bundleIDs.contains($0.bundleID) }
     }
 }

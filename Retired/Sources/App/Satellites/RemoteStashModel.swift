@@ -25,17 +25,33 @@ final class RemoteStashModel: RemoteModuleModel<StashState, StashAction>, StashM
                        switch action {
                        case .setClosing(let id, let closing):
                            state.mark([id], closing: closing)
-                       case .selectOnlyHeavy:
+                       case .setProtection(let id, let locked):
+                           let closing = !locked
+                           if var protected = state.protectedIDs {
+                               protected.removeAll { $0 == id }
+                               if !closing { protected.append(id) }
+                               state.protectedIDs = protected.sorted()
+                           }
+                           state.mark([id], closing: closing)
+                       case .setSelected(let id, let selected):
+                           state.temporarySelection = true
+                           state.mark([id], closing: selected)
+                       case .resetSelection:
+                           state.temporarySelection = false
+                           for entry in state.running { state.mark([entry.bundleID], closing: true) }
+                       case .selectOnlyHeavy, .selectHeavyOnce:
+                           state.temporarySelection = true
                            for entry in state.running { state.mark([entry.bundleID], closing: state.usage[entry.bundleID]?.isHeavy ?? false) }
-                       case .selectScenario(let id):
+                       case .selectScenario(let id), .selectScenarioOnce(let id):
                            guard let scenario = state.scenarios.first(where: { $0.id == id }) else { break }
+                           state.temporarySelection = true
                            for entry in state.running { state.mark([entry.bundleID], closing: scenario.bundleIDs.contains(entry.bundleID)) }
                        case .renameScenario(let id, let name):
                            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
                            if let i = state.scenarios.firstIndex(where: { $0.id == id }), !trimmed.isEmpty { state.scenarios[i].name = trimmed }
                        case .deleteScenario(let id):
                            state.scenarios.removeAll { $0.id == id }
-                       case .stash, .restore, .forceTerminate, .addScenario, .updateScenario, .refreshUsage:
+                       case .stash, .stashConfirmed, .forceConfirmed, .restore, .forceTerminate, .addScenario, .updateScenario, .refreshUsage:
                            break
                        }
                    })
@@ -44,7 +60,7 @@ final class RemoteStashModel: RemoteModuleModel<StashState, StashAction>, StashM
     // MARK: Что видит экран
 
     private func program(_ item: StashState.Program) -> StashProgram {
-        StashProgram(bundleID: item.bundleID, name: item.name, icon: icon(forBundleID: item.bundleID))
+        StashProgram(bundleID: item.bundleID, name: item.name, icon: icon(forBundleID: item.bundleID), instance: item.instance)
     }
     var runningPrograms: [StashProgram] { state.running.map(program) }
     var stubbornPrograms: [StashProgram] { state.stubborn.map(program) }
@@ -102,26 +118,33 @@ final class RemoteStashModel: RemoteModuleModel<StashState, StashAction>, StashM
             return DashState(text: localizedFormat("спрятано %@ · можно вернуть", "\(state.stashed.count)"),
                              actionTitle: "Вернуть", actionIcon: "arrow.uturn.backward")
         }
-        if let busy { return DashState(text: busy) }
+        if let busy { return DashState(text: localizedUI(busy)) }
         let selected = selectedBundleIDs
-        guard !selected.isEmpty else { return DashState(text: "нет программ для закрытия") }
+        guard state.protectedIDs != nil, state.running.allSatisfy({ $0.instance != nil }) else {
+            return DashState(text: localizedUI("Обнови «Стеш программ» для безопасного закрытия"))
+        }
+        guard !selected.isEmpty else { return DashState(text: localizedUI("нет программ для закрытия")) }
         let freed = selected.reduce(0.0) { $0 + (usage[$1]?.memoryMB ?? 0) }
         let tail = freed > 0 ? " · ≈ \(memoryText(freed))" : ""
-        return DashState(text: localizedFormat("выбрано %@%@", "\(selected.count)", "\(tail)"), actionTitle: "Спрятать", actionIcon: "archivebox")
+        return DashState(text: localizedFormat("выбрано %@%@", String(selected.count), tail), actionTitle: "Спрятать", actionIcon: "archivebox")
     }
 
     override func performDashboardAction(ask: (DashConfirmation) -> Void) -> Bool {
         if !state.stashed.isEmpty {
             Task { await restore() }
-        } else {
-            // Закрытие программ — только через подтверждение, как на экране Стеша.
-            ask(DashConfirmation(
-                title: localizedFormat("Закрыть %@?", "\(programs(selectedBundleIDs.count))"),
-                message: selectedNames.joined(separator: ", ") + "\n\n" + localizedUI("Несохранённое программы спросят сами."),
-                button: "Закрыть и спрятать",
-                run: { [weak self] in Task { await self?.stashSelected() } }))
+        } else if let question = closeQuestion() {
+            ask(question)
         }
         return true
+    }
+
+    func closeQuestion() -> DashConfirmation? {
+        guard let snapshot = selectedConfirmation else { return nil }
+        return DashConfirmation(
+            title: localizedFormat("Закрыть %@?", programs(snapshot.names.count)),
+            message: snapshot.names.joined(separator: ", ") + "\n\n" + localizedUI("Несохранённое программы спросят сами."),
+            button: "Закрыть и спрятать",
+            run: { [weak self] in Task { await self?.stashConfirmed(snapshot.instances) } })
     }
 
     override var menuUsesQuickActions: Bool { false }
@@ -131,30 +154,34 @@ final class RemoteStashModel: RemoteModuleModel<StashState, StashAction>, StashM
     func start() {}
     func refreshAccess() {}
     func refreshUsage() async { await perform(.refreshUsage) }
-    func setClosing(_ bundleID: String, _ closing: Bool) { send(.setClosing(bundleID: bundleID, closing: closing)) }
-    func selectOnlyHeavy() { send(.selectOnlyHeavy) }
-
-    /// Ровно те программы, что были отмечены при нажатии, а не «отмеченные» к моменту ответа.
-    func stashSelected() async {
-        let ids = selectedBundleIDs
-        guard !ids.isEmpty else { return }
-        await perform(.stash(bundleIDs: ids))
+    func setClosing(_ bundleID: String, _ closing: Bool) {
+        guard state.protectedIDs != nil else { return }
+        send(.setProtection(bundleID: bundleID, protected: !closing))
+    }
+    var protectedBundleIDs: Set<String>? { state.protectedIDs.map { Set($0) } }
+    var hasTemporarySelection: Bool { state.temporarySelection == true }
+    func setSelected(_ bundleID: String, _ selected: Bool) {
+        send(.setSelected(bundleID: bundleID, selected: selected))
+    }
+    func resetSelection() { send(.resetSelection) }
+    func selectOnlyHeavy() {
+        guard state.protectedIDs != nil else { return }
+        send(.selectHeavyOnce)
     }
 
-    func stash(_ scenario: StashScenario) async {
-        let ids = runningPrograms(of: scenario).map(\.bundleID)
-        guard !ids.isEmpty else { return }
-        await perform(.stash(bundleIDs: ids))
+    func stashConfirmed(_ instances: [UUID]) async {
+        guard let action = state.closeAction(for: instances) else { return }
+        await perform(action)
     }
 
     func restore() async { await perform(.restore) }
 
-    func forceTerminate(_ bundleID: String) { send(.forceTerminate(bundleIDs: [bundleID])) }
+    func forceTerminate(_ instance: UUID) {
+        if let action = state.forceAction(only: instance) { send(action) }
+    }
 
     func forceTerminateAll() {
-        let ids = state.stubborn.map(\.bundleID)
-        guard !ids.isEmpty else { return }
-        send(.forceTerminate(bundleIDs: ids))
+        if let action = state.forceAction(only: nil) { send(action) }
     }
 
     @discardableResult
@@ -167,12 +194,18 @@ final class RemoteStashModel: RemoteModuleModel<StashState, StashAction>, StashM
     func updateScenario(_ id: UUID) { send(.updateScenario(id: id)) }
     func renameScenario(_ id: UUID, to name: String) { send(.renameScenario(id: id, name: name)) }
     func deleteScenario(_ id: UUID) { send(.deleteScenario(id: id)) }
-    func select(_ scenario: StashScenario) { send(.selectScenario(id: scenario.id)) }
+    func select(_ scenario: StashScenario) {
+        guard state.protectedIDs != nil else { return }
+        send(.selectScenarioOnce(id: scenario.id))
+    }
 }
 
 private extension StashState {
     mutating func mark(_ ids: [String], closing: Bool) {
-        for i in running.indices where ids.contains(running[i].bundleID) { running[i].closing = closing }
-        for i in stubborn.indices where ids.contains(stubborn[i].bundleID) { stubborn[i].closing = closing }
+        let protected = Set(protectedIDs ?? [])
+        for i in running.indices where ids.contains(running[i].bundleID) {
+            running[i].closing = closing && !protected.contains(running[i].bundleID)
+        }
+        for i in stubborn.indices where ids.contains(stubborn[i].bundleID) { stubborn[i].closing = closing && !protected.contains(stubborn[i].bundleID) }
     }
 }

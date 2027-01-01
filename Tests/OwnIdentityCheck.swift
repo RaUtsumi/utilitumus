@@ -18,7 +18,7 @@ let realIDs = CommandLine.arguments.dropFirst(3)
 
 // MARK: Список
 
-check("точный размер: 4 + все модули", Kit.ownBundleIDs.count == 4 + Module.allCases.count, "\(Kit.ownBundleIDs.sorted())")
+check("точный размер: 4 + активные и прежние модули", Kit.ownBundleIDs.count == 8 + Module.allCases.count, "\(Kit.ownBundleIDs.sorted())")
 for id in ["local.utilitumus", "local.utilitumus.links", "local.utilitumus.fan", "local.utilitumus.voice"] {
     check("наш: \(id)", Kit.isOurs(id))
 }
@@ -36,14 +36,9 @@ let lookalikes = [
 for id in lookalikes { check("не наш: \(id.debugDescription)", !Kit.isOurs(id)) }
 check("nil не наш", !Kit.isOurs(nil))
 
-// MARK: Стеш
-
-MainActor.assumeIsolated {
-    for id in Kit.ownBundleIDs { check("Стеш не закрывает \(id)", !StashStore.isEligible(bundleID: id)) }
-    check("Стеш не закрывает Finder", !StashStore.isEligible(bundleID: "com.apple.finder"))
-    for id in lookalikes where id != "com.apple.finder" {
-        check("Стеш может закрыть чужое \(id.debugDescription)", StashStore.isEligible(bundleID: id))
-    }
+for id in ["bots", "mouse", "stash", "studio"] {
+    check("исключён из поставки \(id)", Module(rawValue: id) == nil)
+    check("сохранена защита \(id)", Kit.isOurs("local.utilitumus.app.\(id)"))
 }
 
 // MARK: Агенты Нагрузки

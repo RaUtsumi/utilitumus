@@ -122,6 +122,11 @@ final class DashSlot: ObservableObject {
             .sink { [weak self] _ in self?.update() }
     }
 
+    func languageChanged() {
+        guard attached > 0, WindowVisibility.shared.isVisible else { return }
+        update()
+    }
+
     private func update() {
         syncSource()
         let new = DashboardLive.compute(module)
@@ -239,10 +244,8 @@ struct DashboardPage: View, Equatable {
         VStack(alignment: .leading, spacing: 22) {
             header
             VStack(alignment: .leading, spacing: 20) {
-                section(ModuleCategory.all[0], columns: 2)
-                HStack(alignment: .top, spacing: 14) {
-                    section(ModuleCategory.all[1], columns: 1)
-                    section(ModuleCategory.all[2], columns: 1)
+                ForEach(ModuleScope.categories) { category in
+                    section(category, columns: 2)
                 }
             }
             Spacer(minLength: 0)
@@ -359,7 +362,7 @@ private struct DashCard: View {
                 ModuleIconBadge(module: module, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(module.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
-                    Text(localizedUI(state.text))
+                    Text(state.displayText)
                         .font(.system(size: 12))
                         .foregroundStyle(state.attention ? Color.orange : .white.opacity(0.55))
                         .lineLimit(1).minimumScaleFactor(0.85)
@@ -388,6 +391,7 @@ private struct DashCard: View {
             Button(localizedUI("Открыть"), action: open)
         }
         .accessibilityElement(children: .contain)
+        .onChange(of: InterfaceStrings.shared.language) { slot.languageChanged() }
         .onPageActive { if $0 { slot.attach() } else { slot.detach() } }
     }
 }

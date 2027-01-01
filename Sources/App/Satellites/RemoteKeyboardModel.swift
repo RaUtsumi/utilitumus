@@ -79,7 +79,8 @@ final class RemoteKeyboardModel: RemoteModuleModel<KeyboardState, KeyboardAction
             }
             if (systemUsage ?? 0) != 0 { return DashState(text: "системное действие 🌐 мешает", attention: true) }
         }
-        if fn && perApp { return DashState(text: "\(KeyboardFeature.fnLanguage.shortName) · \(KeyboardFeature.perAppLayout.shortName)") }
-        return DashState(text: fn ? currentName : "\(KeyboardFeature.perAppLayout.shortName) · \(currentName)")
+        let perAppLabel = localizedUI(KeyboardFeature.perAppLayout.shortName)
+        if fn && perApp { return DashState(text: "\(KeyboardFeature.fnLanguage.shortName) · \(perAppLabel)") }
+        return DashState(text: fn ? currentName : "\(perAppLabel) · \(currentName)", verbatim: true)
     }
 }

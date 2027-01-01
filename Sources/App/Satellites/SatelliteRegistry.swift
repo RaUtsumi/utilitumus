@@ -100,6 +100,10 @@ final class SatelliteRegistry: NSObject, ObservableObject {
     @Published private(set) var catalogFailed = false
     /// Когда каталог читали в последний раз, удачно или нет.
     private(set) var catalogReadAt: Date?
+    /// Для возврата в Центр важны успешное чтение и результат последней попытки.
+    private(set) var catalogSucceededAt: Date?
+    private(set) var readingCatalog = false
+    private var catalogGeneration = 0
     /// Хвост очереди установщика. Одна операция за раз: параллельные гонялись бы за удаление пустой папки приложений.
     private var installerQueue: Task<Void, Never>?
     /// Растёт с каждой установкой и удалением: опрос, начатый раньше, своё решение выбрасывает.
@@ -215,7 +219,7 @@ final class SatelliteRegistry: NSObject, ObservableObject {
         guard let installed else { return false }
         let minimum: String
         switch module {
-        case .sound, .load, .stash, .fans, .mixer, .mouse, .browser, .voice, .clipboard, .keyboard, .awake:
+        case .sound, .load, .fans, .mixer, .browser, .voice, .clipboard, .keyboard, .awake:
             minimum = "1.1.0"
         default:
             minimum = "1.0.0"
@@ -380,17 +384,25 @@ final class SatelliteRegistry: NSObject, ObservableObject {
     // MARK: Каталог
 
     private func reloadCatalog() async {
+        // Ручное обновление может обогнать зависший запрос. Его результат уже не должен меняться.
+        catalogGeneration += 1
+        let request = catalogGeneration
+        readingCatalog = true
+        defer { if request == catalogGeneration { readingCatalog = false } }
         catalogReadAt = Date()
         do {
             let catalog = try SatelliteCatalog.decode(try await environment.loadCatalog())
+            guard request == catalogGeneration else { return }
             available = SatelliteCatalog.available(catalog, hubVersion: environment.hubVersion)
             var held: [Module: CatalogApp] = [:]
             for app in catalog.apps where !available.contains(app) {
                 if let module = Module(rawValue: app.id) { held[module] = app }
             }
             heldByHub = held
+            catalogSucceededAt = Date()
             catalogFailed = false
         } catch {
+            guard request == catalogGeneration else { return }
             catalogFailed = true
             if modules.wantsUtility(.keyboard) { releaseFnIfNobodyListens() }
             return

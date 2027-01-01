@@ -15,7 +15,7 @@ def unique(pairs):
     for key, row in pairs:
         assert key and key not in seen, key
         seen.add(key)
-        assert len(row) == 3 and all(isinstance(s, str) and s.strip() for s in row), key
+        assert isinstance(row, list) and len(row) == 2 and all(isinstance(s, str) and s.strip() for s in row), key
         markers = lambda s: re.findall(r'%[@d]', s)
         assert all(markers(s) == markers(key) for s in row), key
     return dict(pairs)
@@ -27,8 +27,13 @@ for path in Path('Sources').rglob('*.swift'):
         if re.search('[А-Яа-яЁё]', key) and key not in seen:
             missing.add(key)
 assert not missing, sorted(missing)
-print(f'{len(seen)} Russian keys, three translations per key')
+browser = Path('Sources/Modules/Browser/BrowserPicker.swift').read_text()
+browser_keys = set().union(*(json.loads(Path('Resources/Translations', name).read_text())
+                             for name in ('dynamic.json', 'remaining.json')))
+missing = set(re.findall(r'copyText\("([^"]+)"', browser)) - browser_keys
+assert not missing, sorted(missing)
+print(f'{len(seen)} Russian keys with English and Spanish translations')
 PY
-swiftc -target arm64-apple-macos14.2 -D KIT_TEST_DEFAULTS -parse-as-library \
+swiftc "-j${UTILITUMUS_SWIFT_JOBS:-2}" -target arm64-apple-macos14.2 -D KIT_TEST_DEFAULTS -parse-as-library \
     Sources/Kit/KitDefaults.swift Sources/Kit/Localization.swift Tests/LocalizationCheck.swift -o "$bundle/MacOS/Language"
 "$bundle/MacOS/Language"

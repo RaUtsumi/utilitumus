@@ -1,5 +1,5 @@
 #!/bin/bash
-# Kit.ownBundleIDs и Kit.isOurs: точный список, подделки не проходят; Стеш и Нагрузка не трогают наше.
+# Kit.ownBundleIDs и Kit.isOurs: точный список, подделки не проходят; Нагрузка не трогает наше.
 # Шов KIT_TEST_DEFAULTS обязателен: у бинарника без бандла Kit.defaults иначе был бы настоящий домен настроек.
 source "$(dirname "$0")/lib/check-limit.sh"
 set -euo pipefail
@@ -56,7 +56,7 @@ U=Sources/Modules/Load/UI
 FILES=("$CACHE/src/main.swift" "$L/Background/BackgroundActions.swift" "$L/Background/BotStatus.swift" \
   "$L/Background/LaunchAgents.swift" "$L/Sessions/MuxProbe.swift" "$U/Native/Sessions/SessionModels.swift" \
   "$U/Native/Sessions/MuxTypes.swift" "$U/Native/Core/MemoryMap.swift" "$U/LoadTypes.swift" \
-  "$L/Sessions/SessionsBuilder.swift" "$L/Sessions/Transcripts.swift" Sources/Modules/Stash/StashStore.swift Sources/Modules/Stash/UI/StashTypes.swift)
+  "$L/Sessions/SessionsBuilder.swift" "$L/Sessions/Transcripts.swift")
 while IFS= read -r f; do FILES+=("$f"); done < <(find Sources/Kit "$L/Core" -name '*.swift' | sort)
 incremental_flags "$CACHE" "${FILES[@]}"
 swiftc ${INC_FLAGS[@]+"${INC_FLAGS[@]}"} -target "$TARGET" -D KIT_TEST_DEFAULTS -module-name OwnIdentityCheck -o "$OUT/check" "${FILES[@]}"

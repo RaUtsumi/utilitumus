@@ -48,13 +48,13 @@ make_app() {
   codesign --force --options runtime --sign "$SIGN_NAME" --identifier "local.utilitumus.app.$1" "$app" 2>/dev/null
 }
 
-# Стоит 1.0.0, в каталоге 2.0.0. `load` тоже стоит, но новой версии нужен центр новее. `stash` не стоит.
-for pair in sound:Sound load:Load mixer:Mixer mouse:Mouse clipboard:Clipboard keyboard:Keyboard awake:Awake bots:Bots stash:Stash; do
+# Стоит 1.0.0, в каталоге 2.0.0. `load` тоже стоит, но новой версии нужен центр новее. `power` не стоит.
+for pair in sound:Sound load:Load mixer:Mixer windows:Windows clipboard:Clipboard keyboard:Keyboard awake:Awake speak:Speak power:Power brightness:Brightness; do
   id="${pair%%:*}"; name="${pair##*:}"
   mkdir -p "$F/$id"
   make_app "$id" "$name" 2.0.0 "$F/$id"
   ditto -c -k --keepParent "$F/$id/$name.app" "$F/$id-2.0.0.zip"
-  if [ "$id" != stash ]; then make_app "$id" "$name" 1.0.0 "$OUT/work/Apps"; fi
+  if [ "$id" != power ]; then make_app "$id" "$name" 1.0.0 "$OUT/work/Apps"; fi
 done
 
 sed 's/^@main$//' Sources/App/UtilitumusApp.swift > "$OUT/src/UtilitumusApp.swift"

@@ -347,7 +347,7 @@ struct DSSidebarFooter: View {
                 }
                 .padding(.horizontal, 10).padding(.bottom, 6)
             case .failed(let message):
-                Text(message)
+                Text(localizedUI(message))
                     .font(.caption2)
                     .foregroundStyle(.red)
                     .lineLimit(3)

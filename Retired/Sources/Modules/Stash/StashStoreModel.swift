@@ -1,6 +1,8 @@
 import AppKit
 
 extension StashStore: StashModel {
+    var protectedBundleIDs: Set<String>? { excluded }
+    var hasTemporarySelection: Bool { selection != nil }
     var runningPrograms: [StashProgram] { running.map(StashProgram.init) }
     var stubbornPrograms: [StashProgram] { stubborn.map(StashProgram.init) }
     var stashedPrograms: [StashProgram] {
@@ -10,7 +12,7 @@ extension StashStore: StashModel {
 }
 
 private extension StashProgram {
-    init(_ entry: RunningEntry) { self.init(bundleID: entry.bundleID, name: entry.name, icon: entry.icon) }
+    init(_ entry: RunningEntry) { self.init(bundleID: entry.bundleID, name: entry.name, icon: entry.icon, instance: entry.instance) }
 }
 
 extension StashView where Model == StashStore {
@@ -25,7 +27,7 @@ extension StashStore {
 
     var wireState: StashState {
         func program(_ entry: RunningEntry) -> StashState.Program {
-            StashState.Program(bundleID: entry.bundleID, name: entry.name, closing: isClosing(entry.bundleID))
+            StashState.Program(bundleID: entry.bundleID, name: entry.name, closing: isClosing(entry.bundleID), instance: entry.instance)
         }
         return StashState(
             running: running.map(program),
@@ -34,7 +36,9 @@ extension StashStore {
             usage: usage,
             scenarios: scenarios,
             busy: busy ?? pendingBusy,
-            report: report
+            report: report,
+            protectedIDs: excluded.intersection((running + stubborn).map(\.bundleID)).sorted(),
+            temporarySelection: hasTemporarySelection
         )
     }
 
@@ -49,14 +53,32 @@ extension StashStore {
         switch action {
         case .setClosing(let id, let closing):
             guard running.contains(where: { $0.bundleID == id }) else { return "Такой программы нет в списке" }
-            setClosing(id, closing)
-        case .selectOnlyHeavy:
+            if closing {
+                refreshProtection()
+                guard !excluded.contains(id) else { return "Обнови Центр для управления защитой" }
+                setSelected(id, true)
+            } else {
+                setClosing(id, false)
+            }
+        case .setProtection(let id, let protected):
+            guard running.contains(where: { $0.bundleID == id }) else { return "Такой программы нет в списке" }
+            setClosing(id, !protected)
+        case .setSelected(let id, let selected):
+            guard running.contains(where: { $0.bundleID == id }) else { return "Такой программы нет в списке" }
+            guard !excluded.contains(id) else { return "Программа защищена" }
+            setSelected(id, selected)
+        case .resetSelection:
+            resetSelection()
+        case .selectOnlyHeavy, .selectHeavyOnce:
+            refreshProtection()
             selectOnlyHeavy()
-        case .stash(let ids):
+        case .stash:
+            return "Обнови Центр для безопасного закрытия программ"
+        case .stashConfirmed(let instances):
             guard busy == nil, pendingBusy == nil else { return "Стеш занят" }
             guard !operationElsewhere else { return Self.elsewhereText }
-            guard Self.isListed(ids, in: running) else { return "Список программ изменился" }
-            let targets = running.filter { ids.contains($0.bundleID) }.map(\.app)
+            guard let entries = confirmed(instances, in: running) else { return "Список программ изменился" }
+            let targets = entries.map(\.app)
             guard targets.allSatisfy(Self.isEligible) else { return "Эту программу закрыть нельзя" }
             pendingBusy = Self.closingText
             Task {
@@ -72,9 +94,12 @@ extension StashStore {
                 await restore()
                 pendingBusy = nil
             }
-        case .forceTerminate(let ids):
-            guard Self.isListed(ids, in: stubborn) else { return "Этой программы нет среди незакрывшихся" }
-            for entry in stubborn where ids.contains(entry.bundleID) { forceTerminate(entry) }
+        case .forceConfirmed(let instances):
+            guard let entries = confirmed(instances, in: stubborn) else { return "Список программ изменился" }
+            for entry in entries { forceTerminate(entry) }
+        case .forceTerminate:
+            // Даже единственная оставшаяся строка может относиться к другому запуску.
+            return "Обнови Центр для безопасного закрытия программ"
         case .addScenario(let name):
             if let error = Self.nameError(name) { return error }
             guard !selectedBundleIDs.isEmpty else { return "Ни одна программа не отмечена" }
@@ -91,8 +116,9 @@ extension StashStore {
         case .deleteScenario(let id):
             guard scenarios.contains(where: { $0.id == id }) else { return "Такого сценария нет" }
             deleteScenario(id)
-        case .selectScenario(let id):
+        case .selectScenario(let id), .selectScenarioOnce(let id):
             guard let scenario = scenarios.first(where: { $0.id == id }) else { return "Такого сценария нет" }
+            refreshProtection()
             select(scenario)
         case .refreshUsage:
             // Без аренды экрана замерять нечего; это не отказ: экран мог открыться чуть позже запроса.
@@ -111,10 +137,12 @@ extension StashStore {
         }
     }
 
-    /// Непустой список без повторов, и каждый id — из списка самого модуля.
-    private static func isListed(_ ids: [String], in entries: [RunningEntry]) -> Bool {
-        let listed = Set(entries.map(\.bundleID))
-        return !ids.isEmpty && Set(ids).count == ids.count && ids.allSatisfy(listed.contains)
+    private func confirmed(_ instances: [UUID], in entries: [RunningEntry]) -> [RunningEntry]? {
+        refreshProtection()
+        let requested = Set(instances)
+        guard !requested.isEmpty, requested.count == instances.count else { return nil }
+        let targets = entries.filter { requested.contains($0.instance) && !excluded.contains($0.bundleID) }
+        return targets.count == requested.count ? targets : nil
     }
 
     private static func nameError(_ name: String) -> String? {

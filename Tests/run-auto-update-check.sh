@@ -106,12 +106,12 @@ zip_app() { # файл папка имя
   ditto -c -k --keepParent "$2/$3.app" "$F/$1.zip"
 }
 
-for pair in sound:Sound load:Load mixer:Mixer mouse:Mouse clipboard:Clipboard keyboard:Keyboard awake:Awake bots:Bots stash:Stash fans:Fans browser:Browser voice:Voice; do
+for pair in sound:Sound load:Load mixer:Mixer windows:Windows clipboard:Clipboard keyboard:Keyboard awake:Awake speak:Speak power:Power fans:Fans browser:Browser voice:Voice; do
   id="${pair%%:*}"; name="${pair##*:}"
   mkdir -p "$F/$id"
   make_app "$id" "$name" 2.0.0 "$F/$id"
   zip_app "$id-2.0.0" "$F/$id" "$name"
-  if [ "$id" != stash ]; then make_app "$id" "$name" 1.0.0 "$F/v1"; fi
+  if [ "$id" != power ]; then make_app "$id" "$name" 1.0.0 "$F/v1"; fi
 done
 
 # Подделки и особые выпуски: подмена файла при «честном» каталоге.
@@ -218,8 +218,8 @@ mutate "перезапуск при непонятном состоянии" Sou
   'if automatic, module.rawValue == "", await satellites.stateUnreadable(module) {' \
   "непонятное состояние"
 mutate "без защиты от пароля" Sources/Kit/SatelliteCatalog.swift \
-  'static let personOnly: Set<String> = ["fans", "clipboard", "studio"]' \
-  'static let personOnly: Set<String> = ["clipboard", "studio"]' \
+  'static let personOnly: Set<String> = ["fans", "clipboard"]' \
+  'static let personOnly: Set<String> = ["clipboard"]' \
   "только по кнопке"
 mutate "автообновление не смотрит на общий список" Sources/App/Store/AutoUpdate.swift \
   'static let personOnly = Set(Module.allCases.filter { SatelliteCatalog.personOnly.contains($0.rawValue) })' \

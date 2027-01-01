@@ -70,7 +70,6 @@ struct AppMenuBarScene: Scene {
 
             if ModuleScope.shows(.awake) { AwakeMenuItem() }
 
-            if ModuleScope.shows(.stash), modules.isExternal(.stash) { RemoteStashMenuSection() }
 
             // Быстрые действия приходят в статусе утилиты.
             ForEach(MenuQuickActions.sections(order: modules.order, modules: modules, entries: satellites.entries), id: \.module) { section in
@@ -144,23 +143,6 @@ private struct RemoteFansMenuSection: View {
                 Button(localizedUI("Все в режим «Авто»")) { fans.setAllAuto() }
             }
             .onAppear { fans.refresh() }
-        }
-    }
-}
-
-private struct RemoteStashMenuSection: View {
-    @ObservedObject private var stash = RemoteStashModel.shared
-    @ObservedObject private var satellites = SatelliteRegistry.shared
-
-    var body: some View {
-        if stash.screen(of: .stash, satellites) == .module {
-            Section(localizedUI("Стеш программ")) {
-                Button(localizedUI("Спрятать выбранные")) { Task { await stash.stashSelected() } }
-                let count = stash.stashedPrograms.count
-                Button(localizedFormat("Вернуть%@", "\(count == 0 ? "" : " (\(count))")")) { Task { await stash.restore() } }
-                    .disabled(count == 0)
-            }
-            .onAppear { stash.refresh() }
         }
     }
 }

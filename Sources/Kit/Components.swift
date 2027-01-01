@@ -2,7 +2,7 @@ import SwiftUI
 
 // Компоненты дизайн-системы. Экран модуля собирается так:
 //
-//   DSPage(module: .stash, primary: DSAction("Закрыть всё", icon: "bolt.fill") { stash() }) {
+//   DSPage(module: .awake, primary: DSAction("Включить", icon: "bolt.fill") { start() }) {
 //       DSSection("Программы", trailing: "3 выбрано") {
 //           DSRow(icon: "gamecontroller.fill", title: "Steam", subtitle: "Закрывается перед игрой") {
 //               DSChip("Тяжёлая", color: .orange)
@@ -453,21 +453,37 @@ struct DSHeaderLayout<Badge: View, Controls: View>: View {
         self.controls = controls()
     }
 
-    var body: some View {
+    private var heading: some View {
         HStack(spacing: 14) {
             badge
             VStack(alignment: .leading, spacing: 3) {
-                Text(localizedUI(title)).font(DS.pageTitle).lineLimit(1)
+                Text(localizedUI(title)).font(DS.pageTitle).lineLimit(2)
                 if let subtitle {
                     Text(localizedUI(subtitle)).font(.system(size: 13)).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
                 }
             }
-            Spacer(minLength: 12)
-            VStack(alignment: .trailing, spacing: 8) {
-                controls
-                if let primary { DSButton(primary.title, icon: primary.icon, style: .primary, action: primary.action) }
+        }
+    }
+
+    private var actions: some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            controls
+            if let primary { DSButton(primary.title, icon: primary.icon, style: .primary, action: primary.action) }
+        }
+    }
+
+    var body: some View {
+        // В узком окне у кнопок своя строка, иначе они вытесняют название утилиты.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                heading
+                Spacer(minLength: 12)
+                actions.fixedSize()
             }
-            .fixedSize()
+            VStack(alignment: .leading, spacing: 8) {
+                heading
+                actions.frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
     }
 }

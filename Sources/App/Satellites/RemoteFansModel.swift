@@ -76,10 +76,10 @@ final class RemoteFansModel: RemoteModuleModel<FansState, FansAction>, FansModel
         var parts: [String] = []
         if let t = cpuMax { parts.append("\(Int(t.rounded()))°") }
         if fullPower {
-            parts.append("Макс")
+            parts.append(localizedUI("Макс"))
         } else {
             let modes = Set(configs.map(\.mode))
-            parts.append(modes.count > 1 ? "Разные режимы" : (modes.first ?? .auto).title)
+            parts.append(localizedUI(modes.count > 1 ? "Разные режимы" : (modes.first ?? .auto).title))
         }
         if let rpm = fans.map(\.actual).max() { parts.append(localizedFormat("%@ об/мин", "\(Int(rpm.rounded()))")) }
         var state = DashState(text: parts.joined(separator: " · "))

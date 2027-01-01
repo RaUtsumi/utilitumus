@@ -130,14 +130,17 @@ let allActions: [StashAction] = [
     .setClosing(bundleID: "a", closing: false), .selectOnlyHeavy, .stash(bundleIDs: ["a", "b"]), .restore,
     .forceTerminate(bundleIDs: ["a"]), .addScenario(name: "Имя"), .updateScenario(id: scenarioID),
     .renameScenario(id: scenarioID, name: "Имя"), .deleteScenario(id: scenarioID), .selectScenario(id: scenarioID),
-    .refreshUsage,
+    .stashConfirmed(instances: [scenarioID]), .forceConfirmed(instances: [unknownID]),
+    .setProtection(bundleID: "a", protected: true),
+    .selectHeavyOnce, .selectScenarioOnce(id: scenarioID),
+    .refreshUsage, .setSelected(bundleID: "a", selected: true), .resetSelection,
 ]
 
 // MARK: - Разбор
 
 @MainActor func wire() {
     allActions.forEach { check(roundTrips($0), "действие туда и обратно: \(String(decoding: encoded($0), as: UTF8.self))") }
-    check(allActions.count == 11, "проверены все действия")
+    check(allActions.count == 18, "проверены все действия")
 
     let state = StashState(
         running: [.init(bundleID: "a", name: "А", closing: true)],
@@ -187,6 +190,129 @@ let allActions: [StashAction] = [
 
 // MARK: - Проверки действий
 
+@MainActor func confirmedAction(_ store: StashStore, _ id: String) -> StashAction {
+    .stashConfirmed(instances: store.running.filter { $0.bundleID == id }.map(\.instance))
+}
+
+@MainActor func selectionRegression() async {
+    let world = World()
+    do {
+        let a = FakeApp("test.visible"), b = FakeApp("test.late")
+        world.apps = [a]
+        let model = makeStore(world)
+        let shown = model.selectedConfirmation!
+        world.apps.append(b)
+        model.refresh()
+        await model.stashConfirmed(shown.instances)
+        check(shown.names == ["test.visible"] && a.terminations == 1 && b.terminations == 0, "диалог не добавляет новую программу")
+    }
+    do {
+        let first = FakeApp("test.a"), later = FakeApp("test.b")
+        world.apps = [first]
+        let m = makeStore(world)
+        let sc = StashScenario(id: scenarioID, name: "Сценарий", bundleIDs: ["test.a", "test.b"])
+        let frozen = StashConfirmation(m.runningPrograms(of: sc))!.instances
+        world.apps.append(later)
+        m.refresh()
+        let request = StashAction.stashConfirmed(instances: frozen)
+        refused(m, world, .stash(bundleIDs: ["test.a", "test.b"]), "старый Центр без снимка")
+        refused(m, world, .stashConfirmed(instances: []), "пустое подтверждение")
+        refused(m, world, .stashConfirmed(instances: frozen + frozen), "повтор идентификатора запуска")
+        m.setClosing("test.a", false)
+        refused(m, world, request, "защита изменилась после подтверждения")
+        await m.stashConfirmed(frozen)
+        check(world.calls == 0 && m.wireState.closeAction(for: frozen) == nil, "защита после вопроса в обоих режимах")
+        m.setClosing("test.a", true)
+        let reconnected = makeStore(world, keep: true)
+        refused(reconnected, world, request, "переподключение к другому экземпляру")
+        check(reconnected.wireState.closeAction(for: frozen) == nil, "Центр не отправит старый снимок")
+        let replacement = FakeApp("test.a")
+        world.apps = [replacement, later]
+        first.dead = true
+        m.refresh()
+        refused(m, world, request, "новый процесс с тем же bundle id")
+        await m.stashConfirmed(frozen)
+        check(world.calls == 0, "новый запуск не закрывается")
+        world.apps = [replacement]
+        m.refresh()
+        let snapshot = StashConfirmation(m.runningPrograms(of: sc))!
+        world.apps.append(later)
+        m.refresh()
+        let action = m.wireState.closeAction(for: snapshot.instances)!
+        check(m.handle(action) == nil, "снимок сценария принят")
+        await settle(m)
+        check(replacement.terminations == 1 && later.terminations == 0, "новая программа сценария не добавлена")
+        check(m.selectedConfirmation == nil, "повтор через меню без нового выбора невозможен")
+    }
+    do {
+        let app = FakeApp("test.race")
+        world.apps = [app]
+        let m = makeStore(world)
+        let action = confirmedAction(m, "test.race")
+        check(m.handle(action) == nil, "команда принята, задача ещё не началась")
+        m.setClosing("test.race", false)
+        await settle(m)
+        check(app.terminations == 0 && m.stashed.isEmpty, "защита между приёмом команды и началом закрытия")
+    }
+    do {
+        let app = FakeApp("test.shared")
+        world.apps = [app]
+        let m = makeStore(world)
+        let writer = makeStore(world, keep: true)
+        let snapshot = m.selectedConfirmation!
+        writer.setClosing("test.shared", false)
+        let stale = makeStore(world, keep: true)
+        stale.setClosing("test.shared", true)
+        writer.setClosing("test.shared", false)
+        stale.setClosing("test.unrelated", false)
+        check(stale.excluded == ["test.shared", "test.unrelated"], "второй замок не затирает первый")
+        m.forceTerminate(m.running[0])
+        check(app.forced == 0, "принудительное закрытие перечитывает защиту")
+        let another = makeStore(world, keep: true)
+        another.setClosing("test.shared", true)
+        m.refreshProtection()
+        writer.setClosing("test.shared", false)
+        await m.stashConfirmed(snapshot.instances)
+        check(app.terminations == 0 && m.stashed.isEmpty, "защита сохранена вторым экземпляром после показа")
+    }
+    let editor = FakeApp("test.editor"), notes = FakeApp("test.notes"), web = FakeApp("test.web")
+    world.apps = [editor, notes, web]
+    let defaults = UserDefaults(suiteName: suite)!
+    let key = "StashExcludedBundleIDs"
+    keys.forEach(defaults.removeObject(forKey:))
+    let saved = ["test.editor", "test.offline"]
+    defaults.set(saved, forKey: key)
+    let store = makeStore(world, keep: true)
+    let scenario = StashScenario(id: scenarioID, name: "Работа", bundleIDs: ["test.editor", "test.notes"])
+    store.select(scenario)
+    check(store.selectedBundleIDs == ["test.notes"], "сценарий не снимает защиту и не выбирает лишних")
+    check(store.wireState.protectedIDs == ["test.editor"] && store.wireState.temporarySelection == true, "по связи только видимые исключения и режим выбора")
+    check(store.runningPrograms(of: scenario).map(\.bundleID) == ["test.notes"], "подтверждение без защищённой программы")
+    refused(store, world, .setSelected(bundleID: "test.editor", selected: true), "защищённое нельзя отметить по связи")
+    refused(store, world, .setSelected(bundleID: "test.missing", selected: true), "нет такой программы")
+    refused(store, world, .stash(bundleIDs: ["test.editor", "test.web"]), "устаревший запрос с защищённой программой отклонён целиком")
+    store.selectOnlyHeavy()
+    check(store.selectedBundleIDs.isEmpty, "без замеров выбор пуст")
+    check(store.handle(.setSelected(bundleID: "test.web", selected: true)) == nil && store.selectedBundleIDs == ["test.web"], "ручная поправка разового выбора")
+    check(defaults.stringArray(forKey: key) == saved, "массовый выбор и ручная поправка не пишут исключения")
+    world.apps = [editor, notes]
+    store.refresh()
+    world.apps.append(web)
+    store.refresh()
+    check(store.selectedBundleIDs.isEmpty, "повторный запуск не возвращает временную отметку")
+    let restarted = makeStore(world, keep: true)
+    check(Set(restarted.selectedBundleIDs) == ["test.notes", "test.web"] && restarted.excluded == Set(saved), "после перезапуска остаётся только постоянная защита")
+    check(store.handle(.resetSelection) == nil && !store.hasTemporarySelection && store.selectedBundleIDs == restarted.selectedBundleIDs, "сброс разового выбора")
+    store.select(scenario)
+    await store.stashConfirmed(StashConfirmation(store.runningPrograms(of: scenario))!.instances)
+    check(notes.terminations == 1 && editor.terminations == 0 && web.terminations == 0, "прямой запуск сценария не закрывает защищённое")
+    check(store.hasTemporarySelection && defaults.stringArray(forKey: key) == saved, "после закрытия защита сохранена")
+    check(store.selectedBundleIDs.isEmpty, "повтор не выбирает все оставшиеся программы")
+    await store.stash([editor])
+    check(editor.terminations == 0, "последний барьер перед закрытием")
+    keys.forEach(defaults.removeObject(forKey:))
+}
+
 @MainActor func validations() async {
     let tempApp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("stash-wire-\(getpid()).app")
     try? FileManager.default.createDirectory(at: tempApp, withIntermediateDirectories: true)
@@ -210,7 +336,8 @@ let allActions: [StashAction] = [
     check(store.handle(.setClosing(bundleID: "test.other", closing: false)) == nil, "setClosing: свой id принят")
     check(store.wireState.running.first { $0.bundleID == "test.other" }?.closing == false, "setClosing: отметка снята")
     check(UserDefaults(suiteName: suite)!.stringArray(forKey: "StashExcludedBundleIDs") == ["test.other"], "setClosing: сохранено в suite")
-    check(store.handle(.setClosing(bundleID: "test.other", closing: true)) == nil, "setClosing: отметка возвращена")
+    refused(store, world, .setClosing(bundleID: "test.other", closing: true), "старый переключатель не снимает защиту")
+    check(store.handle(.setProtection(bundleID: "test.other", protected: false)) == nil, "setClosing: отметка возвращена")
 
     // Закрытие: только названные и только из списка
     refused(store, world, .stash(bundleIDs: []), "stash: пустой список")
@@ -221,7 +348,7 @@ let allActions: [StashAction] = [
     refused(store, world, .stash(bundleIDs: ["1"]), "stash: pid")
     refused(store, world, .stash(bundleIDs: ["com.apple.finder"]), "stash: Finder")
     dying.dead = true
-    refused(store, world, .stash(bundleIDs: ["test.dying"]), "stash: программа вышла после списка")
+    refused(store, world, confirmedAction(store, "test.dying"), "stash: программа вышла после списка")
     dying.dead = false
 
     // Возвращать пока нечего
@@ -231,9 +358,9 @@ let allActions: [StashAction] = [
     refused(store, world, .forceTerminate(bundleIDs: ["test.quick"]), "forceTerminate: запущена, но не из незакрывшихся")
 
     // Закрытие занимает стеш с первого мгновения
-    check(store.handle(.stash(bundleIDs: ["test.quick"])) == nil, "stash: свой id принят")
+    check(store.handle(confirmedAction(store, "test.quick")) == nil, "stash: свой id принят")
     check(store.wireState.busy == StashStore.closingText, "stash: занятость видна сразу в ответе")
-    refused(store, world, .stash(bundleIDs: ["test.other"]), "stash: второй до начала первого")
+    refused(store, world, confirmedAction(store, "test.other"), "stash: второй до начала первого")
     await settle(store)
     check(quick.terminations == 1 && other.terminations == 0 && slow.terminations == 0, "stash: закрыта только названная, отмеченные остальные не тронуты")
     check(store.wireState.busy == nil, "stash: занятость снята")
@@ -242,29 +369,46 @@ let allActions: [StashAction] = [
     check(UserDefaults(suiteName: suite)!.data(forKey: "StashedApps") != nil, "stash: запись в suite")
 
     // Упрямая программа: 10 секунд стеш занят
-    check(store.handle(.stash(bundleIDs: ["test.slow"])) == nil, "stash упрямой принят")
+    check(store.handle(confirmedAction(store, "test.slow")) == nil, "stash упрямой принят")
     await pause(0.3)
     check(store.busy == StashStore.closingText, "идёт закрытие")
-    refused(store, world, .stash(bundleIDs: ["test.other"]), "stash: занято")
+    refused(store, world, confirmedAction(store, "test.other"), "stash: занято")
     refused(store, world, .restore, "restore: занято")
     await settle(store)
     check(store.wireState.stubborn.map(\.bundleID) == ["test.slow"], "упрямая в незакрывшихся")
     check(slow.forced == 0, "принудительно сама не закрывается")
+    let force = store.wireState.forceAction(only: nil)!
+    refused(store, world, .forceConfirmed(instances: [UUID()]), "принудительно: неизвестный запуск")
+    refused(store, world, .forceConfirmed(instances: []), "принудительно: пустое подтверждение")
+    var old = store.wireState
+    old.protectedIDs = nil
+    check(old.forceAction(only: nil) == nil && old.forceAction(only: store.stubborn[0].instance) == nil, "старая утилита без защиты: запрет обеих кнопок")
+    old.stubborn[0].instance = nil
+    old.protectedIDs = []
+    check(old.forceAction(only: nil) == nil && old.forceAction(only: store.stubborn[0].instance) == nil, "без экземпляра нельзя закрывать принудительно")
+    store.setClosing("test.slow", false)
+    refused(store, world, force, "защита появилась после отправки принудительного закрытия")
+    check(store.wireState.forceAction(only: nil) == nil, "защищённую нельзя закрыть массово")
+    refused(store, world, .forceTerminate(bundleIDs: ["test.slow"]), "защита от принудительного закрытия по связи")
+    store.forceTerminateAll()
+    check(slow.forced == 0, "принудительное закрытие всех учитывает защиту")
+    store.setClosing("test.slow", true)
 
     refused(store, world, .forceTerminate(bundleIDs: []), "forceTerminate: пустой список")
     refused(store, world, .forceTerminate(bundleIDs: ["test.unknown"]), "forceTerminate: чужой id")
     refused(store, world, .forceTerminate(bundleIDs: ["test.other"]), "forceTerminate: закрылась бы чужая для списка")
     refused(store, world, .forceTerminate(bundleIDs: ["test.slow", "test.slow"]), "forceTerminate: повтор")
     refused(store, world, .forceTerminate(bundleIDs: ["test.slow", "test.unknown"]), "forceTerminate: свой и чужой вместе")
+    refused(store, world, .forceTerminate(bundleIDs: ["test.slow"]), "без UUID даже одна строка не подтверждает запуск")
     check(slow.forced == 0, "после отказов упрямая жива")
-    check(store.handle(.forceTerminate(bundleIDs: ["test.slow"])) == nil && slow.forced == 1 && other.forced == 0, "forceTerminate: только названная")
+    check(store.handle(force) == nil && slow.forced == 1 && other.forced == 0, "forceTerminate: только названная")
     check(store.wireState.stubborn.isEmpty, "незакрывшихся не осталось")
 
     // Возврат: путь из записи, никаких путей из связи; пропавшая на диске не запускается
     check(store.handle(.restore) == nil, "restore принят")
     check(store.wireState.busy == StashStore.restoringText, "restore: занятость видна сразу")
     refused(store, world, .restore, "restore: второй до начала первого")
-    refused(store, world, .stash(bundleIDs: ["test.other"]), "stash во время возврата")
+    refused(store, world, confirmedAction(store, "test.other"), "stash во время возврата")
     await settle(store)
     check(world.opened.map(\.path) == [tempApp.path], "restore: запущена только программа с диска")
     check(world.activates == [false], "restore: без вывода вперёд")
@@ -273,6 +417,7 @@ let allActions: [StashAction] = [
     refused(store, world, .restore, "restore: снова пусто")
 
     // Сценарии
+    store.resetSelection()
     let selectedNow = store.selectedBundleIDs
     check(!selectedNow.isEmpty, "что-то отмечено")
     for (bad, name) in [("", "пустое"), ("  \n ", "из пробелов"), (String(repeating: "я", count: 101), "101 символ"), ("а\u{07}б", "управляющий символ"), ("а\nб", "перевод строки внутри")] {
@@ -295,7 +440,10 @@ let allActions: [StashAction] = [
     // Сценарий ставит отметки на свои программы, остальные снимает
     store.setClosing("test.other", false)
     check(store.handle(.selectScenario(id: id)) == nil, "selectScenario: принят")
-    check(store.isClosing("test.other") == store.scenarios[0].bundleIDs.contains("test.other"), "selectScenario: отметка как в сценарии")
+    check(store.handle(.selectScenarioOnce(id: id)) == nil, "разовый сценарий принят")
+    refused(store, world, .selectScenarioOnce(id: unknownID), "разовый сценарий: чужой id")
+    check(!store.isClosing("test.other"), "selectScenario: исключённая программа остаётся защищённой")
+    check(UserDefaults(suiteName: suite)!.stringArray(forKey: "StashExcludedBundleIDs") == ["test.other"], "selectScenario: сохранённые исключения прежние")
 
     // Ничего не отмечено
     store.running.forEach { store.setClosing($0.bundleID, false) }
@@ -309,7 +457,10 @@ let allActions: [StashAction] = [
     refused(store, world, .addScenario(name: "сверх лимита"), "addScenario: слишком много")
     check(store.handle(.deleteScenario(id: id)) == nil && !store.scenarios.contains { $0.id == id }, "deleteScenario: принят")
 
+    let savedBeforeHeavy = UserDefaults(suiteName: suite)!.stringArray(forKey: "StashExcludedBundleIDs")
+    check(store.handle(.selectHeavyOnce) == nil && store.selectedBundleIDs.isEmpty, "разовый выбор: тяжёлых нет")
     check(store.handle(.selectOnlyHeavy) == nil && store.selectedBundleIDs.isEmpty, "selectOnlyHeavy: замеров нет, тяжёлых нет")
+    check(UserDefaults(suiteName: suite)!.stringArray(forKey: "StashExcludedBundleIDs") == savedBeforeHeavy, "selectOnlyHeavy: сохранённые исключения прежние")
     keys.forEach(UserDefaults(suiteName: suite)!.removeObject(forKey:))
 }
 
@@ -345,6 +496,8 @@ let allActions: [StashAction] = [
     let id = "test.quick"
     let broken: [(String, Data)] = [
         ("чужой ключ рядом", Data(#"{"restore":{},"x":1}"#.utf8)),
+        ("лишнее поле у разового выбора", Data(#"{"selectHeavyOnce":{"x":1}}"#.utf8)),
+        ("разовый сценарий без id", Data(#"{"selectScenarioOnce":{}}"#.utf8)),
         ("чужой ключ внутри", Data(#"{"selectOnlyHeavy":{"x":1}}"#.utf8)),
         ("два действия", Data(#"{"restore":{},"selectOnlyHeavy":{}}"#.utf8)),
         ("повтор ключа", Data(#"{"setClosing":{"bundleID":"\#(id)","closing":true,"closing":false}}"#.utf8)),
@@ -362,13 +515,13 @@ let allActions: [StashAction] = [
         check(answer?.error != nil && snapshot(store, world) == before, "по байтам: \(name) отвергнуто: \(answer?.error ?? "ответа нет")")
     }
     check(reply(encoded(StashAction.setClosing(bundleID: id, closing: false)))?.error == nil, "по байтам: верное действие принято")
-    check(reply(encoded(StashAction.setClosing(bundleID: id, closing: true)))?.state.running.first { $0.bundleID == id }?.closing == true,
+    check(reply(encoded(StashAction.setProtection(bundleID: id, protected: false)))?.state.running.first { $0.bundleID == id }?.closing == true,
           "ответ несёт состояние после действия")
 
     // Защита от второго действия работает и по байтам; ответ приходит сразу, а не после закрытия.
-    let first = reply(encoded(StashAction.stash(bundleIDs: [id])))
+    let first = reply(encoded(confirmedAction(store, id)))
     check(first?.error == nil && first?.state.busy == StashStore.closingText, "по байтам: stash отвечает сразу, занятость в ответе")
-    let second = reply(encoded(StashAction.stash(bundleIDs: ["test.other"])))
+    let second = reply(encoded(confirmedAction(store, "test.other")))
     check(second?.error == "Стеш занят" && other.terminations == 0, "по байтам: второй stash до конца первого отвергнут")
     check(reply(encoded(StashAction.restore))?.error == "Стеш занят", "по байтам: restore во время закрытия отвергнут")
     await settle(store)
@@ -394,11 +547,11 @@ let allActions: [StashAction] = [
     utility.isAlive = { _ in true }
     launcher.isAlive = { _ in true }
 
-    check(utility.handle(.stash(bundleIDs: ["test.slow"])) == nil, "процесс 1: закрытие принято")
+    check(utility.handle(confirmedAction(utility, "test.slow")) == nil, "процесс 1: закрытие принято")
     await pause(0.3)
     check(defaults.dictionary(forKey: mark)?["pid"] as? Int == 1001, "метка операции стоит за процессом 1")
     let before = snapshot(launcher, worldB)
-    check(launcher.handle(.stash(bundleIDs: ["test.other"])) == StashStore.elsewhereText, "процесс 2: stash отвергнут, пока пишет первый")
+    check(launcher.handle(confirmedAction(launcher, "test.other")) == StashStore.elsewhereText, "процесс 2: stash отвергнут, пока пишет первый")
     check(launcher.handle(.restore) == StashStore.elsewhereText, "процесс 2: restore отвергнут")
     await launcher.stash([other])
     check(other.terminations == 0 && snapshot(launcher, worldB) == before, "процесс 2: прямой stash ничего не закрыл и не записал")
@@ -428,6 +581,12 @@ let allActions: [StashAction] = [
 
 // MARK: - Экран
 
+// Старому экрану для снимков нужны прежние методы. На стенде закрытие через них запрещено.
+extension StashStore {
+    func stashSelected() async { fatalError("исторический экран только для снимка") }
+    func stash(_ scenario: StashScenario) async { fatalError("исторический экран только для снимка") }
+}
+
 #if !STASH_NO_SCREEN
 
 /// Модель без работы, только из состояния, пришедшего по связи.
@@ -443,7 +602,7 @@ let allActions: [StashAction] = [
     }
 
     private func program(_ item: StashState.Program) -> StashProgram {
-        StashProgram(bundleID: item.bundleID, name: item.name, icon: icons(item.bundleID))
+        StashProgram(bundleID: item.bundleID, name: item.name, icon: icons(item.bundleID), instance: item.instance)
     }
     var runningPrograms: [StashProgram] { state.running.map(program) }
     var stubbornPrograms: [StashProgram] { state.stubborn.map(program) }
@@ -463,11 +622,14 @@ let allActions: [StashAction] = [
     func refreshAccess() {}
     func refreshUsage() async {}
     func setClosing(_ bundleID: String, _ closing: Bool) {}
+    var protectedBundleIDs: Set<String>? { state.protectedIDs.map { Set($0) } }
+    var hasTemporarySelection: Bool { state.temporarySelection == true }
+    func setSelected(_ bundleID: String, _ selected: Bool) {}
+    func resetSelection() {}
     func selectOnlyHeavy() {}
-    func stashSelected() async {}
-    func stash(_ scenario: StashScenario) async {}
+    func stashConfirmed(_ instances: [UUID]) async {}
     func restore() async {}
-    func forceTerminate(_ bundleID: String) {}
+    func forceTerminate(_ instance: UUID) {}
     func forceTerminateAll() {}
     func addScenario(name: String) -> Bool { false }
     func updateScenario(_ id: UUID) {}
@@ -594,6 +756,21 @@ func icon(_ hue: Double) -> NSImage {
 @MainActor func screen(out: String) async {
     let world = World()
     let store = makeStore(world)
+    let twinA = FakeApp("test.twins"), twinB = FakeApp("test.twins")
+    world.apps = [twinA, twinB]
+    store.refresh()
+    store.stubborn = store.running
+    let target = store.stubborn[1].instance
+    refused(store, world, .forceTerminate(bundleIDs: ["test.twins"]), "старый Центр: неоднозначная строка")
+    let one = store.wireState.forceAction(only: target)
+    check(one == .forceConfirmed(instances: [target]), "команда только для второй строки")
+    if let one { _ = store.handle(one) }
+    check(twinA.forced == 0 && twinB.forced == 1 && store.stubborn.count == 1, "первый экземпляр остаётся")
+    refused(store, world, .forceTerminate(bundleIDs: ["test.twins"]), "старая команда после выхода второго экземпляра")
+    refused(store, world, .forceConfirmed(instances: [target]), "повтор после выхода второго экземпляра")
+    store.forceTerminate(target)
+    check(twinA.forced == 0, "пропавшая строка не перенаправлена на оставшийся экземпляр")
+    world.apps = []
     let themes: [(String, DSTheme)] = [("dusk", .dusk), ("calm", .calm)]
     let scenes = ["empty", "main", "all", "noaccess", "long", "long-stashed"]
     let kit = Kit.defaults
@@ -602,6 +779,7 @@ func icon(_ hue: Double) -> NSImage {
         var shots: [NSBitmapImageRep] = []
         for scene in scenes {
             seed(store, scene)
+            UserDefaults(suiteName: suite)!.set(Array(store.excluded), forKey: "StashExcludedBundleIDs")
             // Состояние проходит через JSON, как по связи.
             let state = try! JSONDecoder().decode(StashState.self, from: encoded(store.wireState))
             let fake = FakeStashModel(state: state, icons: { id in
@@ -610,12 +788,43 @@ func icon(_ hue: Double) -> NSImage {
                 store.stashed.first { $0.bundleID == id }.map { store.icon(forPath: $0.path) }
             })
 
+            if scene == "main" {
+                store.setClosing("test.app0", false)
+                store.selectOnlyHeavy()
+                check(store.selectedBundleIDs == ["test.app2"], "тяжёлые: защищённый браузер остаётся открытым")
+                store.resetSelection()
+                store.setClosing("test.app0", true)
+            }
+            // Старая утилита присылала только closing. Воспроизводим ровно её отметки,
+            // без новой защиты и без новых полей протокола, на обоих экранах.
+            var legacyState = state
+            legacyState.protectedIDs = nil
+            legacyState.temporarySelection = nil
+            for i in legacyState.running.indices { legacyState.running[i].instance = nil }
+            for i in legacyState.stubborn.indices { legacyState.stubborn[i].instance = nil }
+            let legacy = FakeStashModel(state: legacyState, icons: fake.icons, stashedIcons: fake.stashedIcons)
+            let saved = store.excluded
+            store.selection = Set(state.running.filter(\.closing).map(\.bundleID))
+            store.excluded = []
             let before = await Stand.shot(LegacyStashView(store: store), theme: theme)
+            let compatible = await Stand.shot(StashView(store: legacy), theme: theme)
+            store.excluded = saved
+            store.resetSelection()
+            if scene == "main" {
+                try? before.representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: "\(out)/png/\(themeName)-before.png"))
+                store.selectOnlyHeavy()
+                let selected = await Stand.shot(StashView(store: store), theme: theme)
+                try? selected.representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: "\(out)/png/\(themeName)-heavy.png"))
+                store.resetSelection()
+            }
             let after = await Stand.shot(StashView(store: store), theme: theme)
             let remote = await Stand.shot(StashView(store: fake), theme: theme)
             let total = before.pixelsWide * before.pixelsHigh
-            let diff = differingPixels(before, after)
-            check(diff == 0, "\(themeName) \(scene): экран до и после, разных пикселей \(diff) из \(total)")
+            let diff = differingPixels(before, compatible)
+            check(!legacy.canConfirm && legacy.selectedConfirmation == nil, "старая утилита: нет подтверждения")
+            check(scene == "all" ? diff > 0 : diff == 0, "\(themeName) \(scene): совместимость со старой утилитой, разных пикселей \(diff) из \(total)")
             let fakeDiff = differingPixels(after, remote)
             check(fakeDiff == 0, "\(themeName) \(scene): поддельная модель из состояния, разных пикселей \(fakeDiff) из \(total)")
             try? after.representation(using: .png, properties: [:])?
@@ -646,6 +855,7 @@ enum Main {
             wire()
             stateContents()
             await usageRefresh()
+            await selectionRegression()
             await validations()
             await dataPath()
             await twoWriters()

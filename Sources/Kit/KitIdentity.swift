@@ -6,7 +6,9 @@ extension Kit {
     /// `local.utilitumus.app.x.y` (формат id утилит такое допускает) не должны стать нашими.
     static let ownBundleIDs: Set<String> = Set(
         [hubBundleID, "local.utilitumus.links", "local.utilitumus.fan", "local.utilitumus.voice"]
-            + Module.allCases.map { KitLink.bundleID($0.rawValue) })
+            + Module.allCases.map { KitLink.bundleID($0.rawValue) }
+            // Старые установленные утилиты тоже защищены от действий Нагрузки.
+            + ["bots", "studio", "mouse", "stash"].map { KitLink.bundleID($0) })
 
     /// Только точное совпадение. Подлинность приложения это не проверяет: заявить наш точный id может и чужое.
     /// Годится, чтобы не трогать своё, но не чтобы чему-то доверять.

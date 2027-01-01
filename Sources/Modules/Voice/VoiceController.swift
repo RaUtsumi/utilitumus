@@ -44,13 +44,10 @@ final class VoiceController: ObservableObject {
         var recorder: VoiceCapturing = VoiceRecorder()
         var micStatus: () -> AVAuthorizationStatus = { AVCaptureDevice.authorizationStatus(for: .audio) }
         var requestMic: (@escaping @Sendable (Bool) -> Void) -> Void = { AVCaptureDevice.requestAccess(for: .audio, completionHandler: $0) }
-        var readyModel: @MainActor () -> VoiceModel? = {
-            let store = VoiceModelStore.shared
-            if store.status(store.selected) == .installed { return store.selected }
-            return VoiceModel.allCases.first { store.status($0) == .installed }
-        }
+        var readyModel: @MainActor () -> VoiceModel? = { VoiceModelStore.shared.readyModel() }
         /// Esc на время записи занимает глобальную клавишу: проверке она не нужна.
         var grabsEsc = true
+        var focus: @MainActor () -> Destination? = { Destination.current() }
         var transcribe: @Sendable ([Float], VoiceModel) async throws -> String = { try await VoiceEngine.shared.transcribe($0, model: $1) }
     }
     var seam = Seam()
@@ -95,7 +92,11 @@ final class VoiceController: ObservableObject {
         activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { _ in
-            MainActor.assumeIsolated { VoiceController.shared.updateExclusion() }
+            MainActor.assumeIsolated {
+                let controller = VoiceController.shared
+                controller.destination = nil
+                controller.updateExclusion()
+            }
         }
         frontmostExcluded = Self.isExcluded(NSWorkspace.shared.frontmostApplication?.bundleIdentifier, in: excludedApps)
         registerMain()
@@ -239,7 +240,7 @@ final class VoiceController: ObservableObject {
 
     // MARK: Запись
 
-    private func beginRecording() {
+    func beginRecording() {
         refreshPermissions()
         guard anyModelReady != nil else {
             VoiceHUD.shared.showMessage("Скачай модель в «Голосе»", isError: true)
@@ -247,7 +248,8 @@ final class VoiceController: ObservableObject {
         }
         switch micStatus {
         case .authorized:
-            startRecorder()
+            destination = liveTest != nil ? .test : seam.focus()
+            if !startRecorder() { destination = nil }
         case .notDetermined:
             seam.requestMic { [weak self] granted in
                 Task { @MainActor in
@@ -308,6 +310,7 @@ final class VoiceController: ObservableObject {
     /// Отмена всего: запись, распознавание. Звук выбрасывается.
     private func cancelAll() {
         if phase == .recording { _ = stopRecorder() }
+        destination = nil
         transcribeTask?.cancel()
         transcribeTask = nil
         unregisterEsc()
@@ -315,11 +318,12 @@ final class VoiceController: ObservableObject {
         testSession = nil
     }
 
-    private func finishRecording() {
+    func finishRecording() {
         let duration = Date().timeIntervalSince(recordingStart)
         var samples = stopRecorder()
         if samples.count > VoiceRecorder.maxSamples { samples.removeLast(samples.count - VoiceRecorder.maxSamples) }
         let session = testSession
+        defer { if phase == .idle { destination = nil } }
         guard duration > 0.3, samples.count > 4800 else {
             unregisterEsc()
             phase = .idle
@@ -350,6 +354,7 @@ final class VoiceController: ObservableObject {
             self.unregisterEsc()
             self.phase = .idle
             self.testSession = nil
+            defer { self.destination = nil }
             switch result {
             case let .success(text):
                 let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -427,6 +432,14 @@ final class VoiceController: ObservableObject {
             if intoState { endTest() }
             return "Микрофон не включился"
         }
+        if !intoState {
+            // SwiftUI применяет FocusState после обработки нажатия кнопки.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.testSession == .field, self.phase == .recording,
+                      case let .local(view) = self.seam.focus() else { return }
+                self.destination = .local(view)
+            }
+        }
         return nil
     }
 
@@ -447,41 +460,91 @@ final class VoiceController: ObservableObject {
 
     // MARK: Вставка
 
+    /// Автовставка разрешена только в исходное поле. Если AX не видит поле,
+    /// остаётся ручная вставка из временного элемента буфера.
+    enum Destination: Equatable {
+        case test
+        case local(ObjectIdentifier)
+        case external(pid_t, AXUIElement)
+        case manual(pid_t)
+
+        @MainActor static func current() -> Destination? {
+            if NSApp.isActive, let view = NSApp.keyWindow?.firstResponder as? NSTextView, view.isEditable {
+                return .local(ObjectIdentifier(view))
+            }
+            guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
+            guard AXIsProcessTrusted(), !Kit.standRefuses("читать фокус Голоса через AX") else { return .manual(pid) }
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(app, 0.15)
+            var value: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &value) == .success,
+                  let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return .manual(pid) }
+            return .external(pid, value as! AXUIElement)
+        }
+
+        static func == (lhs: Destination, rhs: Destination) -> Bool {
+            switch (lhs, rhs) {
+            case (.test, .test): return true
+            case let (.local(a), .local(b)): return a == b
+            case let (.manual(a), .manual(b)): return a == b
+            case let (.external(a, first), .external(b, second)): return a == b && CFEqual(first, second)
+            default: return false
+            }
+        }
+    }
+
+    private var destination: Destination?
+
     private func insert(_ text: String, session: TestSession?) {
-        if captureTestText(text) {
-            VoiceHUD.shared.hide()
+        if session == .state || destination == .test {
+            if captureTestText(text) { VoiceHUD.shared.hide() }
+            else { VoiceHUD.shared.showMessage("Поле проверки закрыто — текст не вставлен", isError: true) }
             return
         }
-        // Диктуют в поле самого Utilitumus (раздел «Проверить»): вставляем напрямую, права не нужны.
-        if session != .state, NSApp.isActive, let view = NSApp.keyWindow?.firstResponder as? NSTextView, view.isEditable {
+        if session == .field {
+            guard case .local = destination, destination == seam.focus(),
+                  let view = NSApp.keyWindow?.firstResponder as? NSTextView, view.isEditable else {
+                VoiceHUD.shared.showMessage("Поле проверки закрыто — текст не вставлен", isError: true)
+                return
+            }
             view.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
             VoiceHUD.shared.hide()
             return
         }
-        // Проверка не вставляет в чужие программы: поле закрыто, текст пропадает.
-        if session != nil {
-            VoiceHUD.shared.showMessage("Поле проверки закрыто — текст не вставлен", isError: true)
+        func changedFocus() {
+            VoiceHUD.shared.showMessage(localizedUI("Фокус изменился — текст не вставлен"), isError: true)
+        }
+        guard let destination, destination == seam.focus() else { return changedFocus() }
+        if case .local = destination {
+            guard let view = NSApp.keyWindow?.firstResponder as? NSTextView else { return changedFocus() }
+            view.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+            VoiceHUD.shared.hide()
             return
         }
         let pasteboard = Kit.pasteboard
-        guard AXIsProcessTrusted() else {
-            axTrusted = false
+        axTrusted = AXIsProcessTrusted()
+        guard case let .external(pid, _) = destination, axTrusted else {
             pasteboard.clearContents()
             pasteboard.writeObjects([VoicePasteItem.make(text)])
             VoiceHUD.shared.showMessage("Скопировано — вставь ⌘V")
             return
         }
-        axTrusted = true
         // Прежнее содержимое: все типы первого элемента.
         let saved: [(NSPasteboard.PasteboardType, Data)] = pasteboard.pasteboardItems?.first.map { item in
             item.types.compactMap { type in item.data(forType: type).map { (type, $0) } }
         } ?? []
 
+        guard self.destination == destination, destination == seam.focus() else { return changedFocus() }
         pasteboard.clearContents()
         pasteboard.writeObjects([VoicePasteItem.make(text)])
         let changeCount = pasteboard.changeCount
         VoiceHUD.shared.hide()
-        Self.sendPaste()
+        // Получение прежнего буфера может ждать ответа другой программы.
+        if self.destination == destination, destination == seam.focus() {
+            Self.sendPaste(to: pid)
+        } else {
+            changedFocus()
+        }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             // Пока ждали, в буфер мог что-то положить кто-то другой — тогда не трогаем.
@@ -494,12 +557,13 @@ final class VoiceController: ObservableObject {
         }
     }
 
-    private static func sendPaste() {
+    private static func sendPaste(to pid: pid_t) {
+        guard !Kit.standRefuses("вставлять диктовку") else { return }
         let source = CGEventSource(stateID: .hidSystemState)
         for down in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: down)
             event?.flags = .maskCommand
-            event?.post(tap: .cghidEventTap)
+            event?.postToPid(pid)
         }
     }
 
@@ -521,9 +585,10 @@ final class VoiceController: ObservableObject {
     }
 
     func requestAccessibility() {
+        guard !Kit.standRefuses("запросить разрешение") else { return }
         let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-        Self.openSettings("Privacy_Accessibility")
+        Kit.openAccessSettings(.accessibility) { AXIsProcessTrusted() }
     }
 
     private static func openSettings(_ pane: String) {

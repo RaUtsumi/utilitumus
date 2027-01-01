@@ -88,7 +88,6 @@ enum LoadAction: Codable, Equatable {
     case confirmStop(planID: UUID)
     case dismissNotice
     case requestAgent(label: String, verb: AgentVerb)
-    case requestBot(id: String, verb: BotVerb)
     case cancelBackground
     case confirmBackground(planID: UUID)
     case setBackgroundTabOpen(Bool)
@@ -116,9 +115,6 @@ enum LoadAction: Codable, Equatable {
         case "requestAgent":
             try wire.fields("label", "verb")
             self = .requestAgent(label: try wire.field("label"), verb: try wire.field("verb"))
-        case "requestBot":
-            try wire.fields("id", "verb")
-            self = .requestBot(id: try wire.field("id"), verb: try wire.field("verb"))
         default: throw wire.refuse()
         }
     }

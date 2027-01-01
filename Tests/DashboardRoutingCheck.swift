@@ -39,14 +39,14 @@ func bundle(_ name: String, in dir: URL) {
     (info as NSDictionary).write(to: app.appendingPathComponent("Info.plist"), atomically: true)
 }
 
-@MainActor func snapshot(_ name: String, _ view: some View) async -> NSBitmapImageRep {
+@MainActor func snapshot(_ name: String, _ view: some View, width: CGFloat = 760, height: CGFloat = 420) async -> NSBitmapImageRep {
     let root = ZStack { DSBackground(module: .sound, neutral: true); view }
         .environment(\.pageActive, true)
         .environment(\.moduleControls, DSModuleControls.forEnvironment)
         .dsThemed()
-        .frame(width: 760, height: 420)
+        .frame(width: width, height: height)
     let host = NSHostingView(rootView: root)
-    let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 760, height: 420),
+    let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: width, height: height),
                           styleMask: [.borderless], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.contentView = host
@@ -54,6 +54,19 @@ func bundle(_ name: String, in dir: URL) {
     window.orderBack(nil)
     await pause(0.5)
     host.layoutSubtreeIfNeeded()
+    if name.hasPrefix("fans-layout-") {
+        var modes: [CGRect] = []
+        func inspect(_ v: NSView) {
+            if let picker = v as? NSSegmentedControl, picker.segmentCount == 3, !picker.isHiddenOrHasHiddenAncestor {
+                modes.append(picker.convert(picker.bounds, to: host))
+            }
+            v.subviews.forEach { inspect($0) }
+        }
+        inspect(host)
+        print(name, modes)
+        check(modes.count == 2 && !modes[0].intersects(modes[1]) && modes.allSatisfy { host.bounds.contains($0) },
+              "режимы обоих вентиляторов видны и не пересекаются: \(name)")
+    }
     let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
     host.cacheDisplay(in: host.bounds, to: rep)
     try! rep.representation(using: .png, properties: [:])!.write(to: pngDir.appendingPathComponent(name + ".png"))
@@ -98,7 +111,7 @@ final class WireBox: @unchecked Sendable {
     var state = model.state
     edit(&state)
     wire.data = LinkWire.encoded(state)
-    wire.refusal = LinkWire.encoded(LinkReply(state: state, error: "Стеш занят в другой программе"))
+    wire.refusal = LinkWire.encoded(LinkReply(state: state, error: "Утилита занята"))
     await model.read()
     return (model, wire)
 }
@@ -106,7 +119,7 @@ final class WireBox: @unchecked Sendable {
 @MainActor func run() async {
     let appsDir = workRoot.appendingPathComponent("Apps")
     try? FileManager.default.createDirectory(at: appsDir, withIntermediateDirectories: true)
-    for name in ["Sound", "Load", "Mouse", "Keyboard"] { bundle(name, in: appsDir) }
+    for name in ["Sound", "Load", "Windows", "Keyboard"] { bundle(name, in: appsDir) }
     let paths = SatellitePaths(appsDir: appsDir, agentsDir: workRoot.appendingPathComponent("Agents"))
     SatelliteRegistry.standEnvironment = SatelliteEnvironment(
         paths: paths, defaults: Kit.defaults,
@@ -130,6 +143,26 @@ final class WireBox: @unchecked Sendable {
         hubVersion: "0.6.0", modules: .shared)
     let modules = ModuleManager.shared
     let registry = SatelliteRegistry.shared
+
+    let (twoFans, _) = await fixtureModel(make: { RemoteFansModel(id: "t.fans.layout", link: $0, canRead: { true }) }) { (s: inout FansState) in
+        s.helperStatus = .ready
+        s.fans = [2069.0, 2173.0].enumerated().map { FanReading(index: $0.offset, actual: $0.element, min: 1499, max: 4744, isManual: true, target: $0.element) }
+        s.configs = Array(repeating: FanConfig(fromTemp: 60, toTemp: 75), count: 2)
+        s.cpuSensors = [SensorReading(key: "CPU", value: 62)]
+        s.gpuSensors = [SensorReading(key: "GPU", value: 53)]
+        s.gameModeEnabled = true
+    }
+    let language = InterfaceStrings.shared.language
+    for lang in InterfaceLanguage.allCases {
+        Kit.defaults.set(lang.rawValue, forKey: InterfaceLanguage.key)
+        InterfaceStrings.shared.language = lang
+        if lang != .russian { check(localizedUI("Процессор") == "CPU", "загружен перевод \(lang)") }
+        for width in [622, 540] {
+            _ = await snapshot("fans-layout-\(lang.rawValue)-\(width)", FansView(model: twoFans), width: CGFloat(width), height: 740)
+        }
+    }
+    Kit.defaults.set(language.rawValue, forKey: InterfaceLanguage.key)
+    InterfaceStrings.shared.language = language
 
     // MARK: Чистая часть — карточка из статуса
     print("== карточка из статуса")
@@ -182,44 +215,47 @@ final class WireBox: @unchecked Sendable {
     // MARK: Чек-лист утилиты
     print("== чек-лист")
     let steps = [
-        LinkSetupStep(id: "mouse.ax", title: "Универсальный доступ", why: "зачем", icon: "lock.shield.fill", done: false),
-        LinkSetupStep(id: "mouse.opt", title: "Рекомендация", why: "зачем", icon: "star", kind: .recommendation, required: false, done: false),
-        LinkSetupStep(id: "mouse.capture", title: "Запись звука", why: "система спросит", icon: "waveform", verifiable: false, done: true),
+        LinkSetupStep(id: "windows.ax", title: "Универсальный доступ", why: "зачем", icon: "lock.shield.fill", done: false),
+        LinkSetupStep(id: "windows.opt", title: "Рекомендация", why: "зачем", icon: "star", kind: .recommendation, required: false, done: false),
+        LinkSetupStep(id: "windows.capture", title: "Запись звука", why: "система спросит", icon: "waveform", verifiable: false, done: true),
     ]
-    box.set("mouse", LinkStatus(enabled: true, line: "x", needsSetup: 1, setupSteps: steps))
+    box.set("windows", LinkStatus(enabled: true, line: "x", needsSetup: 1, setupSteps: steps))
     box.set("load", plain)
     box.set("sound", LinkStatus(enabled: true, line: "слежу за микрофоном", needsSetup: 0))
     box.set("keyboard", nil)
-    modules.setOn(.mouse, true)
+    modules.setOn(.windows, true)
     await registry.update()
     // Утилита стоит, шаг не сделан: передача всё равно состоялась, чек-лист — шаги утилиты.
-    check(modules.isExternal(.mouse), "шаг не сделан: модуль передан")
-    let shown = Module.mouse.setupSteps
-    check(shown.map(\.id) == ["mouse.ax", "mouse.opt", "mouse.capture"], "чек-лист — шаги утилиты")
+    check(modules.isExternal(.windows), "шаг не сделан: модуль передан")
+    let shown = Module.windows.setupSteps
+    check(shown.map(\.id) == ["windows.ax", "windows.opt", "windows.capture"], "чек-лист — шаги утилиты")
     check(shown.map(\.status) == [.needed, .optional, .onDemand], "статусы: нужен, необязательный, непроверяемый не считается готовым")
-    check(Module.mouse.setupProgress.done == 0 && Module.mouse.setupProgress.total == 2, "непроверяемый шаг не идёт в счёт готовых")
+    check(Module.windows.setupProgress.done == 0 && Module.windows.setupProgress.total == 2, "непроверяемый шаг не идёт в счёт готовых")
     AccessState.shared.refresh()
-    check(Module.mouse.isBlocked, "модуль заблокирован шагом утилиты")
+    check(Module.windows.isBlocked, "модуль заблокирован шагом утилиты")
     let store = StoreModel.shared
-    check(store.missingPermissions(.mouse).map(\.id) == ["mouse.ax"], "в Сторе только обязательный доступ, без рекомендаций и запроса по требованию")
+    check(store.missingPermissions(.windows).map(\.id) == ["windows.ax"], "в Сторе только обязательный доступ, без рекомендаций и запроса по требованию")
     check(store.missingPermissions(.keyboard).isEmpty, "без ответа утилиты кнопок доступа нет")
-    store.requestPermission(.mouse, id: "mouse.opt")
-    store.requestPermission(.mouse, id: "mouse.capture")
+    let needsAccess = await snapshot("store-needs-access", StoreDetail(module: .windows).frame(width: 380))
+    store.requestPermission(.windows, id: "windows.opt")
+    store.requestPermission(.windows, id: "windows.capture")
     await pause(0.1)
     check(!journal.all.contains(where: { $0.hasPrefix("step ") }), "просмотр и неподходящие шаги не запрашивают доступ")
-    SetupFlow.shared.doAll(.mouse)
+    SetupFlow.shared.doAll(.windows)
     await pause(0.1)
-    check(!journal.all.contains("step mouse mouse.ax"), "автоматическая настройка не просит разрешений")
-    store.requestPermission(.mouse, id: "mouse.ax")
+    check(!journal.all.contains("step windows windows.ax"), "автоматическая настройка не просит разрешений")
+    store.requestPermission(.windows, id: "windows.ax")
     await pause(0.3)
-    check(journal.all.contains("step mouse mouse.ax"), "шаг уходит утилите, не выполняется в центре: \(journal.all)")
-    check(registry.stepErrors["mouse.mouse.ax"] != nil, "молчание утилиты видно на шаге")
-    box.set("mouse", plain)
+    check(journal.all.contains("step windows windows.ax"), "шаг уходит утилите, не выполняется в центре: \(journal.all)")
+    check(registry.stepErrors["windows.windows.ax"] != nil, "молчание утилиты видно на шаге")
+    box.set("windows", plain)
     await registry.update()
-    check(store.missingPermissions(.mouse).isEmpty, "утилита подтвердила готовность, кнопка исчезает")
-    store.requestPermission(.mouse, id: "mouse.ax")
+    let ready = await snapshot("store-access-ready", StoreDetail(module: .windows).frame(width: 380))
+    check(differing(needsAccess, ready) > 0, "карточка меняется после подтверждения утилиты")
+    check(store.missingPermissions(.windows).isEmpty, "утилита подтвердила готовность, кнопка исчезает")
+    store.requestPermission(.windows, id: "windows.ax")
     await pause(0.1)
-    check(journal.all.filter { $0 == "step mouse mouse.ax" }.count == 1, "устаревшая кнопка не повторяет запрос")
+    check(journal.all.filter { $0 == "step windows windows.ax" }.count == 1, "устаревшая кнопка не повторяет запрос")
     // Ответа нет: у ведомого модуля шагов «из центра» нет.
     modules.setExternal(.keyboard, true)
     check(Module.keyboard.setupSteps.isEmpty, "ведомый без ответа: шагов центра нет, не «готово» по разрешениям центра")
@@ -269,29 +305,29 @@ final class WireBox: @unchecked Sendable {
     print("== шапка дашборда")
     check(DashboardPage.summary(on: 2, of: 3, needAccess: [], missing: [.mixer]) == "Нет утилиты: \(Module.mixer.title) · 2 из 3 модулей включены",
           "нет утилиты: шапка говорит об этом, а не «Всё работает»")
-    check(DashboardPage.summary(on: 1, of: 3, needAccess: [.mouse], missing: [.mixer, .load])
-          == "Нужен доступ: \(Module.mouse.title) · Нет утилиты: \(Module.mixer.title), \(Module.load.title) · 1 из 3 модулей включён",
+    check(DashboardPage.summary(on: 1, of: 3, needAccess: [.windows], missing: [.mixer, .load])
+          == "Нужен доступ: \(Module.windows.title) · Нет утилиты: \(Module.mixer.title), \(Module.load.title) · 1 из 3 модулей включён",
           "нужен доступ и нет утилиты: оба")
     check(DashboardPage.summary(on: 2, of: 2, needAccess: [], missing: []).hasPrefix("Всё работает"), "всё на месте: «Всё работает»")
     check(DashboardPage.summary(on: 0, of: 1, needAccess: [], missing: []).hasPrefix("Ничего не включено"), "всё выключено: «Ничего не включено»")
 
     // MARK: Пиксели — карточка модуля с утилитой
     print("== пиксели")
-    // Мышь с невыполненным шагом: карточка оранжевая, шапка просит доступ.
-    let mouseStatus = LinkStatus(enabled: true, line: "x", needsSetup: 1, setupSteps: [steps[0]])
-    bundle(SatelliteRegistry.bundleName(.mouse), in: appsDir)
-    box.set(Module.mouse.rawValue, mouseStatus)
-    Kit.defaults.set(true, forKey: ModuleHandover.handedOverKey(Module.mouse.rawValue))
+    // Окна с невыполненным шагом: карточка оранжевая, шапка просит доступ.
+    let windowsStatus = LinkStatus(enabled: true, line: "x", needsSetup: 1, setupSteps: [steps[0]])
+    bundle(SatelliteRegistry.bundleName(.windows), in: appsDir)
+    box.set(Module.windows.rawValue, windowsStatus)
+    Kit.defaults.set(true, forKey: ModuleHandover.handedOverKey(Module.windows.rawValue))
     await registry.update()
     AccessState.shared.refresh()
-    check(modules.isExternal(.mouse), "mouse: утилита ведёт модуль")
-    check(DashboardLive.snapshot(.mouse).text != "утилита не установлена", "mouse: карточка больше не про установку")
-    let mouseShot = await snapshot("external-mouse", DashboardPage(open: { _ in }))
-    check(differing(emptyPage, mouseShot) > 0, "карточка Мыши снята")
-    Kit.defaults.removeObject(forKey: ModuleHandover.handedOverKey(Module.mouse.rawValue))
-    try? FileManager.default.removeItem(at: appsDir.appendingPathComponent(SatelliteRegistry.bundleName(.mouse) + ".app"))
+    check(modules.isExternal(.windows), "windows: утилита ведёт модуль")
+    check(DashboardLive.snapshot(.windows).text != "утилита не установлена", "windows: карточка больше не про установку")
+    let windowsShot = await snapshot("external-windows", DashboardPage(open: { _ in }))
+    check(differing(emptyPage, windowsShot) > 0, "карточка Окон снята")
+    Kit.defaults.removeObject(forKey: ModuleHandover.handedOverKey(Module.windows.rawValue))
+    try? FileManager.default.removeItem(at: appsDir.appendingPathComponent(SatelliteRegistry.bundleName(.windows) + ".app"))
     await registry.update()
-    check(!modules.isExternal(.mouse), "mouse: снято")
+    check(!modules.isExternal(.windows), "windows: снято")
 
     // MARK: Маршрутизация по RemoteModules
     print("== RemoteModules")
@@ -335,13 +371,13 @@ final class WireBox: @unchecked Sendable {
             s.features = [KeyboardFeature.fnLanguage.rawValue]; s.tapActive = true; s.systemUsage = 0; s.secureInputApp = nil
             s.currentName = "Русская"
         }
-        fixtures.append(Fixture(module: .keyboard, model: m, expected: DashState(text: "Русская")))
+        fixtures.append(Fixture(module: .keyboard, model: m, expected: DashState(text: "Русская", verbatim: true)))
     }
     do {
         let (m, _) = await fixtureModel(make: { RemoteSoundModel(id: "t.sound", link: $0, canRead: { true }) }) { (s: inout SoundState) in
             s.currentInputName = "MacBook Pro Microphone"
         }
-        fixtures.append(Fixture(module: .sound, model: m, expected: DashState(text: "MacBook Pro Microphone")))
+        fixtures.append(Fixture(module: .sound, model: m, expected: DashState(text: "MacBook Pro Microphone", verbatim: true)))
     }
     do {
         let (m, _) = await fixtureModel(make: { RemoteClipboardModel(id: "t.clipboard", link: $0, canRead: { true }) }) { (s: inout ClipboardState) in
@@ -350,11 +386,13 @@ final class WireBox: @unchecked Sendable {
         fixtures.append(Fixture(module: .clipboard, model: m, expected: DashState(text: "\(m.hotKeyLabel) · 7 записей")))
     }
     do {
-        let (m, _) = await fixtureModel(make: { RemoteStashModel(id: "t.stash", link: $0, canRead: { true }) }) { (s: inout StashState) in
-            s.stashed = []; s.busy = nil; s.usage = [:]
-            s.running = [.init(bundleID: "a", name: "A", closing: true), .init(bundleID: "b", name: "B", closing: true)]
+        let strings = InterfaceStrings.shared
+        let previous = strings.language
+        defer { strings.language = previous }
+        for lang in [InterfaceLanguage.english, .spanish] {
+            strings.language = lang
+            check(DashState(text: "Звук", verbatim: true).displayText == "Звук", "Название устройства не переводится")
         }
-        fixtures.append(Fixture(module: .stash, model: m, expected: DashState(text: "выбрано 2", actionTitle: "Спрятать", actionIcon: "archivebox")))
     }
     do {
         let (m, _) = await fixtureModel(make: { RemoteLoadModel(id: "t.load", canRead: { true }, link: $0) }) { (s: inout LoadState) in s.measure = nil }
@@ -398,19 +436,19 @@ final class WireBox: @unchecked Sendable {
 
     // MARK: Меню и действия карточки
     print("== меню и действия")
-    for f in fixtures where [Module.fans, .stash, .clipboard].contains(f.module) {
+    for f in fixtures where [Module.fans, .clipboard].contains(f.module) {
         check(f.model.menuUsesQuickActions == false, "\(f.module.rawValue): меню рисует модуль, не быстрые действия статуса")
     }
     for f in fixtures where [Module.mixer, .keyboard, .sound, .load, .voice].contains(f.module) {
         check(f.model.menuUsesQuickActions == true, "\(f.module.rawValue): в меню быстрые действия статуса, как раньше")
     }
-    // Отказ Стеша из-за метки другого процесса виден на карточке, обычный вид без текста.
-    if let stash = fixtures.first(where: { $0.module == .stash })?.model as? RemoteStashModel {
-        check(stash.actionError == nil, "стеш: без отказа текста нет")
-        await stash.restore()
-        check(stash.actionError == "Стеш занят в другой программе", "стеш: отказ из-за метки другого процесса виден: \(stash.actionError ?? "nil")")
-        let shown = DashboardLive.externalState(status: plainStatus, model: stash)
-        check(shown.text == "Стеш занят в другой программе" && shown.attention, "стеш: текст отказа на карточке")
+    // Проверяем ответ на команду через подставную связь, без обращения к помощнику.
+    if let fans = fixtures.first(where: { $0.module == .fans })?.model as? RemoteFansModel {
+        check(fans.actionError == nil, "вентиляторы: до команды ошибки нет")
+        await fans.perform(.setAllAuto)
+        check(fans.actionError == "Утилита занята", "вентиляторы: отказ утилиты виден в модели")
+    } else {
+        check(false, "нет модели вентиляторов для проверки отказа")
     }
     // Слежение за состоянием включено только пока дашборд виден.
     do {
@@ -486,7 +524,7 @@ final class WireBox: @unchecked Sendable {
     let state = BrightnessState(displays: [
         .init(id: "1", name: "Mi Monitor", builtin: false, level: 60),
         .init(id: "2", name: "Встроенный дисплей Retina", builtin: true, level: 80)
-    ])
+    ], syncEnabled: true, systemLevel: 80)
     func send(_ action: BrightnessAction) {}
 }
 

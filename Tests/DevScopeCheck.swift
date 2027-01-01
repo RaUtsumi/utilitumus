@@ -26,9 +26,6 @@ let arranged: [Module] = Module.allCases.reversed()
 let pinned: Set<Module> = [.sound, .mixer, .awake]
 let hiddenOnes: Set<Module> = [.fans, .load]
 let withoutUtility: Set<Module> = [.mixer, .awake, .load]
-/// Без явного набора личный модуль скрыт, даже когда его утилита стоит (`Module.isPersonal`, `ModuleScope`): бандл читается из настоящей папки, стенд её не читает.
-let shownByDefault: [Module] = Module.allCases.filter { !$0.isPersonal }
-
 /// Всё, что не должно меняться: порядок, выбранный модуль, значки, скрытые, включённость, передача утилите.
 func guardedSettings(_ defaults: UserDefaults) -> [String: String] {
     let prefixes = ["ModuleOrder", "SelectedModule", "ModuleOn.", "ModuleHidden.", "MenuBarIcon.", "App.", "ModuleMigration."]
@@ -59,9 +56,9 @@ func guardedSettings(_ defaults: UserDefaults) -> [String: String] {
 
 /// Бандлы утилит в папке стенда: опрос видит их установленными, каталог предлагает обновление всем. У `withoutUtility` бандла нет:
 /// стоящей утилите центр передал бы модуль, что бы она ни ответила.
-/// На шаге `plain-nobundle` бандла личного модуля нет: обычная сборка решает по папке стенда, а не по настоящей.
+/// На шаге `plain-nobundle` папка утилит пуста.
 func installBundles(_ apps: URL) {
-    for module in Module.allCases where !withoutUtility.contains(module) && !(module.isPersonal && stepName == "plain-nobundle") {
+    for module in Module.allCases where !withoutUtility.contains(module) {
         let contents = apps.appendingPathComponent(SatelliteRegistry.bundleName(module) + ".app/Contents")
         try? FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
         (["CFBundleShortVersionString": "1.1.0"] as NSDictionary).write(to: contents.appendingPathComponent("Info.plist"), atomically: true)
@@ -235,12 +232,8 @@ func difference(_ a: [String: String], _ b: [String: String]) -> [String] {
     // Дальше настоящие виды: без фильтра они открыли бы экраны утилит вне набора и пошли бы к настоящим утилитам.
     guard failures == 0, stepName != "model" else { return }
 
-    print("== \(label): личный модуль по набору")
-    #if KIT_TEST_DEFAULTS
-    ModuleScope.personalPresent = [.studio]
-    check(ModuleScope.shows(.studio) == (isAll || want.contains(.studio)), "бандл Студии есть: видна, только если в наборе")
-    ModuleScope.personalPresent = []
-    #endif
+    check(Set(ModuleScope.categories.flatMap { ModuleScope.shown($0.modules) }) == want,
+          "в группах только модули из набора")
 
     print("== \(label): разбор строки")
     let mark = "local.utilitumus.dev-" + "scope"
@@ -250,7 +243,7 @@ func difference(_ a: [String: String], _ b: [String: String]) -> [String] {
     check(ModuleScope.parse(mark) == [], "без знака равенства ничего не показывает")
 
     print("== \(label): страницы")
-    // У всех тринадцати подвал со счётчиком не помещается в обычную высоту и уходит под прокрутку.
+    // При полном наборе подвал со счётчиком не помещается в обычную высоту и уходит под прокрутку.
     let about = await render("\(label)-about", height: isAll ? 1800 : 900, AboutView { _ in })
     let store = await render("\(label)-store", StoreView())
     print("     текст О проекте: \(about.count) знаков, Стор: \(store.count) знаков")
@@ -263,7 +256,8 @@ func difference(_ a: [String: String], _ b: [String: String]) -> [String] {
     let shelves = mentioned(store)
     check(shelves.subtracting(want).isEmpty, "Стор без чужих: \(shelves.subtracting(want).map(\.rawValue))")
     check(want.isSubset(of: shelves), "Стор со всеми из набора: \(want.subtracting(shelves).map(\.rawValue))")
-    check(isAll || !store.contains("Скоро"), "плитки «скоро» только когда видно всё")
+    check(!store.contains("Батарея 80%") && !store.contains("Наборы контента") && !store.contains("Скоро"),
+          "Стор показывает только доступные разделы и утилиты")
     if want.isEmpty {
         check(store.contains("только центр"), "пустой набор: Стор объясняет, а не пустует")
         check(ModuleScope.emptyNote != nil, "есть подпись для панели")
@@ -300,7 +294,7 @@ func difference(_ a: [String: String], _ b: [String: String]) -> [String] {
         check(!mentioned(next).contains(.awake), "модуль убран: его строки и страницы нет, окно живо")
         check(mentioned(next).contains(.load) && next.contains("Утилита модуля"), "окно перешло на следующий модуль")
         let last = await render("\(label)-gone-last", MainView(), during: { gone(.load) })
-        check(last.contains("Витрина"), "последний убран: окно перешло в Стор")
+        check(last.contains("Стор") && last.contains("Ресурсы и доступы видно до установки"), "последний убран: окно перешло в Стор")
         check(mentioned(last) == want, "оба снова предлагаются в Сторе: \(mentioned(last).map(\.rawValue))")
         modules.setOn(.awake, true)
         modules.setOn(.load, true)
@@ -323,24 +317,23 @@ func difference(_ a: [String: String], _ b: [String: String]) -> [String] {
 }
 #endif
 
-/// Обычная сборка на настройках после дев-сборки: всё на месте. Бандл Студии лежит в папке стенда, поэтому она видна.
+/// Обычная сборка на настройках после дев-сборки: всё на месте.
 @MainActor func plain() async {
     let modules = ModuleManager.shared
-    check(ModuleScope.shows(.studio), "обычная сборка: бандл Студии в папке стенда — видна")
+    check(Module.allCases.count == 14, "обычная сборка: 14 утилит")
     await common(expected: Module.allCases, label: "обычная сборка")
     check(modules.order == arranged, "порядок тот, что был")
     check(SidebarModel.shared.layout().flattened.count == Module.allCases.count, "в панели снова все модули")
     check(UserDefaults.standard.string(forKey: "SelectedModule") == Module.sound.rawValue, "SelectedModule прежний")
     check(ModuleScope.categories == ModuleCategory.all, "все категории")
     check(ModuleScope.emptyNote == nil, "подписи о пустой сборке нет")
-    check(ModuleScope.showsSoon, "плитки «скоро» есть")
     print("== настройки на месте: \(guardedSettings(.standard).count) ключей")
 }
 
 @MainActor func run() async {
     let apps = workRoot.appendingPathComponent(stepName == "plain-nobundle" ? "AppsNoBundle" : "Apps")
     try? FileManager.default.createDirectory(at: apps, withIntermediateDirectories: true)
-    installBundles(apps)
+    if stepName != "plain-nobundle" { installBundles(apps) }
     if stepName == "seed" {
         seed()
         return
@@ -353,14 +346,12 @@ func difference(_ a: [String: String], _ b: [String: String]) -> [String] {
     case "plain":
         await plain()
     case "plain-nobundle":
-        // Только решение о показе: без бандла центр стал бы снимать модуль, а это уже не про набор.
-        check(!ModuleScope.shows(.studio), "обычная сборка без бандла в папке стенда: Студия скрыта, настоящая папка не читается")
-        check(ModuleScope.shown(Module.allCases) == shownByDefault, "без бандла: в списке все, кроме личных")
+        check(ModuleScope.shown(Module.allCases) == Module.allCases, "без бандлов видны все публичные утилиты")
     default:
         #if KIT_DEV_SCOPE
         let isAll = expectedArg == "*"
         let ids = isAll ? Module.allCases.map(\.rawValue) : expectedArg.split(separator: ",").map(String.init)
-        await scoped(expected: (isAll ? shownByDefault : Module.allCases).filter { ids.contains($0.rawValue) }, isAll: isAll, label: isAll ? "all" : (ids.isEmpty ? "hub" : ids.joined(separator: "-")))
+        await scoped(expected: Module.allCases.filter { ids.contains($0.rawValue) }, isAll: isAll, label: isAll ? "all" : (ids.isEmpty ? "hub" : ids.joined(separator: "-")))
         #else
         check(false, "шаг \(stepName) только для сборки с набором")
         #endif

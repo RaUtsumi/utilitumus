@@ -177,6 +177,84 @@ func wirePure() {
     check(model.actionError != nil, "утилита умерла: действие отвергнуто с текстом")
 }
 
+/// Настоящая модель Центра, только память вместо XPC. Не обращается к запущенному Стешу.
+@MainActor func confirmationActions() async {
+    let a = StashState.Program(bundleID: "test.stash.a", name: "Первая", closing: true, instance: UUID())
+    let b = StashState.Program(bundleID: "test.stash.b", name: "Вторая", closing: true, instance: UUID())
+    var state = StashState(running: [a], stubborn: [a, b], stashed: [], usage: [:], scenarios: [],
+                           busy: nil, report: nil, protectedIDs: [], temporarySelection: false)
+    var requests: [StashAction] = []
+    let link = RemoteModuleLink(state: { LinkWire.encoded(state) }, action: { data in
+        requests.append(try JSONDecoder().decode(StashAction.self, from: data))
+        return LinkWire.encoded(LinkReply(state: state))
+    }, setWatch: { _ in }, onPing: { _ in })
+    let model = RemoteStashModel(id: "stash-test", link: link, canRead: { true })
+    await model.read()
+    let menu = model.closeQuestion()
+    var dashboard: DashConfirmation?
+    _ = model.performDashboardAction { dashboard = $0 }
+    check(menu?.message.contains(a.name) == true && dashboard?.message == menu?.message && requests.isEmpty,
+          "меню и карточка показывают один список, без ответа ничего не закрыто")
+    state.running.append(b)
+    await model.read()
+    menu?.run()
+    check(await until(2) { requests.count == 1 } && requests == [.stashConfirmed(instances: [a.instance!])],
+          "меню отправляет только показанную программу")
+    requests.removeAll()
+    state.protectedIDs = [a.bundleID]
+    await model.read()
+    dashboard?.run()
+    model.forceTerminate(a.instance!)
+    await pause(0.1)
+    check(requests.isEmpty, "защита после показа отменяет закрытие из карточки и кнопки")
+    model.forceTerminateAll()
+    check(await until(2) { requests.count == 1 } && requests == [.forceConfirmed(instances: [b.instance!])],
+          "массовое принудительное закрытие исключает защищённую")
+    requests.removeAll()
+    state.protectedIDs = []
+    await model.read()
+    // Получатель сменился, но Центр ещё не прочитал его состояние.
+    // Даже тогда нельзя послать старые команды, изменяющие постоянные исключения.
+    let scenario = StashScenario(id: UUID(), name: "Тест", bundleIDs: [b.bundleID])
+    state.scenarios = [scenario]
+    await model.read()
+    state.protectedIDs = nil
+    model.selectOnlyHeavy()
+    check(await until(2) { requests.count == 1 } && requests == [.selectHeavyOnce],
+          "выбор тяжёлых безопасен при смене получателя")
+    requests.removeAll()
+    state.protectedIDs = []
+    await model.read()
+    state.protectedIDs = nil
+    model.select(scenario)
+    check(await until(2) { requests.count == 1 } && requests == [.selectScenarioOnce(id: scenario.id)],
+          "выбор сценария безопасен при смене получателя")
+    requests.removeAll()
+    state.protectedIDs = []
+    await model.read()
+    let beforeReconnect = model.closeQuestion()
+    check(beforeReconnect != nil, "до смены получателя показано подтверждение")
+    state.protectedIDs = nil
+    for i in state.running.indices { state.running[i].instance = nil }
+    for i in state.stubborn.indices { state.stubborn[i].instance = nil }
+    await model.read()
+    beforeReconnect?.run()
+    model.forceTerminate(a.instance!)
+    model.forceTerminateAll()
+    model.setClosing(a.bundleID, true)
+    model.selectOnlyHeavy()
+    model.select(scenario)
+    await pause(0.1)
+    check(requests.isEmpty && model.closeQuestion() == nil, "после подключения старой утилиты нет опасных запросов")
+    state.protectedIDs = []
+    state.running = [a, b]
+    state.running[0].instance = UUID()
+    await model.read()
+    beforeReconnect?.run()
+    await pause(0.1)
+    check(requests.isEmpty, "при перезапуске программы отменяется старое подтверждение")
+}
+
 @main
 enum Main {
     static func main() {
@@ -186,6 +264,7 @@ enum Main {
                 StashStore.shared.system = StashSystem(runningApps: { [] }, open: { _, _ in throw CocoaError(.fileNoSuchFile) })
                 StashStore.shared.refresh()
                 wirePure()
+                await confirmationActions()
                 await garbage()
                 await tab()
                 await passive()

@@ -4,6 +4,8 @@ import ApplicationServices
 
 /// Запущенная программа в списке «что закрывать».
 struct RunningEntry: Identifiable {
+    /// Уникален для запуска, даже если приложение перезапускается с тем же bundle id.
+    var instance = UUID()
     let app: NSRunningApplication
     let bundleID: String
     let name: String
@@ -114,6 +116,8 @@ final class StashStore: ObservableObject {
     @Published private(set) var usage: [String: AppUsage] = [:]
     /// «Не закрывать». Храним исключённых, чтобы новая программа по умолчанию была отмечена.
     @Published private(set) var excluded: Set<String>
+    /// nil — обычный выбор всех незащищённых. Разовая отметка не попадает в defaults.
+    @Published private(set) var selection: Set<String>?
     @Published private(set) var stashed: [StashedApp]
     @Published private(set) var scenarios: [StashScenario]
     /// Не закрылись за `waitSeconds` — ждут решения пользователя.
@@ -219,6 +223,7 @@ final class StashStore: ObservableObject {
             NotificationCenter.default.removeObserver($0)
         }
         observers = []
+        resetSelection()
     }
 
     // MARK: Список программ
@@ -242,10 +247,22 @@ final class StashStore: ObservableObject {
     /// `excluding` — программа, о завершении которой только что сообщили: в списке
     /// `runningApplications` она может задержаться ещё на тик.
     func refresh(excluding gonePID: pid_t? = nil) {
+        var previous = running
         running = system.runningApps()
             .filter { $0.processIdentifier != gonePID }
             .compactMap(Self.entry)
+            .map { entry in
+                var next = entry
+                if let index = previous.firstIndex(where: { !$0.app.isTerminated && $0.bundleID == entry.bundleID && $0.app.isEqual(entry.app) }) {
+                    next.instance = previous.remove(at: index).instance
+                }
+                return next
+            }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        if let selection {
+            let remaining = selection.intersection(running.map(\.bundleID))
+            if selection != remaining { self.selection = remaining }
+        }
         stubborn = stubborn.filter { !$0.app.isTerminated && $0.app.processIdentifier != gonePID }
         refreshAccess()
     }
@@ -255,11 +272,22 @@ final class StashStore: ObservableObject {
         if trusted != axTrusted { axTrusted = trusted }
     }
 
-    func isClosing(_ bundleID: String) -> Bool { !excluded.contains(bundleID) }
+    func isClosing(_ bundleID: String) -> Bool {
+        !excluded.contains(bundleID) && (selection?.contains(bundleID) ?? true)
+    }
+
+    func resetSelection() { selection = nil }
+
+    func setSelected(_ bundleID: String, _ selected: Bool) {
+        guard !excluded.contains(bundleID), running.contains(where: { $0.bundleID == bundleID }) else { return }
+        var ids = selection ?? Set(selectedBundleIDs)
+        if selected { ids.insert(bundleID) } else { ids.remove(bundleID) }
+        selection = ids
+    }
 
     /// Отметить к закрытию только тяжёлые, остальные — не закрывать.
     func selectOnlyHeavy() {
-        for entry in running { setClosing(entry.bundleID, usage[entry.bundleID]?.isHeavy ?? false) }
+        selection = Set(running.filter { usage[$0.bundleID]?.isHeavy == true }.map(\.bundleID)).subtracting(excluded)
     }
 
     /// Память и процессор каждой программы: все процессы, чей исполняемый файл
@@ -319,9 +347,22 @@ final class StashStore: ObservableObject {
         return NSApp.windows.contains { $0.isVisible && !$0.isMiniaturized && $0.occlusionState.contains(.visible) }
     }
 
+    /// При смене владельца экрана другой экземпляр мог уже записать новые исключения.
+    func refreshProtection() {
+        defaults.synchronize()
+        let saved = Set(defaults.stringArray(forKey: Self.excludedKey) ?? [])
+        if saved != excluded { excluded = saved }
+    }
+
+    /// Меняется только явным действием над замком. Старый Центр может добавить защиту.
     func setClosing(_ bundleID: String, _ closing: Bool) {
+        refreshProtection()
         if closing { excluded.remove(bundleID) } else { excluded.insert(bundleID) }
+        if selection != nil {
+            if closing { selection?.insert(bundleID) } else { selection?.remove(bundleID) }
+        }
         defaults.set(Array(excluded).sorted(), forKey: Self.excludedKey)
+        defaults.synchronize()
     }
 
     /// Отмеченные запущенные программы — то, что закроет «Спрятать выбранное».
@@ -372,16 +413,12 @@ final class StashStore: ObservableObject {
 
     /// Запущенные сейчас программы сценария.
     func runningApps(of scenario: StashScenario) -> [RunningEntry] {
-        running.filter { scenario.bundleIDs.contains($0.bundleID) }
+        running.filter { !excluded.contains($0.bundleID) && scenario.bundleIDs.contains($0.bundleID) }
     }
 
     /// Поставить тумблеры: закрывать только программы сценария.
     func select(_ scenario: StashScenario) {
-        for entry in running { setClosing(entry.bundleID, scenario.bundleIDs.contains(entry.bundleID)) }
-    }
-
-    func stash(_ scenario: StashScenario) async {
-        await stash(runningApps(of: scenario).map(\.app))
+        selection = Set(runningApps(of: scenario).map(\.bundleID))
     }
 
     /// Значок программы, даже если она не запущена: по bundle id из сценария.
@@ -434,10 +471,13 @@ final class StashStore: ObservableObject {
     /// тест мог передать только свои программы. Finder и Utilitumus отсеиваются здесь же.
     func stash(_ apps: [NSRunningApplication]) async {
         guard busy == nil else { return }
-        let targets = apps.filter(Self.isEligible)
+        refreshProtection()
+        let targets = apps.filter { Self.isEligible($0) && !excluded.contains($0.bundleIdentifier ?? "") }
         guard !targets.isEmpty, claimOperation() else { return }
         defer { releaseOperation() }
         busy = Self.closingText
+        // Повтор не должен расширять уже подтверждённый список.
+        selection = []
         report = nil
         defer { busy = nil }
 
@@ -463,19 +503,23 @@ final class StashStore: ObservableObject {
         refresh()
     }
 
-    func stashSelected() async { await stash(selected) }
+    func stashConfirmed(_ instances: [UUID]) async {
+        let ids = Set(instances)
+        await stash(running.filter { ids.contains($0.instance) }.map(\.app))
+    }
 
     /// Принудительное закрытие — только по явной просьбе, только для тех, что не закрылись сами.
     func forceTerminate(_ entry: RunningEntry) {
-        guard Self.isEligible(entry.app),
+        refreshProtection()
+        guard !excluded.contains(entry.bundleID), Self.isEligible(entry.app),
               Kit.standMayClose(bundlePath: entry.app.bundleURL?.path, entry.bundleID) else { return }
         entry.app.forceTerminate()
-        stubborn.removeAll { $0.bundleID == entry.bundleID }
+        stubborn.removeAll { $0.instance == entry.instance }
         refresh()
     }
 
-    func forceTerminate(_ bundleID: String) {
-        if let entry = stubborn.first(where: { $0.bundleID == bundleID }) { forceTerminate(entry) }
+    func forceTerminate(_ instance: UUID) {
+        if let entry = stubborn.first(where: { $0.instance == instance }) { forceTerminate(entry) }
     }
 
     func forceTerminateAll() {

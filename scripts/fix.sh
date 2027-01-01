@@ -40,6 +40,7 @@ secs() { perl -e 'printf "%.1f", $ARGV[0]-$ARGV[1]' "$2" "$1"; } # начало,
 
 [ $# -ge 1 ] || fail "$USAGE"
 ID="$1"
+case "${ID%.dev}" in bots|mouse|studio|stash) fail "Утилита ${ID} исключена из поставки." ;; esac
 shift
 DRY_RUN=""
 NOTES=()

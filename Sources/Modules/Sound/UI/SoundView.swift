@@ -76,7 +76,7 @@ private struct DeviceRow<Trailing: View>: View {
                     Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(.white.opacity(0.5))
                 }
                 if let note, inline {
-                    Text(note).font(.system(size: 11.5)).lineLimit(1).foregroundStyle(.white.opacity(0.45))
+                    Text(localizedUI(note)).font(.system(size: 11.5)).lineLimit(1).foregroundStyle(.white.opacity(0.45))
                 }
             }
             Spacer(minLength: 6)
@@ -112,6 +112,7 @@ private struct ChoiceRow: View {
         }
         .buttonStyle(.plain)
         .disabled(isLocked)
+        .help(isLocked ? localizedUI("Bluetooth-микрофон не станет входом.") : title)
     }
 }
 
@@ -143,7 +144,7 @@ struct SoundView<Model: SoundModel>: View {
         let isBluetoothBlocked = device.transport == .bluetooth && model.isBluetoothLocked
         return ChoiceRow(
             style: DeviceStyle(name: device.name, transport: device.transport),
-            title: isBuiltIn ? "Микрофон MacBook" : device.name,
+            title: isBuiltIn ? localizedUI("Микрофон MacBook") : device.name,
             note: device.isConnected ? nil : "не подключён",
             isSelected: device.uid == selectedUID,
             isConnected: device.isConnected,
@@ -163,7 +164,7 @@ struct SoundView<Model: SoundModel>: View {
         }
         return ChoiceRow(
             style: DeviceStyle(name: device.name, transport: device.transport),
-            title: isBuiltIn ? "Динамики MacBook" : device.name,
+            title: isBuiltIn ? localizedUI("Динамики MacBook") : device.name,
             note: device.isConnected ? nil : "не подключён",
             isSelected: isSelected,
             isConnected: device.isConnected,
@@ -174,7 +175,7 @@ struct SoundView<Model: SoundModel>: View {
     }
 
     private func caption(_ text: String) -> some View {
-        Text(text).font(.system(size: 11)).foregroundStyle(.white.opacity(0.42))
+        Text(localizedUI(text)).font(.system(size: 11)).foregroundStyle(.white.opacity(0.42))
             .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 6)
     }
@@ -187,11 +188,11 @@ struct SoundView<Model: SoundModel>: View {
             caption("Виртуальные устройства (Loopback, Zoom) не показаны: Utilitumus их не трогает.")
             DSSection("Bluetooth") {
                 DeviceRow(style: DeviceStyle(symbol: "lock.shield.fill", tint: .indigo),
-                          title: "Блокировать Bluetooth-вход") {
+                          title: localizedUI("Блокировать Bluetooth-вход")) {
                     DSToggle("Блокировать Bluetooth-микрофон", isOn: $model.isBluetoothLocked)
                 }
-                .help(model.isBluetoothLocked ? "Bluetooth-микрофон не станет входом."
-                                         : "Bluetooth-микрофон можно выбрать основным.")
+                .help(localizedUI(model.isBluetoothLocked ? "Bluetooth-микрофон не станет входом."
+                                         : "Bluetooth-микрофон можно выбрать основным."))
             }
         }
     }
@@ -202,7 +203,7 @@ struct SoundView<Model: SoundModel>: View {
                 ForEach(physicalOutputs, id: \.uid) { outputRow($0) }
                 ChoiceRow(
                     style: DeviceStyle(symbol: "gearshape.fill", tint: .gray),
-                    title: "Как решит macOS",
+                    title: localizedUI("Как решит macOS"),
                     note: nil,
                     isSelected: model.outputChoice == .system,
                     isConnected: true,
