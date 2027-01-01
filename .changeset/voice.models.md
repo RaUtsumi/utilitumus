@@ -1,2 +1,0 @@
-- Voice checks local model files before dictation and keeps the previous model if a replacement fails.
-- If the focused app or text field changes during dictation, Voice skips automatic insertion.

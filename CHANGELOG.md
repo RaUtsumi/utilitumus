@@ -4,6 +4,69 @@
 
 These notes describe each version at the time it shipped. Some older utilities have since been retired.
 
+## [v0.10.0](https://github.com/RaUtsumi/utilitumus/releases/tag/v0.10.0)
+
+- Open Assistant with **⌘K**. Sign in to Codex CLI with ChatGPT, review one proposed action and confirm with **⌘Return**. [Setup and commands](docs/assistant.md)
+- Install only the tools you need in the redesigned Store, or [download a standalone ZIP](docs/downloads.en.md). The 14 utilities run independently of the Center.
+- Choose English, Russian or Spanish. Menu bar controls and utility windows follow the selected language.
+- The new catalog no longer lists App Stash, Bots or Mouse.
+
+## [awake-v1.3.1](https://github.com/RaUtsumi/utilitumus/releases/tag/awake-v1.3.1)
+
+- Run Stay Awake on its own or from the Center. Menu bar controls now follow the selected language.
+
+## [brightness-v1.0.1](https://github.com/RaUtsumi/utilitumus/releases/tag/brightness-v1.0.1)
+
+- Adjust each display from the menu bar and keep the controls in sync with the Center.
+
+## [browser-v1.3.2](https://github.com/RaUtsumi/utilitumus/releases/tag/browser-v1.3.2)
+
+- Open Browser independently and manage link rules in English, Russian or Spanish.
+
+## [clipboard-v1.4.7](https://github.com/RaUtsumi/utilitumus/releases/tag/clipboard-v1.4.7)
+
+- Open the panel faster after launch. Recent item timestamps follow the selected language.
+
+## [fans-v1.3.1](https://github.com/RaUtsumi/utilitumus/releases/tag/fans-v1.3.1)
+
+- Use localized menu bar controls and check fan speeds without keeping the Center open.
+
+## [keyboard-v1.3.1](https://github.com/RaUtsumi/utilitumus/releases/tag/keyboard-v1.3.1)
+
+- Switch input languages with Fn and manage per-app layouts from a standalone window.
+
+## [load-v1.3.1](https://github.com/RaUtsumi/utilitumus/releases/tag/load-v1.3.1)
+
+- Check CPU and memory use from a standalone window with localized summaries.
+
+## [menubar-v1.0.1](https://github.com/RaUtsumi/utilitumus/releases/tag/menubar-v1.0.1)
+
+- Set the menu bar group to collapse automatically and manage icons from a standalone window.
+
+## [mixer-v1.4.4](https://github.com/RaUtsumi/utilitumus/releases/tag/mixer-v1.4.4)
+
+- Adjust app volume independently of the Center. Effect controls follow the selected language.
+
+## [power-v1.0.1](https://github.com/RaUtsumi/utilitumus/releases/tag/power-v1.0.1)
+
+- Read battery sensors, power units and history dates in the selected language.
+
+## [sound-v1.3.1](https://github.com/RaUtsumi/utilitumus/releases/tag/sound-v1.3.1)
+
+- Choose a preferred microphone or output from a standalone window with localized controls.
+
+## [speak-v1.3.0](https://github.com/RaUtsumi/utilitumus/releases/tag/speak-v1.3.0)
+
+- Launch Read Aloud independently and see the current shortcut in the menu bar.
+
+## [voice-v1.3.1](https://github.com/RaUtsumi/utilitumus/releases/tag/voice-v1.3.1)
+
+- Keep the previous model if a replacement fails. Skip automatic insertion if the focused field changes.
+
+## [windows-v1.0.5](https://github.com/RaUtsumi/utilitumus/releases/tag/windows-v1.0.5)
+
+- Move windows across displays, wrap at the last display and reset individual shortcuts. Default shortcuts leave Command-Option-Left and Right to the browser.
+
 ## [v0.9.13](https://github.com/RaUtsumi/utilitumus/releases/tag/v0.9.13)
 
 - Brightness is now in the Store. Dim one display or all of them, including during full-screen video.

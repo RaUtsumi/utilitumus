@@ -2,9 +2,9 @@
 
 [English](downloads.en.md) · [О проекте](../README.ru.md) · [Сообщить об ошибке](../CONTRIBUTING.ru.md)
 
-Нужен Mac с Apple Silicon и macOS 14.2 или новее. Оба способа установки используют один [каталог](../Catalog/catalog.json).
+Нужен Mac с Apple Silicon и macOS 14.2 или новее. Все три способа установки используют один [каталог](../Catalog/catalog.json).
 
-Можно установить одну утилиту без Центра через [Терминал](#терминал). Остальные утилиты скачивать не придётся. Для работы не нужна подписка на ИИ. [Как развивается Utilitumus](../README.ru.md#от-проблемы-до-настроенного-mac)
+Чтобы воспользоваться одной утилитой без Центра, скачай ZIP из таблицы ниже или установи её через [Терминал](#терминал). Остальные утилиты скачивать не придётся. Для работы не нужна подписка на ИИ. [Как развивается Utilitumus](../README.ru.md#от-проблемы-до-настроенного-mac)
 
 ## Стор
 
@@ -25,27 +25,27 @@ bash install.sh awake
 
 ## Прямой запуск из ZIP
 
-Статус в таблице относится только к запуску распакованного приложения без предварительной установки службы. Все 14 утилит уже доступны через «Стор» и Терминал. Прямой запуск из ZIP пока есть только в исходниках 0.10.0.
+Скачай одну утилиту и открой её из Finder. Для такого запуска не нужны Центр и фоновая служба. Обновления устанавливаются вручную.
 
 | Утилита | Приложение | Скачать без центра |
 | --- | --- | --- |
-| Батарея | `Power.app` | Ожидает выпуска |
-| Браузер | `Browser.app` | Ожидает выпуска |
-| Буфер | `Clipboard.app` | Ожидает выпуска |
-| Вентиляторы | `Fans.app` | Ожидает выпуска |
-| Голос | `Voice.app` | Ожидает выпуска |
-| Звук | `Sound.app` | Ожидает выпуска |
-| Клавиатура | `Keyboard.app` | Ожидает выпуска |
-| Микшер | `Mixer.app` | Ожидает выпуска |
-| Нагрузка | `Load.app` | Ожидает выпуска |
-| Не спать | `Awake.app` | Ожидает выпуска |
-| Озвучка | `Speak.app` | Ожидает выпуска |
-| Окна | `Windows.app` | Ожидает выпуска |
-| Строка меню | `Menubar.app` | Ожидает выпуска |
-| Яркость | `Brightness.app` | Ожидает выпуска |
+| Батарея | `Power.app` | [ZIP · 1.0.1](https://github.com/RaUtsumi/utilitumus/releases/download/power-v1.0.1/Power.zip) |
+| Браузер | `Browser.app` | [ZIP · 1.3.2](https://github.com/RaUtsumi/utilitumus/releases/download/browser-v1.3.2/Browser.zip) |
+| Буфер | `Clipboard.app` | [ZIP · 1.4.7](https://github.com/RaUtsumi/utilitumus/releases/download/clipboard-v1.4.7/Clipboard.zip) |
+| Вентиляторы | `Fans.app` | [ZIP · 1.3.1](https://github.com/RaUtsumi/utilitumus/releases/download/fans-v1.3.1/Fans.zip) |
+| Голос | `Voice.app` | [ZIP · 1.3.1](https://github.com/RaUtsumi/utilitumus/releases/download/voice-v1.3.1/Voice.zip) |
+| Звук | `Sound.app` | [ZIP · 1.3.1](https://github.com/RaUtsumi/utilitumus/releases/download/sound-v1.3.1/Sound.zip) |
+| Клавиатура | `Keyboard.app` | [ZIP · 1.3.1](https://github.com/RaUtsumi/utilitumus/releases/download/keyboard-v1.3.1/Keyboard.zip) |
+| Микшер | `Mixer.app` | [ZIP · 1.4.4](https://github.com/RaUtsumi/utilitumus/releases/download/mixer-v1.4.4/Mixer.zip) |
+| Нагрузка | `Load.app` | [ZIP · 1.3.1](https://github.com/RaUtsumi/utilitumus/releases/download/load-v1.3.1/Load.zip) |
+| Не спать | `Awake.app` | [ZIP · 1.3.1](https://github.com/RaUtsumi/utilitumus/releases/download/awake-v1.3.1/Awake.zip) |
+| Озвучка | `Speak.app` | [ZIP · 1.3.0](https://github.com/RaUtsumi/utilitumus/releases/download/speak-v1.3.0/Speak.zip) |
+| Окна | `Windows.app` | [ZIP · 1.0.5](https://github.com/RaUtsumi/utilitumus/releases/download/windows-v1.0.5/Windows.zip) |
+| Строка меню | `Menubar.app` | [ZIP · 1.0.1](https://github.com/RaUtsumi/utilitumus/releases/download/menubar-v1.0.1/Menubar.zip) |
+| Яркость | `Brightness.app` | [ZIP · 1.0.1](https://github.com/RaUtsumi/utilitumus/releases/download/brightness-v1.0.1/Brightness.zip) |
 
 <details>
-<summary>После выпуска ZIP для прямого запуска — установка и переход в центр</summary>
+<summary>Как проверить подпись и перейти в Центр</summary>
 
 ## Как перейти в Центр
 
@@ -53,7 +53,7 @@ bash install.sh awake
 
 ## Как установить
 
-1. Когда появится проверенная ссылка в таблице, скачай ZIP. Сверь его SHA-256 с полем `sha256` нужной записи в [каталоге](../Catalog/catalog.json). Например, для «Не спать» выполни `shasum -a 256 ~/Downloads/Awake.zip`.
+1. Скачай ZIP из таблицы. Сверь его SHA-256 с полем `sha256` нужной записи в [каталоге](../Catalog/catalog.json). Например, для «Не спать» выполни `shasum -a 256 ~/Downloads/Awake.zip`.
 2. Распакуй ZIP. Проверь подпись до первого запуска. В примере ниже замени `awake` на имя приложения строчными буквами и `Awake.app` на имя из таблицы.
 3. Перетащи приложение в «Программы» (`/Applications` или `~/Applications`) и открой его. Папка `/Applications/Utilitumus` отведена для копий, установленных через «Стор» или Терминал. Если утилита уже работает через центр, не запускай вторую копию.
 

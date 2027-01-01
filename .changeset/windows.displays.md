@@ -1,2 +1,0 @@
-- Use Control + Option + Command + Left or Right Arrow to move a window between displays. The new defaults leave Command + Option + Left or Right Arrow available for browser tabs.
-- Repeat a half-screen shortcut to move the window to the adjoining half of the next display. At the last display, the shortcut wraps around.

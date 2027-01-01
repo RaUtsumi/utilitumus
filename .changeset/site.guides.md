@@ -1,2 +1,0 @@
-- Browse 14 utilities by category and find instructions for installing just one without the launcher.
-- The Sound and Voice guides now explain how to check your microphone and test dictation before sending a message.

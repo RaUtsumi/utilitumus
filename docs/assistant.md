@@ -1,6 +1,6 @@
 # Assistant
 
-Assistant is an optional command panel in the Utilitumus Center. This source build uses a local [Codex CLI](https://developers.openai.com/codex/cli/) signed in with ChatGPT. It requires an account with Codex access. Requests use that account’s Codex allowance.
+Assistant is an optional command panel in the Utilitumus Center. Utilitumus 0.10.0 uses a local [Codex CLI](https://developers.openai.com/codex/cli/) signed in with ChatGPT. It requires an account with Codex access. Requests use that account’s Codex allowance.
 
 ## Open Assistant
 
@@ -42,4 +42,4 @@ Run `Tests/run-assistant-check.sh` offline. Add `--live` to send three fixed tes
 
 ## Direction · Set up a Mac for a task
 
-A future version could start with a request such as “I use Bluetooth headphones for calls. Keep the MacBook microphone active and turn down my music when I join.” Assistant would suggest Sound and Mixer, identify missing utilities and permissions, and preview each proposed change. The user could skip individual steps and approve the rest. The Center would then verify the resulting settings and offer a way back to the previous configuration. This is a design goal. The current preview handles one action at a time.
+A future version could start with a request such as “I use Bluetooth headphones for calls. Keep the MacBook microphone active and turn down my music when I join.” Assistant would suggest Sound and Mixer, identify missing utilities and permissions, and preview each proposed change. The user could skip individual steps and approve the rest. The Center would then verify the resulting settings and offer a way back to the previous configuration. This is a design goal. This version handles one action at a time.

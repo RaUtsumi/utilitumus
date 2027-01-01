@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/appicon.png" width="72" alt=""></p>
 <h1 align="center">Utilitumus</h1>
 <p align="center"><strong>A hub for 14 native Mac utilities built with Swift.</strong><br>Install just the tools you need. Each runs on its own, even after you quit the Center.</p>
-<p align="center"><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip"><img src="docs/images/install-en.svg" width="225" height="46" alt="Download for Mac"></a></p>
+<p align="center"><a href="https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip"><img src="docs/images/install-en.svg" width="225" height="46" alt="Download for Mac"></a></p>
 <p align="center">Apple silicon · macOS 14.2+ · ZIP</p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 
 ![Utilitumus Center with Windows and Mixer in the sidebar and the Store open to all four utility groups](docs/images/center.png)
 
-<p align="center"><sub>The Store in a development build. <a href="#assistant">Assistant</a> is still in preview.</sub></p>
+<p align="center"><sub>The Store in Utilitumus 0.10.0 · <a href="#assistant">Set up Assistant</a></sub></p>
 
 ## Find a utility
 
@@ -31,25 +31,25 @@ Check memory use, battery health and fan speeds, or keep your Mac awake during a
 
 ## Get started
 
-1. [Download Utilitumus for Mac](https://github.com/RaUtsumi/utilitumus/releases/download/v0.9.13/Utilitumus.zip), unzip it and move the app to **Applications**. You can change the interface language in **Settings → Language**.
+1. [Download Utilitumus for Mac](https://github.com/RaUtsumi/utilitumus/releases/download/v0.10.0/Utilitumus.zip), unzip it and move the app to **Applications**. You can change the interface language in **Settings → Language**.
 2. Open **Store** in the Center. Choose a utility, review its permissions and install it.
 3. Drag a utility to the top of the sidebar to pin its icon to the menu bar. You can now quit the Center.
 
 [Watch the demo](docs/images/Utilitumus-GitHub-60.mp4?raw=true) to see how to install Fans, pin it to the menu bar and open Windows with Assistant.
 
-**Running a utility on its own.** Each utility is a separate Mac app. Standalone downloads are [pending release](docs/downloads.en.md). If you build one from source, you can open it in Finder without setting up automatic launch or updates. Click its Dock icon to reopen the window or press **⌘Q** to quit. Both modes share settings. Quit the standalone copy before installing the same utility through the Center. If the Center already manages it, Finder opens the managed copy.
+**Running a utility on its own.** Each utility is a separate Mac app. [Download a standalone ZIP](docs/downloads.en.md), extract it and open the app in Finder. Standalone apps have no automatic launch or updates. Click its Dock icon to reopen the window or press **⌘Q** to quit. Both modes share settings. Quit the standalone copy before installing the same utility through the Center. If the Center already manages it, Finder opens the managed copy.
 
 ## Assistant
 
-**Development preview.** Assistant is built into a local test version of the Center. The 0.9.13 download does not include it. See the [Assistant guide](docs/assistant.md) for setup and supported commands. All 14 utilities work without an AI subscription.
+**Available in the Center since 0.10.0.** See the [Assistant guide](docs/assistant.md) for setup and supported commands. All 14 utilities work without an AI subscription.
 
-In the preview, press **⌘K**, type “Show me the Windows utility” and press **Return**. The Center checks the proposed action against its list of supported commands. Review the target, then press **⌘Return** to apply the change on your Mac or **Esc** to cancel.
+In the Center, press **⌘K**, type “Show me the Windows utility” and press **Return**. The Center checks the proposed action against its list of supported commands. Review the target, then press **⌘Return** to apply the change on your Mac or **Esc** to cancel.
 
 ![Assistant proposes opening Windows and waits for confirmation](docs/images/confirm.png)
 
 Assistant can handle **one action per request**. For example, it can pin Fans to the menu bar, enable Windows, switch themes, set brightness across all displays or open an HTTPS link you provide.
 
-The preview uses the local Codex CLI, signed in with a ChatGPT account that has Codex access. The Center sends your request and the list of supported commands to Codex. Requests count toward your account’s Codex limits. Leave out private details and sensitive links.
+Assistant uses the local Codex CLI, signed in with a ChatGPT account that has Codex access. The Center sends your request and the list of supported commands to Codex. Requests count toward your account’s Codex limits. Leave out private details and sensitive links.
 
 ### From a problem to a working setup
 
