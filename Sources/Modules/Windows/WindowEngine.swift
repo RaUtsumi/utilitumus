@@ -41,14 +41,15 @@ private struct ManagedWindow {
         self.rect = rect
     }
 
-    func apply(_ frame: CGRect) -> Bool {
+    func apply(_ frame: CGRect, verify: Bool = true) -> Bool {
         var pos = frame.origin, size = frame.size
         guard let p = AXValueCreate(.cgPoint, &pos), let s = AXValueCreate(.cgSize, &size) else { return false }
         AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, s)
         AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, p)
         // При переходе на больший экран исходный монитор мог ограничить размер.
         AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, s)
-        return AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, p) == .success
+        let positioned = AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, p)
+        return verify ? WindowLayout.matches(Self.frame(element), frame) : positioned == .success
     }
 }
 
@@ -86,7 +87,7 @@ final class WindowEngine {
         return WindowLayout.sidebar(in: area, settings: settings).remaining
     }
 
-    private func refreshSidebar() {
+    func refreshSidebar() {
         sidebar = nil
         guard enabled, settings.todoPaused != true, let id = settings.todoApp, !settings.ignored.contains(id),
               let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first else { return }
@@ -198,11 +199,11 @@ final class WindowEngine {
                 for index in 1...9 {
                     guard !Task.isCancelled, self?.enabled == true else { return }
                     let frame = WindowLayout.interpolate(from: window.rect, to: rect, progress: CGFloat(index) / 9)
-                    guard window.apply(frame) else { self?.report?("Программа не разрешила переместить окно"); return }
+                    guard window.apply(frame, verify: index == 9) else { self?.report?("Не удалось применить размер или положение окна"); return }
                     try? await Task.sleep(nanoseconds: 15_000_000)
                 }
             }
-        } else if !window.apply(rect) { report?("Программа не разрешила переместить окно"); return }
+        } else if !window.apply(rect) { report?("Не удалось применить размер или положение окна"); return }
         if remember && !history.contains(where: { CFEqual($0.element, window.element) }) {
             history.append(window)
             if history.count > 256 { history.removeFirst() }
@@ -254,8 +255,7 @@ final class WindowEngine {
                 return
             }
             previous = nil
-            put(window, WindowLayout.transfer(window.rect, from: area, to: areas[destination],
-                                              preserveSize: settings.preserveSize == true))
+            put(window, WindowLayout.monitorTransfer(id, rect: window.rect, from: area, to: areas[destination], settings: settings))
             return
         }
         if groupCommands.contains(id) {
@@ -263,15 +263,20 @@ final class WindowEngine {
             return
         }
         var cycle = 0, destination = index
-        if let previous, previous.id == id, CFEqual(previous.window, window.element), previous.rect == window.rect {
+        let repeated = previous.map { $0.id == id && CFEqual($0.window, window.element) && $0.rect == window.rect } ?? false
+        let onHalf = (id == "left" || id == "right") && settings.repetition == .adjacentOrSizes &&
+            WindowLayout.half(window.rect, in: area, settings: settings) == id
+        if repeated || onHalf {
             (destination, cycle) = WindowLayout.repeatTarget(id, mode: settings.repetition, index: index,
-                                                             screens: displays, cycle: previous.cycle)
+                                                             screens: displays, cycle: repeated ? (previous?.cycle ?? 0) : 0)
         }
         let source = destination == index ? window.rect :
             WindowLayout.transfer(window.rect, from: area, to: areas[destination], preserveSize: true)
-        guard let rect = WindowLayout.target(id, rect: source, screen: areas[destination], settings: settings, cycle: cycle) else { return }
+        let crossed = destination != index && (area.maxX <= areas[destination].minX || areas[destination].maxX <= area.minX)
+        let placed = crossed ? WindowLayout.arrival(id) : id
+        guard let rect = WindowLayout.target(placed, rect: source, screen: areas[destination], settings: settings, cycle: cycle) else { return }
         put(window, rect)
-        previous = (window.element, id, rect, cycle)
+        previous = (window.element, placed, rect, cycle)
     }
 
     private func restore(_ saved: [ManagedWindow]) {

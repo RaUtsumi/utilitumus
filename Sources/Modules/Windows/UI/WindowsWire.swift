@@ -38,8 +38,7 @@ struct WindowShortcut: Codable, Hashable, Sendable {
         bind("twoLeft", 14); bind("twoRight", 17)
         bind("full", 36); bind("almost", 36, cmdKey); bind("height", 126, shiftKey)
         bind("center", 8); bind("restore", 51); bind("bigger", 24); bind("smaller", 27)
-        keys["next"] = Self(key: 124, flags: UInt32(optionKey | cmdKey))
-        keys["previous"] = Self(key: 123, flags: UInt32(optionKey | cmdKey))
+        bind("next", 124, cmdKey); bind("previous", 123, cmdKey)
         return keys
     }()
 }
@@ -124,6 +123,30 @@ enum WindowRepeat: String, Codable, CaseIterable, Sendable {
 
 struct WindowsSettings: Codable, Equatable, Sendable {
     var keys = WindowShortcut.defaults
+
+    // Each edited profile is an independent snapshot. An empty map means
+    // all shortcuts are disabled in that app. nil preserves older XPC clients.
+    var profiles: [String: [String: WindowShortcut]]?
+
+    func activeKeys(for bundleID: String?) -> [String: WindowShortcut] {
+        guard let id = bundleID else { return keys }
+        return ignored.contains(id) ? [:] : profiles?[id] ?? keys
+    }
+
+    mutating func assign(_ shortcut: WindowShortcut?, to id: String, in app: String) -> String? {
+        var bindings = profiles?[app] ?? keys
+        if let shortcut, let owner = bindings.first(where: { $0.key != id && $0.value == shortcut }) {
+            return owner.key
+        }
+        bindings[id] = shortcut
+        if app.isEmpty { keys = bindings }
+        else {
+            if profiles == nil { profiles = [:] }
+            profiles?[app] = bindings
+        }
+        return nil
+    }
+
     var snap = true
     var repeatSizes = true
     // В старых файлах и ответах XPC есть только repeatSizes.
@@ -142,6 +165,7 @@ struct WindowsSettings: Codable, Equatable, Sendable {
     var haptics: Bool?
     var animatePreview: Bool?
     var todoPaused: Bool?
+    var todoMenu: Bool?
     var doubleClickTitle: Bool?
     var holdOption = false
     var restoreDrag = true
@@ -173,12 +197,14 @@ struct WindowsSettings: Codable, Equatable, Sendable {
         haptics = haptics ?? false
         animatePreview = animatePreview ?? false
         todoPaused = todoPaused ?? false
+        todoMenu = todoMenu ?? false
         // Разрешение на двойной щелчок меняется только вручную.
         doubleClickTitle = current.doubleClickTitle
     }
 
     // Старый центр пересылает весь объект без новых полей при любом изменении.
     mutating func keepLayoutOptions(from old: Self) {
+        profiles = profiles ?? old.profiles
         if repeatSizes == old.repeatSizes { repeatMode = repeatMode ?? old.repeatMode }
         stageStrip = stageStrip ?? old.stageStrip
         stageRight = stageRight ?? old.stageRight
@@ -187,16 +213,42 @@ struct WindowsSettings: Codable, Equatable, Sendable {
         doubleClickTitle = doubleClickTitle ?? old.doubleClickTitle
         haptics = haptics ?? old.haptics
         animatePreview = animatePreview ?? old.animatePreview
+        todoMenu = todoMenu ?? old.todoMenu
         if todoApp == old.todoApp { todoPaused = todoPaused ?? old.todoPaused }
     }
 
-    // Только при чтении старого домена. Удалённые и переназначенные клавиши не возвращаем.
+    // XPC exposes the first four. The native status item also offers common placements.
+    var statusCommands: [String] {
+        menuCommands + ["previous", "next", "center", "up", "down", "nw", "ne", "sw", "se", "full", "restore"]
+            .filter { !menuCommands.contains($0) }
+    }
+
+    var menuCommands: [String] {
+        guard todoMenu == true else { return ["left", "right", "full", "restore"] }
+        if todoApp == nil { return ["left", "right", "todoLeft", "todoRight"] }
+        if todoPaused == true { return ["left", "right", "full", "todoResume"] }
+        return ["left", "right", "todoPause", "todoRefresh"]
+    }
+
+    func acceptsCommand(_ id: String) -> Bool {
+        WindowCommand.byID[id] != nil || menuCommands.contains(id)
+    }
+
+    // Only upgrade the exact former default pair, never a custom or partial assignment.
     mutating func migrateMonitorKeys() {
-        for id in ["previous", "next"] {
-            guard let hot = WindowShortcut.defaults[id],
-                  keys[id] == WindowShortcut(key: hot.key, flags: hot.flags | UInt32(controlKey)),
-                  !keys.values.contains(hot) else { continue }
-            keys[id] = hot
+        let old = UInt32(cmdKey | optionKey)
+        guard keys["previous"] == WindowShortcut(key: 123, flags: old),
+              keys["next"] == WindowShortcut(key: 124, flags: old),
+              let previous = WindowShortcut.defaults["previous"], let next = WindowShortcut.defaults["next"],
+              !keys.values.contains(previous), !keys.values.contains(next) else { return }
+        keys["previous"] = previous
+        keys["next"] = next
+    }
+
+    private func validBindings(_ values: [String: WindowShortcut]) -> Bool {
+        Set(values.values).count == values.count && values.allSatisfy { id, key in
+            WindowCommand.byID[id] != nil && (key.isMouse || VoiceHotKey.isAcceptable(keyCode: key.key, modifiers: key.flags))
+            && key.flags & ~UInt32(cmdKey | optionKey | controlKey | shiftKey) == 0
         }
     }
 
@@ -205,16 +257,18 @@ struct WindowsSettings: Codable, Equatable, Sendable {
         && (5...200).contains(step) && (10...100).contains(width) && (10...100).contains(height)
         && (120...800).contains(todoWidth) && (todoApp.map { !$0.isEmpty && $0.utf8.count <= 255 } ?? true)
         && ignored.count <= 128 && ignored.allSatisfy { !$0.isEmpty && $0.utf8.count <= 255 }
-        && Set(keys.values).count == keys.count && keys.allSatisfy { id, key in
-            WindowCommand.byID[id] != nil && (key.isMouse || VoiceHotKey.isAcceptable(keyCode: key.key, modifiers: key.flags))
-            && key.flags & ~UInt32(cmdKey | optionKey | controlKey | shiftKey) == 0
-        } && zones.allSatisfy { Self.zones.contains($0.key) && WindowCommand.byID[$0.value]?.unit != nil }
+        && validBindings(keys) && (profiles ?? [:]).allSatisfy { !$0.key.isEmpty && $0.key.utf8.count <= 255 && validBindings($0.value) }
+        && (profiles?.count ?? 0) <= 32 && (profiles == nil || LinkWire.encoded(self).count <= 60000)
+        && zones.allSatisfy { Self.zones.contains($0.key) && WindowCommand.byID[$0.value]?.unit != nil }
     }
 }
 
 struct WindowsState: Codable, Equatable, Sendable {
     var settings = WindowsSettings()
     var extendedLayout: Bool?
+    var supportsTodoMenu: Bool?
+    var supportsProfiles: Bool?
+    var profileConflicts: [String: [String]]?
     var trusted = false
     var conflicts: [String] = []
     var message: String?

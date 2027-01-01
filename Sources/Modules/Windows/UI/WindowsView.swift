@@ -33,6 +33,7 @@ import UniformTypeIdentifiers
 
 struct WindowsView<Model: WindowsModel>: View {
     @ObservedObject var model: Model
+    @Environment(\.visibleSetupStepID) private var visibleSetupStepID
     @StateObject private var target = WindowsRecorder()
     @State private var section = "Команды"
     @State private var group = "Основные"
@@ -40,8 +41,52 @@ struct WindowsView<Model: WindowsModel>: View {
     @State private var query = ""
     @State private var fileStatus: String?
     @State private var confirmSpectacle = false
+    @State private var profile = ""
+    @State private var bindingIssue: String?
+    @State private var resetBindings = false
     @State private var rectangle: RectangleShortcuts?
     private var settings: WindowsSettings { model.snapshot.settings }
+
+    private var selectedKeys: [String: WindowShortcut] {
+        settings.profiles?[profile] ?? settings.keys
+    }
+
+    private func hasConflict(_ id: String) -> Bool {
+        if let saved = model.snapshot.profileConflicts {
+            return saved[settings.profiles?[profile] == nil ? "" : profile]?.contains(id) == true
+        }
+        return model.snapshot.conflicts.contains(id)
+    }
+
+    private var profileIDs: [String] {
+        let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.compactMap(\.bundleIdentifier)
+        return Set(running + Array((settings.profiles ?? [:]).keys) + [profile]).subtracting([""]).sorted()
+    }
+
+    private func appName(_ id: String) -> String {
+        NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.localizedName ?? id
+    }
+
+    private var profilePicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Picker(localizedUI("Программа"), selection: $profile) {
+                    Text(localizedUI("Все приложения")).tag("")
+                    ForEach(profileIDs, id: \.self) { id in
+                        Text((settings.profiles?[id] == nil ? "" : "• ") + appName(id)).tag(id)
+                    }
+                }.frame(maxWidth: 320).disabled(recording != nil)
+                if settings.profiles?[profile] != nil {
+                    DSButton("Сбросить профиль", small: true) { resetBindings = true }
+                }
+            }
+            if !profile.isEmpty {
+                Text(localizedUI(settings.ignored.contains(profile) ? "Программа в исключениях" :
+                    "После первой правки у программы будет своя копия сочетаний."))
+                    .font(DS.rowSubtitle).foregroundStyle(.secondary)
+            }
+        }.onChange(of: profile) { _, _ in bindingIssue = nil }
+    }
 
     private func bind<T>(_ path: WritableKeyPath<WindowsSettings, T>) -> Binding<T> {
         Binding(get: { settings[keyPath: path] }, set: { value in
@@ -53,18 +98,28 @@ struct WindowsView<Model: WindowsModel>: View {
 
     var body: some View {
         DSPage(module: .windows, subtitle: Module.windows.info.tagline) {
-            if !model.snapshot.trusted {
+            if !model.snapshot.trusted && visibleSetupStepID != "windows.ax" {
                 DSSection("Разрешение") {
                     DSRow(icon: "lock.shield", title: "Универсальный доступ", subtitle: "Нужен для перемещения окон") {
                         DSButton("Разрешить", style: .primary) { model.send(.access) }
                     }
                 }
             }
-            if let message = model.snapshot.message { Text(message).foregroundStyle(.orange) }
+            if let message = model.snapshot.message { Text(localizedUI(message)).foregroundStyle(.orange) }
             DSSegmented(["Команды", "Привязка", "Настройки"], selection: $section) { $0 }
             if section == "Команды" { commands }
             if section == "Привязка" { snapping }
             if section == "Настройки" { preferences }
+        }
+        .alert(localizedUI("Сбросить сочетания?"), isPresented: $resetBindings) {
+            Button(localizedUI("Сбросить"), role: .destructive) {
+                var copy = settings
+                if profile.isEmpty { copy.keys = WindowShortcut.defaults }
+                else { copy.profiles?[profile] = nil }
+                bindingIssue = nil
+                model.send(.configure(copy))
+            }
+            Button(localizedUI("Отмена"), role: .cancel) {}
         }
         .alert(localizedUI("Заменить все сочетания на Spectacle?"), isPresented: $confirmSpectacle) {
             Button(localizedUI("Заменить")) {
@@ -77,7 +132,7 @@ struct WindowsView<Model: WindowsModel>: View {
         } message: {
             Text(localizedUI("⌥⌘← и ⌥⌘→ займут половины экрана. Для переноса между мониторами добавь Control. Повтор будет менять долю окна."))
         }
-        .alert(localizedUI("Применить сочетания Rectangle?"), isPresented: Binding(
+        .alert(localizedUI("Импортировать из Rectangle?"), isPresented: Binding(
             get: { rectangle != nil }, set: { if !$0 { rectangle = nil } }
         ), presenting: rectangle) { value in
             Button(localizedUI("Применить")) {
@@ -86,11 +141,11 @@ struct WindowsView<Model: WindowsModel>: View {
                     return
                 }
                 model.send(.configure(copy))
-                fileStatus = "Импортировано сочетаний — \(value.keys.count)"
+                fileStatus = localizedUI("Настройки загружены")
             }
             Button(localizedUI("Отмена"), role: .cancel) {}
         } message: { value in
-            Text(localizedFormat("Будут заменены сочетания для %@ команд. Пропущено — %@. Остальные настройки сохранятся.", String(value.keys.count), String(value.skipped)))
+            Text(localizedFormat("Сочетаний — %@, настроек — %@. Пропущено — %@. Профили программ сохранятся.", String(value.keys.count), String(value.options.count), String(value.skipped)))
         }
         .onReceive(target.recorder.$isRecording) { if !$0 { recording = nil } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in target.recorder.stop() }
@@ -107,9 +162,11 @@ struct WindowsView<Model: WindowsModel>: View {
             }
             Text(localizedUI("▶ применяет команду к последнему окну другой программы. Нажми сочетание и задай клавиши или дополнительную кнопку мыши. Delete удаляет, Esc отменяет."))
                 .font(DS.rowSubtitle).foregroundStyle(.secondary)
+            if model.snapshot.supportsProfiles == true { profilePicker }
+            if let bindingIssue { Text(bindingIssue).font(DS.rowSubtitle).foregroundStyle(.orange) }
             DSSection("Сочетания") {
                 ForEach(WindowCommand.all.filter { query.isEmpty ? $0.group == group : localizedUI($0.title).localizedCaseInsensitiveContains(query) }) { item in
-                    DSRow(title: item.title, subtitle: model.snapshot.conflicts.contains(item.id) ? "Сочетание занято" : nil) {
+                    DSRow(title: item.title, subtitle: hasConflict(item.id) ? "Сочетание занято" : nil) {
                         if let rect = item.unit {
                             ZStack(alignment: .topLeading) {
                                 RoundedRectangle(cornerRadius: 3).stroke(.secondary)
@@ -117,7 +174,7 @@ struct WindowsView<Model: WindowsModel>: View {
                                     .offset(x: rect.minX * 30, y: rect.minY * 19)
                             }.frame(width: 30, height: 19).clipShape(RoundedRectangle(cornerRadius: 3))
                         }
-                        DSButton(recording == item.id ? "Нажми клавиши…" : settings.keys[item.id]?.label ?? "Назначить", small: true) {
+                        DSButton(recording == item.id ? "Нажми клавиши…" : selectedKeys[item.id]?.label ?? "Назначить", small: true) {
                             record(item.id)
                         }
                         Button { model.send(.execute(item.id)) } label: { Image(systemName: "play.fill") }
@@ -125,9 +182,11 @@ struct WindowsView<Model: WindowsModel>: View {
                     }
                 }
             }
-            HStack {
-                DSButton("Вернуть стандартные сочетания") { bind(\.keys).wrappedValue = WindowShortcut.defaults }
-                DSButton("Сочетания Spectacle…") { confirmSpectacle = true }
+            if profile.isEmpty {
+                HStack {
+                    DSButton("Вернуть стандартные сочетания") { resetBindings = true }
+                    DSButton("Сочетания Spectacle…") { confirmSpectacle = true }
+                }
             }
         }
     }
@@ -135,11 +194,20 @@ struct WindowsView<Model: WindowsModel>: View {
     private func record(_ id: String) {
         target.recorder.stop()
         target.send = model.send
+        bindingIssue = nil
+        let app = profile
+        let issue = $bindingIssue
         target.assign = { [weak model] shortcut in
             guard let model else { return }
             var copy = model.snapshot.settings
-            if let shortcut { copy.keys = copy.keys.filter { $0.value != shortcut } }
-            copy.keys[id] = shortcut
+            if let owner = copy.assign(shortcut, to: id, in: app) {
+                issue.wrappedValue = localizedFormat("Сначала освободи сочетание у команды «%@».", localizedUI(WindowCommand.byID[owner]?.title ?? owner))
+                return
+            }
+            guard copy.valid else {
+                issue.wrappedValue = localizedUI("Не удалось сохранить профиль. Проверь сочетания и размер настроек.")
+                return
+            }
             model.send(.configure(copy))
         }
         recording = id
@@ -212,6 +280,9 @@ struct WindowsView<Model: WindowsModel>: View {
                 toggle("Переносить курсор вместе с окном", \.follow)
             }
             DSSection("Боковая панель") {
+                if model.snapshot.supportsTodoMenu == true {
+                    toggle("Управлять боковой панелью из меню", \.todoMenu)
+                }
                 DSRow(title: "Программа", subtitle: "Оставляет место для её главного окна на этом мониторе") {
                     Menu(settings.todoApp.flatMap { id in NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.localizedName ?? id } ?? "Выключено") {
                         Button(localizedUI("Выключено")) { bind(\.todoApp).wrappedValue = nil }
